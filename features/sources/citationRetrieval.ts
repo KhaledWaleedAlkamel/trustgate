@@ -1,0 +1,308 @@
+// Source Retrieval v1 — deterministic citation matching with dependency
+// expansion. Read-only. Org-scoped. No AI, no embeddings, no network.
+//
+// Pipeline:
+//   1. Seed by category. Look up the explicit category → unit-key map; fetch
+//      those units inside the caller's organization. Drop anything not
+//      APPROVED.
+//   2. Score the seeds. Category match, review-mode boost, keyword overlap
+//      against title + topicTags, legal-weight prior, with unitKey as the
+//      tie-breaker.
+//   3. Expand dependencies. DEFINES / DEPENDS_ON / CONTEXT_FOR → required
+//      context. PENALTY_FOR / RELATED_TO / CROSS_REFERENCES / EXCEPTION_TO →
+//      related. Only APPROVED targets in the same org are expanded.
+//   4. Deduplicate. A unit that is primary cannot also be context; a unit
+//      that is context cannot also be related. Primary > context > related.
+//   5. Enrich. Attach the PolicySourceRecord for the citation surface.
+//
+// What this module does NOT do (and tests verify):
+//   - Set finalDecision.
+//   - Create PromptRun.
+//   - Call any AI provider.
+//   - Reach out over the network.
+
+import type {
+  PolicySourceRecord,
+  SourceDependencyRecord,
+  SourceUnitRecord,
+} from "./repository";
+
+// Same category → unit-key mapping used by the existing rule-based
+// auto-attach pipeline. Centralising would be nice but is out of scope.
+export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
+  MISLEADING_CLAIM: [
+    "ECL_ARTICLE_10",
+    "ECL_ARTICLE_11",
+    "ECL_ARTICLE_12",
+    "ECL_ARTICLE_18",
+  ],
+  PRIVACY_CONFIDENTIALITY: ["ECL_ARTICLE_5"],
+  COMMERCIAL: ["ECL_ARTICLE_13", "ECL_ARTICLE_14"],
+};
+
+// Per-review-mode category emphasis. If the finding's category is the one a
+// mode emphasises, primaries that target that category receive a small boost.
+const MODE_CATEGORY_BOOST: Record<string, string> = {
+  PUBLIC_CLAIMS_REVIEW: "MISLEADING_CLAIM",
+  PROPOSAL_CUSTOMER_MESSAGE_REVIEW: "COMMERCIAL",
+  LEGAL_PRE_REVIEW: "LEGAL",
+  AI_OUTPUT_SOURCE_REVIEW: "AI_HALLUCINATION",
+};
+
+const REQUIRED_CONTEXT_RELATIONS = new Set<string>([
+  "DEFINES",
+  "DEPENDS_ON",
+  "CONTEXT_FOR",
+]);
+
+const RELATED_RELATIONS = new Set<string>([
+  "PENALTY_FOR",
+  "RELATED_TO",
+  "CROSS_REFERENCES",
+  "EXCEPTION_TO",
+]);
+
+const LEGAL_WEIGHT_PRIOR: Record<string, number> = {
+  BINDING: 8,
+  INTERPRETIVE: 5,
+  INTERNAL_POLICY: 3,
+  ILLUSTRATIVE: 1,
+  CONTEXT_ONLY: 0,
+};
+
+const DEFAULT_LIMIT = 8;
+
+export interface CitationReadRepository {
+  listSourceUnitsByKeysInOrg(
+    organizationId: string,
+    unitKeys: string[],
+  ): Promise<SourceUnitRecord[]>;
+  findSourceUnitByIdInOrg(
+    id: string,
+    organizationId: string,
+  ): Promise<SourceUnitRecord | null>;
+  listOutgoingDependencies(fromUnitId: string): Promise<SourceDependencyRecord[]>;
+  findPolicySourceById(id: string): Promise<PolicySourceRecord | null>;
+}
+
+export interface RetrievedUnit {
+  unit: SourceUnitRecord;
+  policySource: PolicySourceRecord;
+}
+
+export interface CitationRetrievalInput {
+  organizationId: string;
+  reviewMode: string;
+  findingCategory: string;
+  findingTitle: string;
+  findingReason: string;
+  matchedText: string;
+  limit?: number;
+}
+
+export interface CitationBundle {
+  primarySourceUnits: RetrievedUnit[];
+  requiredContextUnits: RetrievedUnit[];
+  relatedUnits: RetrievedUnit[];
+  debug: {
+    seedKeysFromCategory: string[];
+    rankingScores: Array<{
+      unitKey: string;
+      score: number;
+      breakdown: Record<string, number>;
+    }>;
+    expansionPath: Array<{
+      fromUnitId: string;
+      toUnitId: string;
+      relation: string;
+      group: "context" | "related";
+    }>;
+  };
+}
+
+function isApproved(u: SourceUnitRecord): boolean {
+  return u.approvalStatus === "APPROVED";
+}
+
+function extractKeywords(...sources: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const s of sources) {
+    if (!s) continue;
+    const tokens = s.toLowerCase().match(/[a-z][a-z0-9]{3,}/g) ?? [];
+    for (const t of tokens) out.add(t);
+  }
+  return out;
+}
+
+interface ScoreBreakdown {
+  categoryMatch: number;
+  modeBoost: number;
+  keywordOverlap: number;
+  legalWeight: number;
+  unitKeyTieBreaker: number;
+}
+
+function scoreUnit(
+  unit: SourceUnitRecord,
+  input: CitationRetrievalInput,
+  seedKeys: Set<string>,
+): { total: number; breakdown: ScoreBreakdown } {
+  const categoryMatch = seedKeys.has(unit.unitKey) ? 100 : 0;
+  const emphasisCategory = MODE_CATEGORY_BOOST[input.reviewMode];
+  const modeBoost =
+    emphasisCategory && emphasisCategory === input.findingCategory ? 10 : 0;
+
+  const titleAndTags = [unit.title, ...unit.topicTags].join(" ");
+  const unitWords = extractKeywords(titleAndTags);
+  const findingWords = extractKeywords(
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  );
+  let overlap = 0;
+  for (const w of findingWords) if (unitWords.has(w)) overlap += 5;
+
+  const legalWeight = LEGAL_WEIGHT_PRIOR[unit.legalWeight] ?? 0;
+
+  // unitKey tie-breaker: smaller key wins, capped so it never dominates.
+  // Negative contribution scaled by 1/length.
+  const unitKeyTieBreaker = -(unit.unitKey.charCodeAt(0) || 0) / 1000;
+
+  const breakdown: ScoreBreakdown = {
+    categoryMatch,
+    modeBoost,
+    keywordOverlap: overlap,
+    legalWeight,
+    unitKeyTieBreaker,
+  };
+  const total =
+    categoryMatch + modeBoost + overlap + legalWeight + unitKeyTieBreaker;
+  return { total, breakdown };
+}
+
+async function enrich(
+  units: SourceUnitRecord[],
+  repo: CitationReadRepository,
+): Promise<RetrievedUnit[]> {
+  const out: RetrievedUnit[] = [];
+  const cache = new Map<string, PolicySourceRecord>();
+  for (const u of units) {
+    let ps = cache.get(u.policySourceId);
+    if (!ps) {
+      const fetched = await repo.findPolicySourceById(u.policySourceId);
+      if (!fetched) continue;
+      ps = fetched;
+      cache.set(u.policySourceId, ps);
+    }
+    out.push({ unit: u, policySource: ps });
+  }
+  return out;
+}
+
+export interface CitationRetrievalServiceDeps {
+  repo: CitationReadRepository;
+}
+
+export function makeCitationRetrievalService(
+  deps: CitationRetrievalServiceDeps,
+) {
+  const { repo } = deps;
+  return {
+    async retrieveCitationsForFinding(
+      input: CitationRetrievalInput,
+    ): Promise<CitationBundle> {
+      const limit = input.limit ?? DEFAULT_LIMIT;
+      const seedKeyList = CATEGORY_TO_UNIT_KEYS[input.findingCategory] ?? [];
+      const seedKeys = new Set(seedKeyList);
+
+      const candidates = (
+        await repo.listSourceUnitsByKeysInOrg(input.organizationId, seedKeyList)
+      ).filter(isApproved);
+
+      // Rank.
+      const scored = candidates.map((u) => {
+        const { total, breakdown } = scoreUnit(u, input, seedKeys);
+        return { unit: u, total, breakdown };
+      });
+      scored.sort((a, b) => {
+        if (b.total !== a.total) return b.total - a.total;
+        return a.unit.unitKey.localeCompare(b.unit.unitKey);
+      });
+
+      const primaryUnits = scored.slice(0, limit).map((s) => s.unit);
+
+      // Expand dependencies. Bookkeeping kept linear; only same-org +
+      // APPROVED targets are followed.
+      const contextById = new Map<string, SourceUnitRecord>();
+      const relatedById = new Map<string, SourceUnitRecord>();
+      const primaryIds = new Set(primaryUnits.map((u) => u.id));
+      const expansionPath: CitationBundle["debug"]["expansionPath"] = [];
+
+      for (const seed of primaryUnits) {
+        const outgoing = await repo.listOutgoingDependencies(seed.id);
+        for (const d of outgoing) {
+          const group: "context" | "related" = REQUIRED_CONTEXT_RELATIONS.has(
+            d.relationType,
+          )
+            ? "context"
+            : RELATED_RELATIONS.has(d.relationType)
+              ? "related"
+              : "context"; // unknown relations: be conservative
+          // Skip if already in primary or in the higher-precedence group.
+          if (primaryIds.has(d.toUnitId)) continue;
+          if (group === "related" && contextById.has(d.toUnitId)) continue;
+          if (group === "context" && relatedById.has(d.toUnitId)) {
+            // Promote from related → context.
+            relatedById.delete(d.toUnitId);
+          }
+          const target = await repo.findSourceUnitByIdInOrg(
+            d.toUnitId,
+            input.organizationId,
+          );
+          if (!target || !isApproved(target)) continue;
+          if (group === "context") contextById.set(target.id, target);
+          else if (!contextById.has(target.id))
+            relatedById.set(target.id, target);
+          expansionPath.push({
+            fromUnitId: seed.id,
+            toUnitId: target.id,
+            relation: d.relationType,
+            group,
+          });
+        }
+      }
+
+      const [primarySourceUnits, requiredContextUnits, relatedUnits] =
+        await Promise.all([
+          enrich(primaryUnits, repo),
+          enrich(Array.from(contextById.values()), repo),
+          enrich(Array.from(relatedById.values()), repo),
+        ]);
+
+      return {
+        primarySourceUnits,
+        requiredContextUnits,
+        relatedUnits,
+        debug: {
+          seedKeysFromCategory: seedKeyList,
+          rankingScores: scored.map((s) => ({
+            unitKey: s.unit.unitKey,
+            score: s.total,
+            breakdown: {
+              categoryMatch: s.breakdown.categoryMatch,
+              modeBoost: s.breakdown.modeBoost,
+              keywordOverlap: s.breakdown.keywordOverlap,
+              legalWeight: s.breakdown.legalWeight,
+              unitKeyTieBreaker: s.breakdown.unitKeyTieBreaker,
+            },
+          })),
+          expansionPath,
+        },
+      };
+    },
+  };
+}
+
+export type CitationRetrievalService = ReturnType<
+  typeof makeCitationRetrievalService
+>;

@@ -35,6 +35,13 @@ export interface UpdateDecisionInput {
   status: ReviewStatus;
 }
 
+export interface DashboardCounts {
+  total: number;
+  readyForReview: number;
+  decided: number;
+  highRisk: number;
+}
+
 export interface ReviewsRepository {
   create(input: CreateReviewInput): Promise<ReviewRequestRecord>;
   listByOrg(params: ListReviewsParams): Promise<ReviewRequestRecord[]>;
@@ -48,6 +55,7 @@ export interface ReviewsRepository {
     patch: UpdateAnalysisOutcome,
   ): Promise<ReviewRequestRecord>;
   updateDecision(id: string, patch: UpdateDecisionInput): Promise<ReviewRequestRecord>;
+  getDashboardCountsInOrg(organizationId: string): Promise<DashboardCounts>;
 }
 
 export type { ReviewRequestRecord };
@@ -99,5 +107,21 @@ export const prismaReviewsRepository: ReviewsRepository = {
       where: { id },
       data: { status: patch.status, finalDecision: patch.finalDecision },
     });
+  },
+
+  async getDashboardCountsInOrg(organizationId) {
+    const [total, readyForReview, decided, highRisk] = await Promise.all([
+      prisma.reviewRequest.count({ where: { organizationId } }),
+      prisma.reviewRequest.count({
+        where: { organizationId, status: "READY_FOR_REVIEW" },
+      }),
+      prisma.reviewRequest.count({
+        where: { organizationId, status: "DECIDED" },
+      }),
+      prisma.reviewRequest.count({
+        where: { organizationId, riskLevel: { in: ["RED", "BLACK"] } },
+      }),
+    ]);
+    return { total, readyForReview, decided, highRisk };
   },
 };

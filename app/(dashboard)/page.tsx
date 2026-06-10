@@ -3,10 +3,14 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { BoundaryNotice } from "@/components/ui/BoundaryNotice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { requireUser } from "@/lib/auth/session";
+import { reviewsService } from "@/features/reviews/service";
 
 export const dynamic = "force-dynamic";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const user = await requireUser();
+  const metrics = await reviewsService.getDashboardMetricsForUser(user);
   return (
     <section>
       <PageHeader
@@ -24,26 +28,26 @@ export default function DashboardPage() {
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Draft reviews"
-          value="—"
-          hint="Submitted but not yet analyzed."
+          label="Total reviews"
+          value={metrics.total}
+          hint="All review requests in this organization."
         />
         <StatCard
           label="Ready for review"
-          value="—"
-          hint="Rule and AI analysis complete · pending human decision."
+          value={metrics.readyForReview}
+          hint="Analysis complete · pending human decision."
         />
         <StatCard
-          label="High-risk findings"
-          value="—"
-          tone="rose"
-          hint="Severity RED or BLACK · escalation recommended."
-        />
-        <StatCard
-          label="Source-grounded findings"
-          value="—"
+          label="Decided"
+          value={metrics.decided}
           tone="emerald"
-          hint="Cited against approved source units."
+          hint="Human reviewer has recorded an internal decision."
+        />
+        <StatCard
+          label="High-risk reviews"
+          value={metrics.highRisk}
+          tone="rose"
+          hint="Risk level RED or BLACK · escalation recommended."
         />
       </div>
 

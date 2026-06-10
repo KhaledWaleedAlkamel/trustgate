@@ -12,6 +12,21 @@ import {
 } from "@/features/approvals/types";
 import { Card } from "./Card";
 
+// Helper sentence shown under each decision label. The enum value is intentionally
+// not rendered — internal identifiers should not leak into the reviewer's
+// surface. The radio input still carries the enum string as its `value`
+// so the form submission and the audit log keep their machine-readable
+// identifier.
+const FINAL_DECISION_HELPER_TEXT: Record<FinalDecision, string> = {
+  APPROVED_FOR_USE:
+    "Content may be used internally under this review record.",
+  NEEDS_REVISION:
+    "Revise the content and review the updated version.",
+  ESCALATE_TO_LEGAL:
+    "Send to the appropriate expert owner before use.",
+  REJECTED: "Do not use this wording in its current form.",
+};
+
 const OPTIONS: { value: FinalDecision; emphasis: boolean }[] = [
   { value: "APPROVED_FOR_USE", emphasis: false },
   { value: "NEEDS_REVISION", emphasis: false },
@@ -54,18 +69,20 @@ export function ApprovalDecisionForm({
                 required
                 className="mt-0.5"
               />
-              <span>
-                <span className="font-medium">
-                  {FINAL_DECISION_LABEL[opt.value]}
-                </span>
-                <span className="ml-2 text-[11px] uppercase tracking-wide text-slate-500">
-                  {opt.value}
-                </span>
-                {opt.emphasis && escalateHint ? (
-                  <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-800">
-                    Suggested for high-risk content
+              <span className="flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">
+                    {FINAL_DECISION_LABEL[opt.value]}
                   </span>
-                ) : null}
+                  {opt.emphasis && escalateHint ? (
+                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-800">
+                      Suggested for high-risk content
+                    </span>
+                  ) : null}
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-600">
+                  {FINAL_DECISION_HELPER_TEXT[opt.value]}
+                </span>
               </span>
             </label>
           ))}

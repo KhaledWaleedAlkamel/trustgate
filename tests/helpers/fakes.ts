@@ -101,6 +101,17 @@ export class FakeReviewsRepository implements ReviewsRepository {
     r.status = patch.status;
     return r;
   }
+  async getDashboardCountsInOrg(organizationId: string) {
+    const inOrg = this.records.filter((r) => r.organizationId === organizationId);
+    return {
+      total: inOrg.length,
+      readyForReview: inOrg.filter((r) => r.status === "READY_FOR_REVIEW").length,
+      decided: inOrg.filter((r) => r.status === "DECIDED").length,
+      highRisk: inOrg.filter(
+        (r) => r.riskLevel === "RED" || r.riskLevel === "BLACK",
+      ).length,
+    };
+  }
 }
 
 export class FakeClaimsRepository implements ClaimsRepository {

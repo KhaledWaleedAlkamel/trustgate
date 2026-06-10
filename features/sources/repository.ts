@@ -145,3 +145,30 @@ export const prismaSourcesRepository: SourcesRepository = {
     return prisma.sourceDependency.findMany({ where: { fromUnitId } });
   },
 };
+
+// Org-scoped read adapter for Source Retrieval v1. Kept here so the
+// citationRetrieval module never imports Prisma directly.
+import type { CitationReadRepository } from "./citationRetrieval";
+
+export const prismaCitationReadRepository: CitationReadRepository = {
+  async listSourceUnitsByKeysInOrg(organizationId, unitKeys) {
+    if (unitKeys.length === 0) return [];
+    return prisma.sourceUnit.findMany({
+      where: {
+        unitKey: { in: unitKeys },
+        policySource: { organizationId },
+      },
+    });
+  },
+  async findSourceUnitByIdInOrg(id, organizationId) {
+    return prisma.sourceUnit.findFirst({
+      where: { id, policySource: { organizationId } },
+    });
+  },
+  async listOutgoingDependencies(fromUnitId) {
+    return prismaSourcesRepository.listOutgoingDependencies(fromUnitId);
+  },
+  async findPolicySourceById(id) {
+    return prismaSourcesRepository.findPolicySourceById(id);
+  },
+};

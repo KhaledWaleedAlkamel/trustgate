@@ -47,9 +47,6 @@ describe("approvals — UI safety", () => {
       path.join(APPROVALS, "tests", "structural.test.ts"),
       path.join(ROOT, "TRUST_GATE_SCOPE.md"),
       path.join(ROOT, "features", "approvals", "types.ts"),
-      // BoundaryNotice negates these phrases ("does not certify compliance,
-      // does not provide a legal opinion"). It is allowed to mention them.
-      path.join(ROOT, "components", "ui", "BoundaryNotice.tsx"),
     ].map((p) => path.normalize(p)),
   );
 

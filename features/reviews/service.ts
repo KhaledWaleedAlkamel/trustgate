@@ -5,7 +5,11 @@ import type { SessionUser, UserRole } from "@/lib/auth/session";
 import { assertRole } from "@/lib/security/roles";
 import type { AuditLogger } from "@/lib/audit/log";
 import { CreateReviewRequestSchema } from "./schemas";
-import type { ReviewRequestRecord, ReviewsRepository } from "./repository";
+import type {
+  DashboardCounts,
+  ReviewRequestRecord,
+  ReviewsRepository,
+} from "./repository";
 import { prismaReviewsRepository } from "./repository";
 import { prismaAuditLogger } from "@/features/audit/service";
 import type { ClaimsRepository } from "@/features/claims/repository";
@@ -92,6 +96,15 @@ export function makeReviewsService(deps: ReviewsServiceDeps) {
     ): Promise<AnalysisResult> {
       assertRole(user, ANALYZE_ALLOWED_ROLES);
       return analyzeReview(deps, user, id);
+    },
+
+    async getDashboardMetricsForUser(
+      user: SessionUser,
+    ): Promise<DashboardCounts> {
+      // Dashboard counters are read-only and org-scoped. Any role with
+      // read access (VIEWER and up) may see them.
+      assertRole(user, READ_ALLOWED_ROLES);
+      return reviews.getDashboardCountsInOrg(user.organizationId);
     },
   };
 }

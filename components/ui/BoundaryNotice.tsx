@@ -13,8 +13,8 @@ export function BoundaryNotice({ variant = "default" }: { variant?: "default" | 
       </div>
       <p className="mt-1">
         Trust Gate produces advisory findings only. It does not publish, send, file,
-        certify compliance, or provide a legal opinion. Every finding is pending a human
-        reviewer&rsquo;s internal review decision.
+        or sign off on content. Every finding is pending a human reviewer&rsquo;s
+        internal review decision.
       </p>
     </div>
   );
