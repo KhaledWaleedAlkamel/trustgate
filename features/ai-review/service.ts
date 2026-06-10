@@ -1,0 +1,116 @@
+// AI review orchestration.
+// Pipeline: role check → org-scoped fetch → status guard → provider call →
+// Zod validation → persist (claims/findings/recommendations/promptRun) → audit.
+
+import type { SessionUser, UserRole } from "@/lib/auth/session";
+import { assertRole } from "@/lib/security/roles";
+import { NotFoundError } from "@/lib/security/orgAccess";
+import type { AuditLogger } from "@/lib/audit/log";
+import type { ReviewRequestRecord, ReviewsRepository } from "@/features/reviews/repository";
+import { prismaReviewsRepository } from "@/features/reviews/repository";
+import type { ClaimsRepository } from "@/features/claims/repository";
+import { prismaClaimsRepository } from "@/features/claims/repository";
+import type { FindingsRepository } from "@/features/findings/repository";
+import { prismaFindingsRepository } from "@/features/findings/repository";
+import type { RecommendationsRepository } from "@/features/recommendations/repository";
+import { prismaRecommendationsRepository } from "@/features/recommendations/repository";
+import type {
+  PromptRunRecord,
+  PromptRunsRepository,
+} from "@/features/prompt-runs/repository";
+import { prismaPromptRunsRepository } from "@/features/prompt-runs/repository";
+import { prismaAuditLogger } from "@/features/audit/service";
+import {
+  makeAttachCitations,
+  type AttachCitations,
+} from "@/features/citations/attachmentService";
+import { prismaCitationsRepository } from "@/features/citations/repository";
+import { sourcesService } from "@/features/sources/service";
+import { AIReviewOutputSchema, type AIReviewOutput } from "./schemas";
+import type { AIProvider, AIProviderInput } from "./types";
+import { defaultAIProvider } from "./provider";
+import { persistAIRun } from "./persist";
+
+const ALLOWED_ROLES: UserRole[] = ["CONTRIBUTOR", "REVIEWER", "ADMIN"];
+
+export interface AIReviewDeps {
+  reviews: ReviewsRepository;
+  audit: AuditLogger;
+  claims: ClaimsRepository;
+  findings: FindingsRepository;
+  recommendations: RecommendationsRepository;
+  promptRuns: PromptRunsRepository;
+  provider: AIProvider;
+  attachCitations: AttachCitations;
+}
+
+export interface AIReviewResult {
+  review: ReviewRequestRecord;
+  promptRun: PromptRunRecord;
+  aiOutput: AIReviewOutput;
+}
+
+export function makeAIReviewService(deps: AIReviewDeps) {
+  return {
+    async runAIReviewForUser(user: SessionUser, id: string): Promise<AIReviewResult> {
+      assertRole(user, ALLOWED_ROLES);
+      const review = await deps.reviews.findByIdInOrg(id, user.organizationId);
+      if (!review) throw new NotFoundError();
+      // AI review may run only on reviews that have gone through rule-based analysis.
+      // DRAFT, DECIDED, and ARCHIVED are all rejected here.
+      if (review.status !== "READY_FOR_REVIEW") {
+        throw new Error("REVIEW_NOT_READY_FOR_AI");
+      }
+      // One AI run per ReviewRequest in Step 6 — prevents duplicate
+      // AI claims/findings/recommendations/prompt runs from re-clicks.
+      const existingRuns = await deps.promptRuns.listByReview(review.id);
+      if (existingRuns.length > 0) {
+        throw new Error("AI_REVIEW_ALREADY_RUN");
+      }
+
+      const ruleFindings = await deps.findings.listByReview(review.id);
+      const providerInput: AIProviderInput = {
+        reviewRequestId: review.id,
+        inputText: review.inputText,
+        mode: review.mode,
+        audience: review.audience,
+        ruleFindings: ruleFindings.map((f) => ({
+          category: f.category,
+          severity: f.severity,
+          title: f.title,
+          explanation: f.explanation,
+        })),
+      };
+
+      const providerResult = await deps.provider.run(providerInput);
+
+      const parsed = AIReviewOutputSchema.safeParse(providerResult.output);
+      if (!parsed.success) throw new Error("AI_OUTPUT_INVALID");
+      const output = parsed.data;
+
+      const { review: updated, promptRun } = await persistAIRun(deps, {
+        user,
+        review,
+        providerInput,
+        providerResult,
+        output,
+      });
+
+      return { review: updated, promptRun, aiOutput: output };
+    },
+  };
+}
+
+export const aiReviewService = makeAIReviewService({
+  reviews: prismaReviewsRepository,
+  audit: prismaAuditLogger,
+  claims: prismaClaimsRepository,
+  findings: prismaFindingsRepository,
+  recommendations: prismaRecommendationsRepository,
+  promptRuns: prismaPromptRunsRepository,
+  provider: defaultAIProvider,
+  attachCitations: makeAttachCitations({
+    citations: prismaCitationsRepository,
+    sources: sourcesService,
+  }),
+});

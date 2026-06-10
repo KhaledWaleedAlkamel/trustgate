@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+build/
+.DS_Store
+.Rhistory
+
+# env
+.env
+.env.local
+.env.*.local
+
+# test/coverage
+coverage/
+
+# editors
+.idea/
+.vscode/

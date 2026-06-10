@@ -1,0 +1,341 @@
+// LeenAI Trust Gate — Prisma schema
+// Central object: ReviewRequest. No Matter/Case abstraction.
+// All AI outputs are advisory; human decisions live in ApprovalRecord.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────────────────────
+
+enum ReviewMode {
+  AI_OUTPUT_SOURCE_REVIEW
+  PUBLIC_CLAIMS_REVIEW
+  PROPOSAL_CUSTOMER_MESSAGE_REVIEW
+  LEGAL_PRE_REVIEW
+}
+
+enum ReviewStatus {
+  DRAFT
+  ANALYZING
+  READY_FOR_REVIEW
+  DECIDED
+  ARCHIVED
+}
+
+enum FinalDecision {
+  APPROVED_FOR_USE
+  NEEDS_REVISION
+  ESCALATE_TO_LEGAL
+  REJECTED
+}
+
+enum RiskSeverity {
+  GREEN
+  YELLOW
+  RED
+  BLACK
+}
+
+enum RiskCategory {
+  LEGAL
+  REGULATORY_COMPLIANCE
+  MISLEADING_CLAIM
+  PRIVACY_CONFIDENTIALITY
+  COMMERCIAL
+  REPUTATION_CULTURAL
+  AI_HALLUCINATION
+}
+
+enum SourceApprovalStatus {
+  DRAFT
+  APPROVED
+  DEPRECATED
+  DISABLED
+}
+
+enum UserRole {
+  ADMIN
+  REVIEWER
+  CONTRIBUTOR
+  VIEWER
+}
+
+// ─────────────────────────────────────────────────────────────
+// Tenancy & Identity
+// ─────────────────────────────────────────────────────────────
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users          User[]
+  reviewRequests ReviewRequest[]
+  policySources  PolicySource[]
+  auditEvents    AuditEvent[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  organizationId String
+  email          String   @unique
+  name           String?
+  role           UserRole @default(CONTRIBUTOR)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdRequests  ReviewRequest[]   @relation("RequestCreatedBy")
+  approvalRecords  ApprovalRecord[]
+  auditEvents      AuditEvent[]      @relation("ActorAuditEvents")
+
+  @@index([organizationId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Review Workflow (ReviewRequest is the central object)
+// ─────────────────────────────────────────────────────────────
+
+model ReviewRequest {
+  id             String         @id @default(cuid())
+  organizationId String
+  createdById    String
+  title          String
+  mode           ReviewMode
+  audience       String?
+  riskTolerance  String?
+  inputText      String         @db.Text
+  status         ReviewStatus   @default(DRAFT)
+  finalDecision  FinalDecision?
+  riskLevel      RiskSeverity?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy        User              @relation("RequestCreatedBy", fields: [createdById], references: [id])
+  documents        ReviewDocument[]
+  claims           Claim[]
+  riskFindings     RiskFinding[]
+  approvalRecords  ApprovalRecord[]
+  promptRuns       PromptRun[]
+
+  @@index([organizationId])
+  @@index([createdById])
+  @@index([status])
+}
+
+model ReviewDocument {
+  id              String   @id @default(cuid())
+  reviewRequestId String
+  filename        String
+  mimeType        String
+  storageKey      String?
+  sizeBytes       Int
+  extractedText   String?  @db.Text
+  textHash        String?
+  createdAt       DateTime @default(now())
+
+  reviewRequest ReviewRequest @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
+
+  @@index([reviewRequestId])
+}
+
+model Claim {
+  id              String   @id @default(cuid())
+  reviewRequestId String
+  text            String   @db.Text
+  claimType       String
+  sourceStatus    String
+  confidence      Float?
+  createdAt       DateTime @default(now())
+
+  reviewRequest ReviewRequest @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
+  riskFindings  RiskFinding[]
+
+  @@index([reviewRequestId])
+}
+
+model RiskFinding {
+  id                 String       @id @default(cuid())
+  reviewRequestId    String
+  claimId            String?
+  category           RiskCategory
+  severity           RiskSeverity
+  title              String
+  explanation        String       @db.Text
+  evidence           String?      @db.Text
+  escalationRequired Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+
+  reviewRequest   ReviewRequest           @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
+  claim           Claim?                  @relation(fields: [claimId], references: [id], onDelete: SetNull)
+  recommendations Recommendation[]
+  citations       FindingSourceCitation[]
+
+  @@index([reviewRequestId])
+  @@index([claimId])
+}
+
+model Recommendation {
+  id            String   @id @default(cuid())
+  findingId     String
+  action        String
+  saferWording  String?  @db.Text
+  ownerRole     String
+  createdAt     DateTime @default(now())
+
+  finding RiskFinding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+
+  @@index([findingId])
+}
+
+model ApprovalRecord {
+  id              String        @id @default(cuid())
+  reviewRequestId String
+  reviewerId      String
+  decision        FinalDecision
+  comment         String?       @db.Text
+  createdAt       DateTime      @default(now())
+
+  reviewRequest ReviewRequest @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
+  reviewer      User          @relation(fields: [reviewerId], references: [id])
+
+  @@index([reviewRequestId])
+  @@index([reviewerId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Source / Citation layer (document-profiled units, not random chunks)
+// ─────────────────────────────────────────────────────────────
+
+model PolicySource {
+  id             String   @id @default(cuid())
+  organizationId String
+  sourceKey      String
+  name           String
+  jurisdiction   String?
+  publisher      String?
+  version        String?
+  effectiveDate  DateTime?
+  sourceUrl      String?
+  // Document profile (sourceType, structureType, defaultUnitType, hasChapters,
+  // hasDefinitions, hasExamples, dependencyStrategy, citationStyle,
+  // governingTextNote, profileNotes). See docs/SOURCE_INGESTION_STRATEGY.md.
+  profile        Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  units        SourceUnit[]
+
+  @@unique([organizationId, sourceKey])
+  @@index([organizationId])
+}
+
+model SourceUnit {
+  id              String               @id @default(cuid())
+  policySourceId  String
+  unitKey         String
+  unitLabel       String
+  title           String
+  text            String               @db.Text
+  unitType        String   // ARTICLE / SECTION / CHAPTER / CLAUSE / DEFINITIONS / EXAMPLE / EXCEPTION / CONTROL / PARAGRAPH_GROUP / COMBINED_UNIT / CROSS_LAW_CONTEXT
+  legalWeight     String   // BINDING / INTERPRETIVE / ILLUSTRATIVE / INTERNAL_POLICY / CONTEXT_ONLY
+  pageStart       Int?
+  pageEnd         Int?
+  topicTags       String[]
+  isGlobalContext Boolean              @default(false)
+  approvalStatus  SourceApprovalStatus @default(DRAFT)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  policySource  PolicySource            @relation(fields: [policySourceId], references: [id], onDelete: Cascade)
+  outgoingLinks SourceDependency[]      @relation("FromUnit")
+  incomingLinks SourceDependency[]      @relation("ToUnit")
+  citations     FindingSourceCitation[]
+
+  @@unique([policySourceId, unitKey])
+  @@index([policySourceId])
+  @@index([approvalStatus])
+}
+
+model SourceDependency {
+  id           String   @id @default(cuid())
+  fromUnitId   String
+  toUnitId     String
+  relationType String   // DEFINES / DEPENDS_ON / EXCEPTION_TO / PENALTY_FOR / RELATED_TO / CONTEXT_FOR / CROSS_REFERENCES
+  note         String?
+  createdAt    DateTime @default(now())
+
+  fromUnit SourceUnit @relation("FromUnit", fields: [fromUnitId], references: [id], onDelete: Cascade)
+  toUnit   SourceUnit @relation("ToUnit", fields: [toUnitId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUnitId, toUnitId, relationType])
+  @@index([fromUnitId])
+  @@index([toUnitId])
+}
+
+model FindingSourceCitation {
+  id            String   @id @default(cuid())
+  findingId     String
+  sourceUnitId  String
+  quote         String?  @db.Text
+  relevanceNote String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  finding    RiskFinding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  sourceUnit SourceUnit  @relation(fields: [sourceUnitId], references: [id], onDelete: Cascade)
+
+  @@unique([findingId, sourceUnitId])
+  @@index([findingId])
+  @@index([sourceUnitId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Provenance & Audit
+// ─────────────────────────────────────────────────────────────
+
+model PromptRun {
+  id              String   @id @default(cuid())
+  reviewRequestId String
+  model           String
+  promptVersion   String
+  inputHash       String
+  resultHash      String
+  tokenInput      Int
+  tokenOutput     Int
+  createdAt       DateTime @default(now())
+
+  reviewRequest ReviewRequest @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
+
+  @@index([reviewRequestId])
+  @@index([model])
+}
+
+model AuditEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorId        String?
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?        @relation("ActorAuditEvents", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

@@ -1,0 +1,163 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { makeReviewsService } from "../service";
+import { InMemoryAuditLogger } from "@/lib/audit/log";
+import type { SessionUser } from "@/lib/auth/session";
+import { riskRulesService } from "@/features/risk-rules/service";
+import { makeSourcesService } from "@/features/sources/service";
+import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
+import { makeAttachCitations } from "@/features/citations/attachmentService";
+import {
+  FakeCitationsRepository,
+  FakeClaimsRepository,
+  FakeFindingsRepository,
+  FakeReviewsRepository,
+  FakeSourcesRepository,
+} from "@/tests/helpers/fakes";
+
+const ORG = "org_seeded";
+const baseUser: SessionUser = {
+  id: "u_1",
+  email: "u@e.com",
+  organizationId: ORG,
+  role: "CONTRIBUTOR",
+};
+
+async function buildSeeded() {
+  const sourcesRepo = new FakeSourcesRepository();
+  await seedECommerceLaw({ sources: sourcesRepo }, ORG);
+  const sourcesSvc = makeSourcesService({ sources: sourcesRepo });
+  const citations = new FakeCitationsRepository();
+  const attachCitations = makeAttachCitations({ citations, sources: sourcesSvc });
+
+  const reviews = new FakeReviewsRepository();
+  const claims = new FakeClaimsRepository();
+  const findings = new FakeFindingsRepository();
+  const audit = new InMemoryAuditLogger();
+
+  const svc = makeReviewsService({
+    reviews,
+    audit,
+    claims,
+    findings,
+    analyzer: riskRulesService,
+    attachCitations,
+  });
+
+  return { svc, reviews, citations, findings, sourcesRepo };
+}
+
+async function citedKeys(
+  findings: FakeFindingsRepository,
+  citations: FakeCitationsRepository,
+  sources: FakeSourcesRepository,
+  category: string,
+): Promise<string[]> {
+  const finding = findings.records.find((f) => f.category === category);
+  if (!finding) return [];
+  return citations.records
+    .filter((c) => c.findingId === finding.id)
+    .map((c) => sources.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+}
+
+describe("rule-based analysis auto-attaches citations from ECL", () => {
+  let ctx: Awaited<ReturnType<typeof buildSeeded>>;
+  beforeEach(async () => {
+    ctx = await buildSeeded();
+  });
+
+  it("MISLEADING_CLAIM finding gets ECL Articles 10, 11, 12, 18", async () => {
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PUBLIC_CLAIMS_REVIEW",
+      inputText: "Our service is 100% compliant.",
+    });
+    await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const keys = await citedKeys(ctx.findings, ctx.citations, ctx.sourcesRepo, "MISLEADING_CLAIM");
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        "ECL_ARTICLE_10",
+        "ECL_ARTICLE_11",
+        "ECL_ARTICLE_12",
+        "ECL_ARTICLE_18",
+      ]),
+    );
+  });
+
+  it("PRIVACY_CONFIDENTIALITY finding gets ECL Articles 5 and 1 (Article 1 via dep expansion)", async () => {
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PUBLIC_CLAIMS_REVIEW",
+      inputText: "Please send the customer phone number.",
+    });
+    await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const keys = await citedKeys(
+      ctx.findings,
+      ctx.citations,
+      ctx.sourcesRepo,
+      "PRIVACY_CONFIDENTIALITY",
+    );
+    expect(keys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5", "ECL_ARTICLE_1"]));
+  });
+
+  it("COMMERCIAL finding gets ECL Articles 13 and 14", async () => {
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PUBLIC_CLAIMS_REVIEW",
+      inputText: "We will deliver in 3 days.",
+    });
+    await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const keys = await citedKeys(ctx.findings, ctx.citations, ctx.sourcesRepo, "COMMERCIAL");
+    expect(keys).toEqual(expect.arrayContaining(["ECL_ARTICLE_13", "ECL_ARTICLE_14"]));
+  });
+
+  it("excludes DEPRECATED and DISABLED units even if the category maps to them", async () => {
+    // Mark Article 5 DEPRECATED and Article 1 DISABLED.
+    const u5 = ctx.sourcesRepo.units.find((u) => u.unitKey === "ECL_ARTICLE_5")!;
+    const u1 = ctx.sourcesRepo.units.find((u) => u.unitKey === "ECL_ARTICLE_1")!;
+    u5.approvalStatus = "DEPRECATED";
+    u1.approvalStatus = "DISABLED";
+
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PUBLIC_CLAIMS_REVIEW",
+      inputText: "Please send the customer phone number.",
+    });
+    await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const keys = await citedKeys(
+      ctx.findings,
+      ctx.citations,
+      ctx.sourcesRepo,
+      "PRIVACY_CONFIDENTIALITY",
+    );
+    expect(keys).not.toContain("ECL_ARTICLE_5");
+    expect(keys).not.toContain("ECL_ARTICLE_1");
+  });
+
+  it("if no matching approved units exist, finding is still created with zero citations", async () => {
+    // Mark all advertising-mapped units DEPRECATED so nothing approved is available.
+    for (const key of ["ECL_ARTICLE_10", "ECL_ARTICLE_11", "ECL_ARTICLE_12", "ECL_ARTICLE_18", "ECL_ARTICLE_1"]) {
+      const u = ctx.sourcesRepo.units.find((x) => x.unitKey === key);
+      if (u) u.approvalStatus = "DEPRECATED";
+    }
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PUBLIC_CLAIMS_REVIEW",
+      inputText: "Our service is 100% compliant.",
+    });
+    await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = ctx.findings.records.find((f) => f.category === "MISLEADING_CLAIM");
+    expect(finding).toBeDefined();
+    const cits = ctx.citations.records.filter((c) => c.findingId === finding!.id);
+    expect(cits).toEqual([]);
+  });
+
+  it("attaching citations does not modify finalDecision", async () => {
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PUBLIC_CLAIMS_REVIEW",
+      inputText: "Our service is 100% compliant.",
+    });
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    expect(result.review.finalDecision).toBeNull();
+  });
+});

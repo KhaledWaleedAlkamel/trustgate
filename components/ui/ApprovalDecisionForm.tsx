@@ -1,0 +1,96 @@
+// Internal review decision form. Rendered only when:
+//   1. The current user is a REVIEWER or ADMIN, AND
+//   2. The ReviewRequest is in status READY_FOR_REVIEW.
+// The server action enforces both gates again — UI hiding is not a security
+// control. ApprovalRecord here means "internal review decision record" — see
+// TRUST_GATE_SCOPE.md for the wording boundaries.
+
+import { recordDecisionAction } from "@/features/approvals/actions";
+import {
+  FINAL_DECISION_LABEL,
+  type FinalDecision,
+} from "@/features/approvals/types";
+import { Card } from "./Card";
+
+const OPTIONS: { value: FinalDecision; emphasis: boolean }[] = [
+  { value: "APPROVED_FOR_USE", emphasis: false },
+  { value: "NEEDS_REVISION", emphasis: false },
+  { value: "ESCALATE_TO_LEGAL", emphasis: true },
+  { value: "REJECTED", emphasis: false },
+];
+
+export function ApprovalDecisionForm({
+  reviewRequestId,
+  riskLevel,
+}: {
+  reviewRequestId: string;
+  riskLevel: "GREEN" | "YELLOW" | "RED" | "BLACK" | null;
+}) {
+  const escalateHint = riskLevel === "RED" || riskLevel === "BLACK";
+  return (
+    <Card className="mt-6">
+      <h3 className="text-sm font-semibold text-slate-900">
+        Record internal review decision
+      </h3>
+      <p className="mt-1 text-xs text-slate-500">
+        This records a human reviewer&rsquo;s decision. It is not legal
+        sign-off and does not certify the underlying content.
+      </p>
+      <form action={recordDecisionAction} className="mt-4 grid gap-3">
+        <input type="hidden" name="reviewRequestId" value={reviewRequestId} />
+        <fieldset className="grid gap-2 text-sm">
+          <legend className="text-xs font-medium text-slate-500">
+            Decision
+          </legend>
+          {OPTIONS.map((opt) => (
+            <label
+              key={opt.value}
+              className="flex items-start gap-2 rounded border border-slate-200 px-3 py-2"
+            >
+              <input
+                type="radio"
+                name="finalDecision"
+                value={opt.value}
+                required
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-medium">
+                  {FINAL_DECISION_LABEL[opt.value]}
+                </span>
+                <span className="ml-2 text-[11px] uppercase tracking-wide text-slate-500">
+                  {opt.value}
+                </span>
+                {opt.emphasis && escalateHint ? (
+                  <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-800">
+                    Suggested for high-risk content
+                  </span>
+                ) : null}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <label className="grid gap-1 text-sm">
+          <span className="text-xs font-medium text-slate-500">
+            Reviewer note (optional)
+          </span>
+          <textarea
+            name="reviewerNote"
+            rows={3}
+            maxLength={2000}
+            className="rounded border border-slate-300 px-2 py-1.5 text-sm"
+            placeholder="Context for the decision, edits requested, escalation reason..."
+          />
+        </label>
+        <div>
+          <button
+            type="submit"
+            className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white"
+          >
+            Record decision
+          </button>
+        </div>
+      </form>
+    </Card>
+  );
+}
