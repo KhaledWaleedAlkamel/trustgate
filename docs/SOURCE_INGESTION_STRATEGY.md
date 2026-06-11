@@ -68,7 +68,9 @@ Not every source document deserves the same ingestion depth. Use
 classify sources as `DEEP`, `SELECTIVE`, `REFERENCE_ONLY`, or `DEFERRED` before
 writing any seed data. Current strategy: PDPL remains the only `DEEP` source and
 must still expand slowly; NCA ECC is `SELECTIVE` for KSA compliance-oriented
-cybersecurity controls and should not be fully ingested.
+cybersecurity controls and should not be fully ingested. After the first NCA ECC
+selective source units, return to PDPL MVP completion before expanding more NCA
+controls; keep NCA incident management deferred until explicitly selected.
 
 ## How a new document is ingested
 
