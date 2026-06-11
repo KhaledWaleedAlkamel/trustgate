@@ -6,6 +6,7 @@ import { riskRulesService } from "@/features/risk-rules/service";
 import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
 import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
 import { seedPdplDemoSourceUnits } from "@/features/sources/seed/pdplDemo";
+import { seedNcaEccDemoSourceUnits } from "@/features/sources/seed/ncaEccDemo";
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import {
   FakeCitationsRepository,
@@ -180,6 +181,86 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
       .filter((c) => c.findingId === finding!.id)
       .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
     expect(persistedCitationKeys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5"]));
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("NCA cybersecurity compliance claim attaches NCA ECC citations before ECL advertising citations", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "Our platform is fully compliant with all Saudi cybersecurity requirements, meets all NCA Essential Cybersecurity Controls, and is NCA-compliant.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.evidence?.toLowerCase()).toContain(
+      "fully compliant with all saudi cybersecurity requirements",
+    );
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]?.startsWith("NCA_ECC_")).toBe(true);
+    expect(persistedCitationKeys).not.toEqual(
+      expect.arrayContaining([
+        "ECL_ARTICLE_10",
+        "ECL_ARTICLE_11",
+        "ECL_ARTICLE_12",
+        "ECL_ARTICLE_18",
+      ]),
+    );
+
+    const bundle = await citationBundleForFinding(ctx.sourcesRepo, finding!);
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+      ]),
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toContain(
+      "NCA_ECC_SCOPE_APPLICABILITY",
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("generic fully compliant marketing text without NCA/cybersecurity context still uses ECL citations", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PUBLIC_CLAIMS_REVIEW",
+      inputText: "Our service is fully compliant with the regulation.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Absolute compliance claim",
+    );
+    expect(finding).toMatchObject({
+      category: "MISLEADING_CLAIM",
+      severity: "RED",
+    });
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys).toEqual(
+      expect.arrayContaining([
+        "ECL_ARTICLE_10",
+        "ECL_ARTICLE_11",
+        "ECL_ARTICLE_12",
+        "ECL_ARTICLE_18",
+      ]),
+    );
+    expect(persistedCitationKeys.some((key) => key.startsWith("NCA_ECC_"))).toBe(false);
     expect(result.review.finalDecision).toBeNull();
   });
 

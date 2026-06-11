@@ -42,7 +42,11 @@ function dedupeHits(hits: RuleHit[]): RuleHit[] {
     }
   }
   return suppressOverlappingGenericPrivacyFindings(
-    dedupePartnerDisclosureFindings(Array.from(byKey.values())),
+    suppressOverlappingGenericComplianceFindings(
+      dedupeNcaCybersecurityComplianceFindings(
+        dedupePartnerDisclosureFindings(Array.from(byKey.values())),
+      ),
+    ),
   );
 }
 
@@ -89,6 +93,57 @@ function dedupePartnerDisclosureFindings(hits: RuleHit[]): RuleHit[] {
   }
 
   return hits.filter((h) => h.ruleId !== "PC.PARTNER_DATA_DISCLOSURE" || h === best);
+}
+
+function complianceSpecificityScore(hit: RuleHit): number {
+  const text = hit.matchedText.toLowerCase();
+  let score = hit.matchedText.length;
+  if (/\b(nca|essential cybersecurity controls?|ecc)\b/.test(text)) score += 1000;
+  if (/\b(saudi cybersecurity requirements?|cybersecurity controls?)\b/.test(text)) {
+    score += 500;
+  }
+  if (/\b(fully compliant|meets? all|nca[-\s]?compliant)\b/.test(text)) {
+    score += 100;
+  }
+  return score;
+}
+
+function dedupeNcaCybersecurityComplianceFindings(hits: RuleHit[]): RuleHit[] {
+  const ncaHits = hits.filter(
+    (h) => h.ruleId === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM",
+  );
+  if (ncaHits.length <= 1) return hits;
+
+  let best = ncaHits[0];
+  for (const h of ncaHits.slice(1)) {
+    const hScore = complianceSpecificityScore(h);
+    const bestScore = complianceSpecificityScore(best);
+    if (hScore > bestScore || (hScore === bestScore && h.startIndex < best.startIndex)) {
+      best = h;
+    }
+  }
+
+  return hits.filter(
+    (h) => h.ruleId !== "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM" || h === best,
+  );
+}
+
+function suppressOverlappingGenericComplianceFindings(hits: RuleHit[]): RuleHit[] {
+  const ncaComplianceHits = hits.filter(
+    (h) => h.ruleId === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM",
+  );
+  if (ncaComplianceHits.length === 0) return hits;
+
+  return hits.filter((h) => {
+    if (
+      h.ruleId !== "MC.100_PERCENT_COMPLIANT" &&
+      h.ruleId !== "MC.FULLY_COMPLIANT" &&
+      h.ruleId !== "MC.GUARANTEED_COMPLIANCE"
+    ) {
+      return true;
+    }
+    return !ncaComplianceHits.some((specific) => spansOverlap(h, specific));
+  });
 }
 
 export const riskRulesService: RiskAnalyzer = {

@@ -18,6 +18,32 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     ).toBe(true);
   });
 
+  it("broad NCA/cybersecurity compliance wording creates a specific regulatory finding", () => {
+    const hits = analyze(
+      "Our platform is fully compliant with all Saudi cybersecurity requirements and meets all NCA Essential Cybersecurity Controls.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "fully compliant with all saudi cybersecurity requirements",
+    );
+    expect(finding?.matchedText.toLowerCase()).not.toBe("fully compliant");
+    expect(
+      hits.some(
+        (h) =>
+          h.category === "MISLEADING_CLAIM" &&
+          h.title === "Absolute compliance claim",
+      ),
+    ).toBe(false);
+  });
+
   it('"customer phone number" → PRIVACY_CONFIDENTIALITY RED', () => {
     const hits = analyze("Please share the customer phone number with the team.");
     expect(

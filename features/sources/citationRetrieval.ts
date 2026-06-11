@@ -271,17 +271,17 @@ function preferredNcaEccUnitKey(
     input.matchedText,
   ].join(" ").toLowerCase();
 
-  if (/\b(scope|applicability|applicable|government agencies|cni|critical national infrastructures?|best[-\s]?practice)\b/.test(text)) {
-    return "NCA_ECC_SCOPE_APPLICABILITY";
-  }
   if (/\b(third[-\s]?party|vendor|vendors|external part|service provider|partners?|secure removal|end of service)\b/.test(text)) {
     return "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY";
   }
-  if (/\b(data protection|information protection|customer information|customer data|confidential information|classif(?:y|ication)|protect(?:ed|ion)?|security requirements)\b/.test(text)) {
+  if (/\b(data protection|information protection|customer information|customer data|confidential information|classif(?:y|ication)|protect(?:ed|ion)?|security requirements|cybersecurity requirements)\b/.test(text)) {
     return "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION";
   }
   if (/\b(identity|access|privileged|least privilege|authentication|access reviews?)\b/.test(text)) {
     return "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT";
+  }
+  if (/\b(scope|applicability|applicable|government agencies|cni|critical national infrastructures?|best[-\s]?practice|cybersecurity controls?)\b/.test(text)) {
+    return "NCA_ECC_SCOPE_APPLICABILITY";
   }
 
   return null;

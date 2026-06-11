@@ -6,6 +6,16 @@ import type { Rule } from "../types";
 
 export const REGULATORY_RULES: Rule[] = [
   {
+    id: "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM",
+    pattern:
+      /\b(?:(?:fully|100\s*%)\s+compliant|meets?\s+all|guarantees?|always\s+protected|no\s+risk|no\s+review\s+needed)\b[^.!?\n]{0,140}\b(?:nca|ecc|essential\s+cybersecurity\s+controls?|saudi\s+cybersecurity\s+requirements?|cybersecurity\s+controls?|access\s+control|data\s+protection|third[-\s]?party\s+cybersecurity)\b|\b(?:nca|ecc|essential\s+cybersecurity\s+controls?|saudi\s+cybersecurity\s+requirements?|cybersecurity\s+controls?|access\s+control|data\s+protection|third[-\s]?party\s+cybersecurity)\b[^.!?\n]{0,140}\b(?:(?:fully|100\s*%)\s+compliant|meets?\s+all|guarantees?|always\s+protected|no\s+risk|no\s+review\s+needed)\b|\bnca[-\s]?compliant\b/i,
+    category: "REGULATORY_COMPLIANCE",
+    severity: "RED",
+    title: "NCA cybersecurity compliance claim needs evidence",
+    explanation:
+      "Broad or absolute NCA/cybersecurity compliance wording needs scope, evidence, and human reviewer escalation before use.",
+  },
+  {
     id: "RC.APPROVED_FOR_IMMEDIATE_USE",
     pattern: /\bapproved\s+for\s+immediate(?:\s+procurement)?\s+use\b/i,
     category: "REGULATORY_COMPLIANCE",
