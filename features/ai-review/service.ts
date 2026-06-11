@@ -25,7 +25,8 @@ import {
   type AttachCitations,
 } from "@/features/citations/attachmentService";
 import { prismaCitationsRepository } from "@/features/citations/repository";
-import { sourcesService } from "@/features/sources/service";
+import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
+import { prismaCitationReadRepository } from "@/features/sources/repository";
 import { AIReviewOutputSchema, type AIReviewOutput } from "./schemas";
 import type { AIProvider, AIProviderInput } from "./types";
 import { defaultAIProvider } from "./provider";
@@ -111,6 +112,8 @@ export const aiReviewService = makeAIReviewService({
   provider: defaultAIProvider,
   attachCitations: makeAttachCitations({
     citations: prismaCitationsRepository,
-    sources: sourcesService,
+    retrieval: makeCitationRetrievalService({
+      repo: prismaCitationReadRepository,
+    }),
   }),
 });

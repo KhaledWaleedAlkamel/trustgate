@@ -241,6 +241,11 @@ export async function seedDemoReviews(
           await deps.attachCitations({
             id: finding.id,
             category: finding.category,
+            organizationId: DEMO_ORGANIZATION_ID,
+            reviewMode: spec.mode,
+            title: f.title,
+            reason: f.explanation,
+            matchedText: f.evidence ?? null,
           });
         }
         if (f.recommendation) {

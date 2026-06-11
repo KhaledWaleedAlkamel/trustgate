@@ -81,7 +81,15 @@ export async function analyzeReview(
       escalationRequired: hit.escalationRequired,
     });
     createdFindings.push(finding);
-    await deps.attachCitations({ id: finding.id, category: finding.category });
+    await deps.attachCitations({
+      id: finding.id,
+      category: finding.category,
+      organizationId: review.organizationId,
+      reviewMode: review.mode,
+      title: hit.title,
+      reason: hit.explanation,
+      matchedText: hit.matchedText,
+    });
   }
 
   const updated = await reviews.updateAnalysisOutcome(review.id, {

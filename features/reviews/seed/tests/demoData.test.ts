@@ -17,8 +17,9 @@ import {
   FakeRecommendationsRepository,
   FakeSourcesRepository,
   FakePromptRunsRepository,
+  makeFakeCitationReadRepo,
 } from "@/tests/helpers/fakes";
-import { makeSourcesService } from "@/features/sources/service";
+import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
 import type { ApprovalsRepository } from "@/features/approvals/repository";
@@ -62,10 +63,12 @@ async function build(): Promise<{
   const promptRuns = new FakePromptRunsRepository();
   const sourcesRepo = new FakeSourcesRepository();
   await seedECommerceLaw({ sources: sourcesRepo }, DEMO_ORGANIZATION_ID);
-  const sourcesSvc = makeSourcesService({ sources: sourcesRepo });
+  const retrieval = makeCitationRetrievalService({
+    repo: makeFakeCitationReadRepo(sourcesRepo),
+  });
   const attachCitations = makeAttachCitations({
     citations,
-    sources: sourcesSvc,
+    retrieval,
   });
   const deps: DemoSeedDeps = {
     reviews,

@@ -21,8 +21,11 @@ import { prismaFindingsRepository } from "@/features/findings/repository";
 import { prismaRecommendationsRepository } from "@/features/recommendations/repository";
 import { prismaApprovalsRepository } from "@/features/approvals/repository";
 import { prismaCitationsRepository } from "@/features/citations/repository";
-import { prismaSourcesRepository } from "@/features/sources/repository";
-import { makeSourcesService } from "@/features/sources/service";
+import {
+  prismaCitationReadRepository,
+  prismaSourcesRepository,
+} from "@/features/sources/repository";
+import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
 import {
@@ -82,10 +85,11 @@ async function main(): Promise<void> {
   }
 
   // 3. Demo reviews. Idempotent via the [DEMO] title marker.
-  const sourcesService = makeSourcesService({ sources: prismaSourcesRepository });
   const attachCitations = makeAttachCitations({
     citations: prismaCitationsRepository,
-    sources: sourcesService,
+    retrieval: makeCitationRetrievalService({
+      repo: prismaCitationReadRepository,
+    }),
   });
   const result = await seedDemoReviews({
     reviews: prismaReviewsRepository,

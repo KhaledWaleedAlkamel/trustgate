@@ -3,7 +3,7 @@ import { makeAIReviewService } from "../service";
 import type { AIProvider, AIProviderInput, AIProviderResult } from "../types";
 import { InMemoryAuditLogger } from "@/lib/audit/log";
 import type { SessionUser } from "@/lib/auth/session";
-import { makeSourcesService } from "@/features/sources/service";
+import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
 import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import {
@@ -14,6 +14,7 @@ import {
   FakeRecommendationsRepository,
   FakeReviewsRepository,
   FakeSourcesRepository,
+  makeFakeCitationReadRepo,
 } from "@/tests/helpers/fakes";
 
 const ORG = "org_seeded";
@@ -60,9 +61,11 @@ class FakeProvider implements AIProvider {
 async function buildAI(provider: AIProvider) {
   const sourcesRepo = new FakeSourcesRepository();
   await seedECommerceLaw({ sources: sourcesRepo }, ORG);
-  const sourcesSvc = makeSourcesService({ sources: sourcesRepo });
+  const retrieval = makeCitationRetrievalService({
+    repo: makeFakeCitationReadRepo(sourcesRepo),
+  });
   const citations = new FakeCitationsRepository();
-  const attachCitations = makeAttachCitations({ citations, sources: sourcesSvc });
+  const attachCitations = makeAttachCitations({ citations, retrieval });
 
   const reviews = new FakeReviewsRepository();
   const claims = new FakeClaimsRepository();
@@ -106,7 +109,7 @@ describe("AI review auto-attaches citations from ECL", () => {
     );
   });
 
-  it("AI PRIVACY_CONFIDENTIALITY finding gets ECL Articles 5 and 1", async () => {
+  it("AI PRIVACY_CONFIDENTIALITY finding persists only primary Article 5 (Article 1 is required-context, not persisted)", async () => {
     const ctx = await buildAI(
       new FakeProvider(aiOutput("PRIVACY_CONFIDENTIALITY", "AI: Personal data")),
     );
@@ -123,7 +126,8 @@ describe("AI review auto-attaches citations from ECL", () => {
     expect(aiFinding).toBeDefined();
     const cits = ctx.citations.records.filter((c) => c.findingId === aiFinding!.id);
     const keys = cits.map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
-    expect(keys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5", "ECL_ARTICLE_1"]));
+    expect(keys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5"]));
+    expect(keys).not.toContain("ECL_ARTICLE_1");
   });
 
   it("AI review still creates exactly one PromptRun even when citations are attached", async () => {

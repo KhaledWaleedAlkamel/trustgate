@@ -1,10 +1,30 @@
+// Citation auto-attach — drives attachCitationsForFinding through a stub
+// CitationRetrievalService. Verifies:
+//   - only primarySourceUnits are persisted
+//   - requiredContextUnits and relatedUnits are NOT persisted
+//   - non-APPROVED units are filtered out defensively
+//   - cross-organization units are never attached
+//   - empty retrieval → no rows, no error
+
 import { describe, it, expect, beforeEach } from "vitest";
 import { attachCitationsForFinding } from "../attachmentService";
 import { FakeCitationsRepository } from "@/tests/helpers/fakes";
-import type { RetrievedUnit } from "@/features/sources/service";
-import type { PolicySourceRecord, SourceUnitRecord } from "@/features/sources/repository";
+import type {
+  CitationBundle,
+  CitationRetrievalService,
+  RetrievedUnit,
+} from "@/features/sources/citationRetrieval";
+import type {
+  PolicySourceRecord,
+  SourceUnitRecord,
+} from "@/features/sources/repository";
 
-function unit(partial: Partial<SourceUnitRecord> & { id: string; unitKey: string }): SourceUnitRecord {
+const ORG = "org_A";
+const OTHER_ORG = "org_B";
+
+function unit(
+  partial: Partial<SourceUnitRecord> & { id: string; unitKey: string },
+): SourceUnitRecord {
   return {
     policySourceId: "ps_1",
     unitLabel: partial.unitKey,
@@ -23,10 +43,10 @@ function unit(partial: Partial<SourceUnitRecord> & { id: string; unitKey: string
   };
 }
 
-function ps(id: string): PolicySourceRecord {
+function ps(id: string, organizationId: string = ORG): PolicySourceRecord {
   return {
     id,
-    organizationId: "org_A",
+    organizationId,
     sourceKey: id,
     name: id,
     jurisdiction: null,
@@ -40,68 +60,147 @@ function ps(id: string): PolicySourceRecord {
   };
 }
 
-function stubSources(retrieved: RetrievedUnit[]) {
+function bundle(parts: {
+  primary?: RetrievedUnit[];
+  context?: RetrievedUnit[];
+  related?: RetrievedUnit[];
+}): CitationBundle {
   return {
-    async retrieveForCategory() {
-      return retrieved;
+    primarySourceUnits: parts.primary ?? [],
+    requiredContextUnits: parts.context ?? [],
+    relatedUnits: parts.related ?? [],
+    debug: {
+      seedKeysFromCategory: [],
+      rankingScores: [],
+      expansionPath: [],
     },
   };
 }
 
-describe("attachCitationsForFinding", () => {
+function stubRetrieval(b: CitationBundle): CitationRetrievalService {
+  return {
+    async retrieveCitationsForFinding() {
+      return b;
+    },
+  };
+}
+
+function input(overrides: Partial<{
+  id: string;
+  category: string;
+  organizationId: string;
+  reviewMode: string;
+}> = {}) {
+  return {
+    id: overrides.id ?? "find_1",
+    category: overrides.category ?? "MISLEADING_CLAIM",
+    organizationId: overrides.organizationId ?? ORG,
+    reviewMode: overrides.reviewMode ?? "PUBLIC_CLAIMS_REVIEW",
+  };
+}
+
+describe("attachCitationsForFinding — persists only primary units", () => {
   let citations: FakeCitationsRepository;
   beforeEach(() => {
     citations = new FakeCitationsRepository();
   });
 
-  it("attaches all APPROVED units returned by the retriever", async () => {
-    const u1 = unit({ id: "u1", unitKey: "K1" });
-    const u2 = unit({ id: "u2", unitKey: "K2" });
+  it("attaches every APPROVED primary unit returned by retrieval", async () => {
+    const primary = [
+      { unit: unit({ id: "u1", unitKey: "K1" }), policySource: ps("ps_1") },
+      { unit: unit({ id: "u2", unitKey: "K2" }), policySource: ps("ps_1") },
+    ];
     const n = await attachCitationsForFinding(
-      { citations, sources: stubSources([{ unit: u1, policySource: ps("ps_1") }, { unit: u2, policySource: ps("ps_1") }]) },
-      { id: "find_1", category: "MISLEADING_CLAIM" },
+      { citations, retrieval: stubRetrieval(bundle({ primary })) },
+      input(),
     );
     expect(n).toBe(2);
-    expect(citations.records).toHaveLength(2);
+    expect(citations.records.map((c) => c.sourceUnitId)).toEqual(["u1", "u2"]);
   });
 
-  it("defensively filters DEPRECATED and DISABLED units", async () => {
-    const u1 = unit({ id: "u1", unitKey: "K1", approvalStatus: "DEPRECATED" });
-    const u2 = unit({ id: "u2", unitKey: "K2", approvalStatus: "DISABLED" });
-    const u3 = unit({ id: "u3", unitKey: "K3" });
+  it("does NOT persist requiredContextUnits as flat FindingSourceCitation rows", async () => {
+    const primary = [
+      { unit: unit({ id: "u1", unitKey: "K1" }), policySource: ps("ps_1") },
+    ];
+    const context = [
+      { unit: unit({ id: "u_ctx", unitKey: "K_CTX" }), policySource: ps("ps_1") },
+    ];
     const n = await attachCitationsForFinding(
-      { citations, sources: stubSources([
-        { unit: u1, policySource: ps("ps_1") },
-        { unit: u2, policySource: ps("ps_1") },
-        { unit: u3, policySource: ps("ps_1") },
-      ]) },
-      { id: "find_1", category: "MISLEADING_CLAIM" },
+      { citations, retrieval: stubRetrieval(bundle({ primary, context })) },
+      input(),
     );
     expect(n).toBe(1);
-    expect(citations.records[0].sourceUnitId).toBe("u3");
+    expect(citations.records.map((c) => c.sourceUnitId)).toEqual(["u1"]);
+    expect(citations.records.find((c) => c.sourceUnitId === "u_ctx")).toBeUndefined();
   });
 
-  it("attaches zero when retrieval has no matches", async () => {
+  it("does NOT persist relatedUnits as flat FindingSourceCitation rows", async () => {
+    const primary = [
+      { unit: unit({ id: "u1", unitKey: "K1" }), policySource: ps("ps_1") },
+    ];
+    const related = [
+      { unit: unit({ id: "u_rel", unitKey: "K_REL" }), policySource: ps("ps_1") },
+    ];
     const n = await attachCitationsForFinding(
-      { citations, sources: stubSources([]) },
-      { id: "find_x", category: "REPUTATION_CULTURAL" },
+      { citations, retrieval: stubRetrieval(bundle({ primary, related })) },
+      input(),
+    );
+    expect(n).toBe(1);
+    expect(citations.records.find((c) => c.sourceUnitId === "u_rel")).toBeUndefined();
+  });
+
+  it("defensively filters DEPRECATED, DISABLED, and DRAFT primary units", async () => {
+    const primary = [
+      {
+        unit: unit({ id: "u_dep", unitKey: "KD", approvalStatus: "DEPRECATED" }),
+        policySource: ps("ps_1"),
+      },
+      {
+        unit: unit({ id: "u_dis", unitKey: "KS", approvalStatus: "DISABLED" }),
+        policySource: ps("ps_1"),
+      },
+      {
+        unit: unit({ id: "u_draft", unitKey: "KX", approvalStatus: "DRAFT" }),
+        policySource: ps("ps_1"),
+      },
+      {
+        unit: unit({ id: "u_ok", unitKey: "KOK", approvalStatus: "APPROVED" }),
+        policySource: ps("ps_1"),
+      },
+    ];
+    const n = await attachCitationsForFinding(
+      { citations, retrieval: stubRetrieval(bundle({ primary })) },
+      input(),
+    );
+    expect(n).toBe(1);
+    expect(citations.records[0].sourceUnitId).toBe("u_ok");
+  });
+
+  it("never persists a unit whose PolicySource belongs to a foreign organization", async () => {
+    const primary = [
+      {
+        unit: unit({ id: "u_foreign", unitKey: "KF" }),
+        policySource: ps("ps_other", OTHER_ORG),
+      },
+      {
+        unit: unit({ id: "u_ours", unitKey: "KO" }),
+        policySource: ps("ps_ours", ORG),
+      },
+    ];
+    const n = await attachCitationsForFinding(
+      { citations, retrieval: stubRetrieval(bundle({ primary })) },
+      input({ organizationId: ORG }),
+    );
+    expect(n).toBe(1);
+    expect(citations.records[0].sourceUnitId).toBe("u_ours");
+  });
+
+  it("writes no citation rows when retrieval returns no primary units", async () => {
+    const n = await attachCitationsForFinding(
+      { citations, retrieval: stubRetrieval(bundle({})) },
+      input(),
     );
     expect(n).toBe(0);
     expect(citations.records).toEqual([]);
-  });
-
-  it("accepts retrieved units across multiple PolicySources (cross-document citation)", async () => {
-    const u1 = unit({ id: "u_a1", unitKey: "DOCA_U1", policySourceId: "ps_A" });
-    const u2 = unit({ id: "u_b1", unitKey: "DOCB_U1", policySourceId: "ps_B" });
-    const n = await attachCitationsForFinding(
-      { citations, sources: stubSources([
-        { unit: u1, policySource: ps("ps_A") },
-        { unit: u2, policySource: ps("ps_B") },
-      ]) },
-      { id: "find_1", category: "MISLEADING_CLAIM" },
-    );
-    expect(n).toBe(2);
-    const uniquePolicies = new Set(citations.records.map((c) => c.sourceUnitId));
-    expect(uniquePolicies.size).toBe(2);
   });
 });

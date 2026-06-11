@@ -3,7 +3,7 @@ import { makeReviewsService } from "../service";
 import { InMemoryAuditLogger } from "@/lib/audit/log";
 import type { SessionUser } from "@/lib/auth/session";
 import { riskRulesService } from "@/features/risk-rules/service";
-import { makeSourcesService } from "@/features/sources/service";
+import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
 import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import {
@@ -12,6 +12,7 @@ import {
   FakeFindingsRepository,
   FakeReviewsRepository,
   FakeSourcesRepository,
+  makeFakeCitationReadRepo,
 } from "@/tests/helpers/fakes";
 
 const ORG = "org_seeded";
@@ -25,9 +26,11 @@ const baseUser: SessionUser = {
 async function buildSeeded() {
   const sourcesRepo = new FakeSourcesRepository();
   await seedECommerceLaw({ sources: sourcesRepo }, ORG);
-  const sourcesSvc = makeSourcesService({ sources: sourcesRepo });
+  const retrieval = makeCitationRetrievalService({
+    repo: makeFakeCitationReadRepo(sourcesRepo),
+  });
   const citations = new FakeCitationsRepository();
-  const attachCitations = makeAttachCitations({ citations, sources: sourcesSvc });
+  const attachCitations = makeAttachCitations({ citations, retrieval });
 
   const reviews = new FakeReviewsRepository();
   const claims = new FakeClaimsRepository();
@@ -83,7 +86,7 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     );
   });
 
-  it("PRIVACY_CONFIDENTIALITY finding gets ECL Articles 5 and 1 (Article 1 via dep expansion)", async () => {
+  it("PRIVACY_CONFIDENTIALITY finding persists only the primary Article 5 (Article 1 is required-context, not persisted as a flat citation row)", async () => {
     const r = await ctx.svc.createReviewRequest(baseUser, {
       title: "x",
       mode: "PUBLIC_CLAIMS_REVIEW",
@@ -96,7 +99,8 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
       ctx.sourcesRepo,
       "PRIVACY_CONFIDENTIALITY",
     );
-    expect(keys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5", "ECL_ARTICLE_1"]));
+    expect(keys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5"]));
+    expect(keys).not.toContain("ECL_ARTICLE_1");
   });
 
   it("COMMERCIAL finding gets ECL Articles 13 and 14", async () => {

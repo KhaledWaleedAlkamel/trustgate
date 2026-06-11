@@ -1,22 +1,32 @@
 // Auto-attach approved SourceUnits to a freshly-created RiskFinding.
-// Deterministic — uses sourcesService.retrieveForCategory, no embeddings, no network.
-// SourceDependency expansion (cross-document allowed) happens inside sources.retrieveForCategory.
+//
+// Uses the org-scoped Source Retrieval v1 service (citationRetrieval). Only
+// primarySourceUnits are persisted as flat FindingSourceCitation rows.
+// requiredContextUnits and relatedUnits are intentionally NOT persisted yet —
+// the FindingSourceCitation schema has no CitationRole column, so persisting
+// context/related as flat rows would lose their grouping and pollute reports.
+//
+// Deterministic — no embeddings, no AI provider, no network.
 
 import type { CitationsRepository } from "./repository";
-import type { RetrievedUnit } from "@/features/sources/service";
-
-export interface CitationSourcesService {
-  retrieveForCategory(category: string): Promise<RetrievedUnit[]>;
-}
+import type {
+  CitationRetrievalService,
+  RetrievedUnit,
+} from "@/features/sources/citationRetrieval";
 
 export interface AttachmentDeps {
   citations: CitationsRepository;
-  sources: CitationSourcesService;
+  retrieval: CitationRetrievalService;
 }
 
 export interface FindingForAttachment {
   id: string;
   category: string;
+  organizationId: string;
+  reviewMode: string;
+  title?: string | null;
+  reason?: string | null;
+  matchedText?: string | null;
 }
 
 export type AttachCitations = (finding: FindingForAttachment) => Promise<number>;
@@ -25,13 +35,22 @@ export async function attachCitationsForFinding(
   deps: AttachmentDeps,
   finding: FindingForAttachment,
 ): Promise<number> {
-  const retrieved = await deps.sources.retrieveForCategory(finding.category);
+  const bundle = await deps.retrieval.retrieveCitationsForFinding({
+    organizationId: finding.organizationId,
+    reviewMode: finding.reviewMode,
+    findingCategory: finding.category,
+    findingTitle: finding.title ?? "",
+    findingReason: finding.reason ?? "",
+    matchedText: finding.matchedText ?? "",
+  });
+
   let attached = 0;
-  for (const r of retrieved) {
-    // sources.retrieveForCategory already excludes non-APPROVED units; we re-check
-    // here so a custom or mis-wired sources implementation can never leak a
-    // DEPRECATED or DISABLED unit into a citation.
-    if (r.unit.approvalStatus !== "APPROVED") continue;
+  for (const r of bundle.primarySourceUnits) {
+    // Defensive: the retrieval service already filters to APPROVED and to the
+    // caller's organization, but we re-check both invariants so a custom or
+    // mis-wired implementation can never leak a non-APPROVED or cross-org
+    // unit into a flat citation row.
+    if (!isPersistable(r, finding.organizationId)) continue;
     await deps.citations.createForFinding({
       findingId: finding.id,
       sourceUnitId: r.unit.id,
@@ -39,6 +58,12 @@ export async function attachCitationsForFinding(
     attached += 1;
   }
   return attached;
+}
+
+function isPersistable(r: RetrievedUnit, organizationId: string): boolean {
+  if (r.unit.approvalStatus !== "APPROVED") return false;
+  if (r.policySource.organizationId !== organizationId) return false;
+  return true;
 }
 
 export function makeAttachCitations(deps: AttachmentDeps): AttachCitations {

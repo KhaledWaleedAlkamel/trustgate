@@ -23,7 +23,8 @@ import {
   type AttachCitations,
 } from "@/features/citations/attachmentService";
 import { prismaCitationsRepository } from "@/features/citations/repository";
-import { sourcesService } from "@/features/sources/service";
+import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
+import { prismaCitationReadRepository } from "@/features/sources/repository";
 import { analyzeReview, type AnalysisResult } from "./analyze";
 
 const CREATE_ALLOWED_ROLES: UserRole[] = ["CONTRIBUTOR", "REVIEWER", "ADMIN"];
@@ -117,6 +118,8 @@ export const reviewsService = makeReviewsService({
   analyzer: riskRulesService,
   attachCitations: makeAttachCitations({
     citations: prismaCitationsRepository,
-    sources: sourcesService,
+    retrieval: makeCitationRetrievalService({
+      repo: prismaCitationReadRepository,
+    }),
   }),
 });

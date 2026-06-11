@@ -88,7 +88,15 @@ export async function persistAIRun(
       escalationRequired: f.escalationRequired,
     });
     findingByTitle.set(f.title, finding);
-    await deps.attachCitations({ id: finding.id, category: finding.category });
+    await deps.attachCitations({
+      id: finding.id,
+      category: finding.category,
+      organizationId: review.organizationId,
+      reviewMode: review.mode,
+      title: f.title,
+      reason: f.explanation,
+      matchedText: f.evidence ?? null,
+    });
   }
 
   for (const r of output.recommendations) {

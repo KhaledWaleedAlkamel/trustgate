@@ -25,6 +25,7 @@ import type {
   SourcesRepository,
   SourceUnitRecord,
 } from "@/features/sources/repository";
+import type { CitationReadRepository } from "@/features/sources/citationRetrieval";
 import type {
   ReviewRequestRecord,
   ReviewsRepository,
@@ -290,4 +291,41 @@ export class FakeSourcesRepository implements SourcesRepository {
   async listOutgoingDependencies(fromUnitId: string) {
     return this.dependencies.filter((d) => d.fromUnitId === fromUnitId);
   }
+}
+
+// Org-scoped read adapter used by the Source Retrieval v1 service in tests.
+export function makeFakeCitationReadRepo(
+  src: FakeSourcesRepository,
+): CitationReadRepository {
+  return {
+    async listSourceUnitsByKeysInOrg(organizationId, unitKeys) {
+      if (unitKeys.length === 0) return [];
+      const psIds = new Set(
+        src.policySources
+          .filter((p) => p.organizationId === organizationId)
+          .map((p) => p.id),
+      );
+      return src.units.filter(
+        (u) => psIds.has(u.policySourceId) && unitKeys.includes(u.unitKey),
+      );
+    },
+    async findSourceUnitByIdInOrg(unitId, organizationId) {
+      const psIds = new Set(
+        src.policySources
+          .filter((p) => p.organizationId === organizationId)
+          .map((p) => p.id),
+      );
+      return (
+        src.units.find(
+          (u) => u.id === unitId && psIds.has(u.policySourceId),
+        ) ?? null
+      );
+    },
+    async listOutgoingDependencies(fromUnitId) {
+      return src.dependencies.filter((d) => d.fromUnitId === fromUnitId);
+    },
+    async findPolicySourceById(id) {
+      return src.policySources.find((p) => p.id === id) ?? null;
+    },
+  };
 }

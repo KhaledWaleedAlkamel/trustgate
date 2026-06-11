@@ -21,7 +21,7 @@ import { makeReviewsService } from "@/features/reviews/service";
 import { makeAIReviewService } from "@/features/ai-review/service";
 import { makeApprovalsService } from "@/features/approvals/service";
 import { makeReportsService } from "@/features/reports/service";
-import { makeSourcesService } from "@/features/sources/service";
+import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
 import { makeCitationsService } from "@/features/citations/service";
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import { riskRulesService } from "@/features/risk-rules/service";
@@ -39,6 +39,7 @@ import {
   FakeRecommendationsRepository,
   FakeSourcesRepository,
   FakePromptRunsRepository,
+  makeFakeCitationReadRepo,
 } from "@/tests/helpers/fakes";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -84,10 +85,12 @@ async function buildPipeline(organizationId = ORG) {
 
   await seedECommerceLaw({ sources: sourcesRepo }, organizationId);
 
-  const sourcesSvc = makeSourcesService({ sources: sourcesRepo });
+  const retrieval = makeCitationRetrievalService({
+    repo: makeFakeCitationReadRepo(sourcesRepo),
+  });
   const attachCitations = makeAttachCitations({
     citations,
-    sources: sourcesSvc,
+    retrieval,
   });
   const citationsSvc = makeCitationsService({
     citations,
@@ -201,11 +204,14 @@ describe("Scenario 2 — Privacy / confidentiality risk", () => {
     expect(privacy.length).toBeGreaterThan(0);
     expect(privacy[0].severity).toBe("RED");
     expect(privacy[0].escalationRequired).toBe(true);
-    // ECL Article 5 (privacy) DEPENDS_ON Article 1 (definitions): both attach.
+    // ECL Article 5 (privacy) is the only PRIMARY seed for PRIVACY_CONFIDENTIALITY.
+    // Article 1 (definitions) is reachable via DEPENDS_ON but classifies as
+    // requiredContextUnits, which Source Retrieval v2 does not persist as flat
+    // FindingSourceCitation rows.
     const attached = ctx.citations.records.filter(
       (c) => c.findingId === privacy[0].id,
     );
-    expect(attached.length).toBeGreaterThanOrEqual(2);
+    expect(attached.length).toBeGreaterThanOrEqual(1);
   });
 });
 
