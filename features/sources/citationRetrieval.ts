@@ -43,6 +43,7 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "ECL_ARTICLE_5",
     "PDPL_ARTICLE_5_CONSENT",
     "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+    "PDPL_ARTICLE_15_DISCLOSURE",
   ],
   // ECL articles stay the binding-law primaries. Internal-policy sections
   // (IPCP_*) are surfaced alongside them when the seeded internal policy

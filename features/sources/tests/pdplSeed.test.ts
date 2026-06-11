@@ -32,7 +32,7 @@ describe("seedPdplDemoSourceUnits", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(8);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(9);
   });
 
   it("stores official URL, publisher, hash/version metadata, and verified-for-demo status", async () => {
@@ -70,9 +70,10 @@ describe("seedPdplDemoSourceUnits", () => {
         "PDPL_ARTICLE_1_SENSITIVE_DATA_DEFINITION",
         "PDPL_ARTICLE_5_CONSENT",
         "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+        "PDPL_ARTICLE_15_DISCLOSURE",
       ].sort(),
     );
-    expect(PDPL_UNITS).toHaveLength(8);
+    expect(PDPL_UNITS).toHaveLength(9);
   });
 
   it("marks units APPROVED for retrieval/citation eligibility", async () => {
@@ -124,7 +125,7 @@ describe("seedPdplDemoSourceUnits", () => {
 
     expect(backfill.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(8);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(9);
     expect(repo.units.map((u) => u.unitKey)).toEqual(
       expect.arrayContaining([
         "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
@@ -164,6 +165,65 @@ describe("seedPdplDemoSourceUnits", () => {
         "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
       ]),
     );
+  });
+
+  it("seeds Article 15 disclosure idempotently with official metadata and retrieval eligibility", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+
+    const article15Units = repo.units.filter(
+      (u) => u.unitKey === "PDPL_ARTICLE_15_DISCLOSURE",
+    );
+    expect(article15Units).toHaveLength(1);
+    expect(article15Units[0]).toMatchObject({
+      unitLabel: "Article 15",
+      title: "Disclosure of personal data",
+      unitType: "ARTICLE",
+      legalWeight: "BINDING",
+      approvalStatus: "APPROVED",
+    });
+    expect(article15Units[0].topicTags).toEqual(
+      expect.arrayContaining([
+        "disclosure",
+        "personal data",
+        "sharing",
+        "third-party access",
+      ]),
+    );
+
+    const policySource = repo.policySources.find(
+      (p) => p.id === article15Units[0].policySourceId,
+    );
+    expect(policySource).toMatchObject({
+      sourceKey: PDPL_SOURCE_KEY,
+      publisher: "Saudi Data & AI Authority (SDAIA)",
+      sourceUrl:
+        "https://sdaia.gov.sa/en/SDAIA/about/Documents/Personal%20Data%20English%20V2-23April2023-%20Reviewed-.pdf",
+    });
+    expect(policySource?.profile).toMatchObject({
+      sourceType: "EXTERNAL_REGULATION",
+      verificationStatus: "verified for demo",
+      pilotApprover: "pending",
+    });
+  });
+
+  it("creates Article 15 dependencies to Personal Data and Disclosure definitions", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    const byKey = (key: string) => repo.units.find((u) => u.unitKey === key)!;
+    const article15 = byKey("PDPL_ARTICLE_15_DISCLOSURE");
+    for (const definitionKey of [
+      "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+      "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+    ]) {
+      const definition = byKey(definitionKey);
+      expect(repo.dependencies).toContainEqual(
+        expect.objectContaining({
+          fromUnitId: article15.id,
+          toUnitId: definition.id,
+          relationType: "DEPENDS_ON",
+        }),
+      );
+    }
   });
 });
 
@@ -224,6 +284,26 @@ describe("PDPL demo source retrieval", () => {
     );
   });
 
+  it("sharing/disclosure privacy retrieval can return Article 15 with definition context", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Partner access to customer personal data",
+      findingReason: "customer personal data may be shared with selected partners",
+      matchedText: "selected partners can access customer data",
+    });
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_15_DISCLOSURE",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+      ]),
+    );
+  });
+
   it("production retrieval allows official PDPL source units", async () => {
     const bundle = await retrieval({ NODE_ENV: "production" }).retrieveCitationsForFinding({
       organizationId: ORG,
@@ -235,6 +315,20 @@ describe("PDPL demo source retrieval", () => {
     });
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
       "PDPL_ARTICLE_5_CONSENT",
+    );
+  });
+
+  it("production retrieval allows official PDPL Article 15", async () => {
+    const bundle = await retrieval({ NODE_ENV: "production" }).retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Third-party disclosure of personal data",
+      findingReason: "personal data is disclosed to selected partners",
+      matchedText: "disclosed to selected partners",
+    });
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_15_DISCLOSURE",
     );
   });
 

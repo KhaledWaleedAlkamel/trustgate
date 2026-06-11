@@ -213,6 +213,30 @@ export const PDPL_UNITS: PdplUnitSeed[] = [
       "notice",
     ],
   },
+  {
+    unitKey: "PDPL_ARTICLE_15_DISCLOSURE",
+    unitLabel: "Article 15",
+    title: "Disclosure of personal data",
+    text: [
+      '"The Controller may not Disclose Personal Data except in the following situations"',
+      '"Data Subject consents to the Disclosure in accordance with the provisions of the Law"',
+      '"Personal Data has been collected from a publicly available source"',
+      '"The Disclosure is necessary to achieve legitimate interests of the Controller"',
+    ].join("\n"),
+    unitType: "ARTICLE",
+    legalWeight: "BINDING",
+    topicTags: [
+      "disclosure",
+      "personal data",
+      "sharing",
+      "partner access",
+      "third-party access",
+      "selected partners",
+      "publicly available source",
+      "legitimate interests",
+      "privacy",
+    ],
+  },
 ];
 
 export interface SeedDeps {
@@ -244,6 +268,16 @@ const PDPL_DEPENDENCIES: Array<{
     toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
     note:
       "Article 1 Collection, Data Subject, Controller, and Processor definitions provide required context for Article 12 transparency.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_15_DISCLOSURE",
+    toKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    note: "Article 1 Personal Data definition provides required context for Article 15 disclosure.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_15_DISCLOSURE",
+    toKey: "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+    note: "Article 1 Disclosure definition provides required context for Article 15 disclosure.",
   },
 ];
 
