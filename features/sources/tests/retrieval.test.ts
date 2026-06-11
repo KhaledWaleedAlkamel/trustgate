@@ -74,6 +74,13 @@ class FakeSourcesRepository implements SourcesRepository {
   async findPolicySourceById(id: string) {
     return this.policySources.find((p) => p.id === id) ?? null;
   }
+  async findPolicySourceByKeyInOrg(organizationId: string, sourceKey: string) {
+    return (
+      this.policySources.find(
+        (p) => p.organizationId === organizationId && p.sourceKey === sourceKey,
+      ) ?? null
+    );
+  }
   async findSourceUnitById(id: string) {
     return this.units.find((u) => u.id === id) ?? null;
   }

@@ -32,6 +32,7 @@ import {
   IPCP_SOURCE_KEY,
   seedInternalProposalPolicy,
 } from "@/features/sources/seed/internalProposalPolicy";
+import { seedPdplDemoSourceUnits } from "@/features/sources/seed/pdplDemo";
 import {
   DEMO_ORGANIZATION_ID,
   DEMO_USER_ID,
@@ -112,6 +113,21 @@ async function main(): Promise<void> {
     console.log("Seeded Internal Proposal & Commercial Commitments Policy.");
   } else {
     console.log("Internal proposal policy already present — skipping.");
+  }
+
+  // 2c. PDPL demo source units. This seeds only the first three manually
+  //     verified English-PDF source units for demo retrieval. Verification
+  //     status is "verified for demo"; pilot approval and Arabic governing
+  //     text verification remain pending. SourceUnit approval means
+  //     retrieval / citation eligibility only.
+  const pdpl = await seedPdplDemoSourceUnits(
+    { sources: prismaSourcesRepository },
+    DEMO_ORGANIZATION_ID,
+  );
+  if (pdpl.created) {
+    console.log("Seeded PDPL demo source units.");
+  } else {
+    console.log("PDPL demo source units already present — skipping.");
   }
 
   // 3. Demo reviews. Idempotent via the [DEMO] title marker.

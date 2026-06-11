@@ -89,6 +89,10 @@ export interface SourcesRepository {
   createSourceDependency(input: CreateSourceDependencyInput): Promise<SourceDependencyRecord>;
 
   findPolicySourceById(id: string): Promise<PolicySourceRecord | null>;
+  findPolicySourceByKeyInOrg(
+    organizationId: string,
+    sourceKey: string,
+  ): Promise<PolicySourceRecord | null>;
   findSourceUnitById(id: string): Promise<SourceUnitRecord | null>;
   findSourceUnitByKey(policySourceId: string, unitKey: string): Promise<SourceUnitRecord | null>;
   listSourceUnitsByKeys(unitKeys: string[]): Promise<SourceUnitRecord[]>;
@@ -129,6 +133,11 @@ export const prismaSourcesRepository: SourcesRepository = {
     return (await prisma.policySource.findUnique({ where: { id } })) as unknown as
       | PolicySourceRecord
       | null;
+  },
+  async findPolicySourceByKeyInOrg(organizationId, sourceKey) {
+    return (await prisma.policySource.findUnique({
+      where: { organizationId_sourceKey: { organizationId, sourceKey } },
+    })) as unknown as PolicySourceRecord | null;
   },
   async findSourceUnitById(id) {
     return prisma.sourceUnit.findUnique({ where: { id } });

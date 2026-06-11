@@ -31,6 +31,7 @@ export type DependencyRelation =
 
 export interface DocumentProfile {
   sourceType: string;
+  authorityLevel?: string;
   structureType: string;
   defaultUnitType: string;
   hasChapters: boolean;
@@ -40,4 +41,12 @@ export interface DocumentProfile {
   citationStyle: string;
   governingTextNote?: string;
   profileNotes?: string;
+  verificationStatus?: string;
+  fileHash?: string;
+  language?: string;
+  localFileName?: string;
+  localStoragePath?: string;
+  downloadDate?: string;
+  verifiedBy?: string;
+  pilotApprover?: string;
 }
