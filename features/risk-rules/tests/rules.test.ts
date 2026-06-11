@@ -127,6 +127,37 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     expect(finding?.matchedText.toLowerCase()).toContain("selected partners may access and use this information");
   });
 
+  it("personal-data safeguards wording creates a specific safeguards finding with sentence context", () => {
+    const hits = analyze(
+      "We protect customer personal data using organizational, administrative, and technical safeguards.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data safeguards claim needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "protect customer personal data using organizational, administrative, and technical safeguards",
+    );
+    expect(finding?.matchedText.toLowerCase()).not.toBe("personal data");
+  });
+
+  it("suppresses duplicate generic personal-data findings when safeguards finding matches", () => {
+    const hits = analyze(
+      "We protect customer personal data using organizational, administrative, and technical safeguards. Customer personal data is protected during storage, processing, and transfer through technical and administrative measures. These safeguards help protect personal data throughout the service.",
+    );
+    const privacyTitles = hits
+      .filter((h) => h.category === "PRIVACY_CONFIDENTIALITY")
+      .map((h) => h.title);
+
+    expect(privacyTitles).toContain("Personal data safeguards claim needs review");
+    expect(privacyTitles).not.toContain("Personal data referenced");
+  });
+
   it("suppresses the overlapping generic personal-data finding when the specific disclosure finding matches", () => {
     const hits = analyze(
       "We may share customer personal data with selected partners.",

@@ -44,7 +44,9 @@ function dedupeHits(hits: RuleHit[]): RuleHit[] {
   return suppressOverlappingGenericPrivacyFindings(
     suppressOverlappingGenericComplianceFindings(
       dedupeNcaCybersecurityComplianceFindings(
-        dedupePartnerDisclosureFindings(Array.from(byKey.values())),
+        dedupePersonalDataSafeguardsFindings(
+          dedupePartnerDisclosureFindings(Array.from(byKey.values())),
+        ),
       ),
     ),
   );
@@ -58,7 +60,8 @@ function suppressOverlappingGenericPrivacyFindings(hits: RuleHit[]): RuleHit[] {
   const specificPrivacyHits = hits.filter(
     (h) =>
       h.category === "PRIVACY_CONFIDENTIALITY" &&
-      h.ruleId === "PC.PARTNER_DATA_DISCLOSURE",
+      (h.ruleId === "PC.PARTNER_DATA_DISCLOSURE" ||
+        h.ruleId === "PC.PERSONAL_DATA_SAFEGUARDS"),
   );
   if (specificPrivacyHits.length === 0) return hits;
 
@@ -93,6 +96,48 @@ function dedupePartnerDisclosureFindings(hits: RuleHit[]): RuleHit[] {
   }
 
   return hits.filter((h) => h.ruleId !== "PC.PARTNER_DATA_DISCLOSURE" || h === best);
+}
+
+function safeguardsSpecificityScore(hit: RuleHit): number {
+  const text = hit.matchedText.toLowerCase();
+  let score = hit.matchedText.length;
+  if (/\b(customer\s+)?personal\s+data\b/.test(text)) score += 1000;
+  if (/\b(organizational|administrative|technical|safeguards?)\b/.test(text)) {
+    score += 200;
+  }
+  if (/\b(storage|processing|transfer)\b/.test(text)) score += 100;
+  return score;
+}
+
+function dedupePersonalDataSafeguardsFindings(hits: RuleHit[]): RuleHit[] {
+  const safeguardHits = hits.filter((h) => h.ruleId === "PC.PERSONAL_DATA_SAFEGUARDS");
+  if (safeguardHits.length <= 1) return hits;
+
+  const deduped: RuleHit[] = [];
+  for (const h of [...safeguardHits].sort((a, b) => a.startIndex - b.startIndex)) {
+    const overlappingIndex = deduped.findIndex((existing) =>
+      spansOverlap(existing, h),
+    );
+    if (overlappingIndex === -1) {
+      deduped.push(h);
+      continue;
+    }
+    const existing = deduped[overlappingIndex];
+    const hScore = safeguardsSpecificityScore(h);
+    const existingScore = safeguardsSpecificityScore(existing);
+    if (
+      hScore > existingScore ||
+      (hScore === existingScore && h.startIndex < existing.startIndex)
+    ) {
+      deduped[overlappingIndex] = h;
+    }
+  }
+
+  const keep = new Set(deduped);
+  return hits.filter((h) => {
+    if (h.ruleId !== "PC.PERSONAL_DATA_SAFEGUARDS") return true;
+    return keep.has(h);
+  });
 }
 
 function complianceSpecificityScore(hit: RuleHit): number {
@@ -211,15 +256,35 @@ function expandNcaCybersecurityComplianceMatch(
   };
 }
 
+function expandSentenceMatch(
+  text: string,
+  match: RegExpExecArray,
+): { matchedText: string; startIndex: number; endIndex: number } {
+  let startIndex = sentenceStart(text, match.index);
+  let endIndex = sentenceEnd(text, match.index + match[0].length);
+  const expanded = text.slice(startIndex, endIndex).trim();
+  const leadingWhitespace = text.slice(startIndex, endIndex).search(/\S/);
+  if (leadingWhitespace > 0) startIndex += leadingWhitespace;
+  return {
+    matchedText: expanded.length > 360 ? expanded.slice(0, 360).trimEnd() : expanded,
+    startIndex,
+    endIndex: expanded.length > 360 ? startIndex + 360 : endIndex,
+  };
+}
+
 function buildRuleHit(rule: (typeof RULES)[number], text: string, m: RegExpExecArray): RuleHit {
-  const match =
-    rule.id === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM"
-      ? expandNcaCybersecurityComplianceMatch(text, m)
-      : {
-          matchedText: m[0],
-          startIndex: m.index,
-          endIndex: m.index + m[0].length,
-        };
+  let match: { matchedText: string; startIndex: number; endIndex: number };
+  if (rule.id === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM") {
+    match = expandNcaCybersecurityComplianceMatch(text, m);
+  } else if (rule.id === "PC.PERSONAL_DATA_SAFEGUARDS") {
+    match = expandSentenceMatch(text, m);
+  } else {
+    match = {
+      matchedText: m[0],
+      startIndex: m.index,
+      endIndex: m.index + m[0].length,
+    };
+  }
   return {
     ruleId: rule.id,
     category: rule.category,

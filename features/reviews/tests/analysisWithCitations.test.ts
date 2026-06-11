@@ -184,6 +184,51 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     expect(result.review.finalDecision).toBeNull();
   });
 
+  it("personal-data safeguards finding attaches PDPL Article 19 and suppresses generic personal-data noise", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We protect customer personal data using organizational, administrative, and technical safeguards. Customer personal data is protected during storage, processing, and transfer through technical and administrative measures. These safeguards help protect personal data throughout the service.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const safeguardsFindings = result.findings.filter(
+      (f) => f.title === "Personal data safeguards claim needs review",
+    );
+    expect(safeguardsFindings.length).toBeGreaterThan(0);
+    expect(safeguardsFindings[0]).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(safeguardsFindings[0].evidence?.toLowerCase()).toContain(
+      "protect customer personal data using organizational, administrative, and technical safeguards",
+    );
+    expect(safeguardsFindings[0].evidence?.toLowerCase()).not.toBe("personal data");
+    expect(
+      result.findings.some((f) => f.title === "Personal data referenced"),
+    ).toBe(false);
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === safeguardsFindings[0].id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe("PDPL_ARTICLE_19_SECURITY_SAFEGUARDS");
+    expect(persistedCitationKeys).not.toEqual(
+      expect.arrayContaining([
+        "ECL_ARTICLE_5",
+        "PDPL_ARTICLE_5_CONSENT",
+        "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+        "PDPL_ARTICLE_15_DISCLOSURE",
+        "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+        "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+        "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
+      ]),
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
   it("NCA cybersecurity compliance claim attaches NCA ECC citations before ECL advertising citations", async () => {
     await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
     const r = await ctx.svc.createReviewRequest(baseUser, {
@@ -346,6 +391,29 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
       ]),
     );
     expect(persistedCitationKeys.some((key) => key.startsWith("NCA_ECC_"))).toBe(false);
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("NCA cybersecurity compliance with PDPL seeded still cites NCA ECC, not PDPL Article 19", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "Our platform is fully compliant with NCA cybersecurity access requirements. We use least privilege access and privileged access management.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+    expect(finding).toBeDefined();
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe("NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT");
+    expect(persistedCitationKeys).not.toContain("PDPL_ARTICLE_19_SECURITY_SAFEGUARDS");
     expect(result.review.finalDecision).toBeNull();
   });
 

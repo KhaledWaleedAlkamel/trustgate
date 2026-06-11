@@ -12,6 +12,16 @@ export const PRIVACY_RULES: Rule[] = [
       "Sharing, disclosure, access, or use of customer personal data by partners or third parties requires privacy review.",
   },
   {
+    id: "PC.PERSONAL_DATA_SAFEGUARDS",
+    pattern:
+      /\b(?:(?:protect(?:ed|ion)?|safeguards?|organizational|administrative|technical|security|storage|processing|transfer)\b[^.!?\n]{0,160}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information)\b|(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information)\b[^.!?\n]{0,160}\b(?:protect(?:ed|ion)?|safeguards?|organizational|administrative|technical|security|storage|processing|transfer))\b/i,
+    category: "PRIVACY_CONFIDENTIALITY",
+    severity: "RED",
+    title: "Personal data safeguards claim needs review",
+    explanation:
+      "Claims about safeguards or protection measures for personal data require review against the applicable personal-data safeguards source unit.",
+  },
+  {
     id: "PC.CLIENT_NAME",
     pattern: /\bclient\s+name\b/i,
     category: "PRIVACY_CONFIDENTIALITY",
