@@ -3,14 +3,47 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { BoundaryNotice } from "@/components/ui/BoundaryNotice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import {
+  RecentReviewsList,
+  type RecentReviewView,
+} from "@/components/ui/RecentReviewsList";
+import {
+  RecentAuditList,
+  type RecentAuditView,
+} from "@/components/ui/RecentAuditList";
 import { requireUser } from "@/lib/auth/session";
 import { reviewsService } from "@/features/reviews/service";
+import { auditService } from "@/features/audit/service";
 
 export const dynamic = "force-dynamic";
 
+const DASHBOARD_LIST_LIMIT = 5;
+
 export default async function DashboardPage() {
   const user = await requireUser();
-  const metrics = await reviewsService.getDashboardMetricsForUser(user);
+  const [metrics, recentReviews, recentAudit] = await Promise.all([
+    reviewsService.getDashboardMetricsForUser(user),
+    reviewsService.listRecentForUser(user, DASHBOARD_LIST_LIMIT),
+    auditService.listRecentEnrichedForUser(user, DASHBOARD_LIST_LIMIT),
+  ]);
+
+  const reviewRows: RecentReviewView[] = recentReviews.map((r) => ({
+    id: r.id,
+    title: r.title,
+    mode: r.mode,
+    status: r.status,
+    riskLevel: r.riskLevel,
+    createdAt: r.createdAt,
+  }));
+
+  const auditRows: RecentAuditView[] = recentAudit.map((e) => ({
+    id: e.id,
+    action: e.action,
+    actorId: e.actorId,
+    actorEmail: e.actorEmail,
+    createdAt: e.createdAt,
+  }));
+
   return (
     <section>
       <PageHeader
@@ -60,22 +93,21 @@ export default async function DashboardPage() {
           <ul className="space-y-2 text-sm text-slate-700">
             <li>
               <span className="font-medium text-slate-900">Advisory review only.</span>{" "}
-              Trust Gate flags risks. It does not publish, send, file, approve, or
-              certify anything.
+              Trust Gate flags risks. It does not publish, send, file, or authorize use.
             </li>
             <li>
               <span className="font-medium text-slate-900">
                 Human reviewers make the final decision.
               </span>{" "}
-              Medium and high-risk findings require a human reviewer&rsquo;s internal
-              review decision before the content moves forward.
+              Every review remains pending a human reviewer&rsquo;s internal decision
+              before the content moves forward.
             </li>
             <li>
               <span className="font-medium text-slate-900">
                 Source-grounded findings.
               </span>{" "}
-              Findings carry citations to approved source units &mdash; not random text
-              chunks &mdash; with dependency expansion for context.
+              Findings carry citations to approved source units with dependency
+              expansion for context.
             </li>
             <li>
               <span className="font-medium text-slate-900">Audit trail.</span> Every
@@ -88,7 +120,7 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader
             title="Source grounding"
-            subtitle="Document-profile based ingestion. No universal chunking."
+            subtitle="Document-profile based ingestion."
           />
           <dl className="space-y-3 text-sm">
             <div>
@@ -99,8 +131,7 @@ export default async function DashboardPage() {
                 Eligible for retrieval and citation
               </dd>
               <p className="mt-1 text-xs text-slate-600">
-                Approval = retrieval / citation eligibility only. Not legal approval or
-                compliance certification.
+                Source approval controls retrieval and citation eligibility only.
               </p>
             </div>
             <div>
@@ -126,9 +157,7 @@ export default async function DashboardPage() {
               </Link>
             }
           />
-          <p className="text-sm text-slate-600">
-            Recent review requests will appear here once submitted.
-          </p>
+          <RecentReviewsList reviews={reviewRows} />
         </Card>
 
         <Card>
@@ -140,10 +169,7 @@ export default async function DashboardPage() {
               </Link>
             }
           />
-          <p className="text-sm text-slate-600">
-            Audit events for review creation, AI runs, source unit approvals, and human
-            decisions will surface here.
-          </p>
+          <RecentAuditList events={auditRows} />
         </Card>
       </div>
 

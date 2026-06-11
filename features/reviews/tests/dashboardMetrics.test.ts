@@ -171,6 +171,38 @@ describe("reviewsService.getDashboardMetricsForUser — read-only", () => {
   });
 });
 
+describe("reviewsService.listRecentForUser — org scoping and ordering", () => {
+  let ctx: ReturnType<typeof build>;
+  beforeEach(() => {
+    ctx = build();
+  });
+
+  it("returns only reviews from the caller's organization", async () => {
+    await seed(ctx.reviews, { organizationId: "org_A" });
+    await seed(ctx.reviews, { organizationId: "org_A" });
+    await seed(ctx.reviews, { organizationId: "org_B" });
+
+    const rows = await ctx.svc.listRecentForUser(userWith("ADMIN", "org_A"), 5);
+    expect(rows.length).toBe(2);
+    for (const r of rows) expect(r.organizationId).toBe("org_A");
+  });
+
+  it("returns the empty list when the organization has no reviews", async () => {
+    const rows = await ctx.svc.listRecentForUser(userWith("VIEWER", "org_A"), 5);
+    expect(rows).toEqual([]);
+  });
+
+  it("rejects roles below VIEWER", async () => {
+    await expect(
+      ctx.svc.listRecentForUser(
+        // @ts-expect-error — exercising the role guard with an unknown role.
+        { ...userWith("ADMIN", "org_A"), role: "STRANGER" },
+        5,
+      ),
+    ).rejects.toThrow(/FORBIDDEN_ROLE/);
+  });
+});
+
 describe("dashboard page — layering", () => {
   it("app/(dashboard)/page.tsx does not import Prisma directly", async () => {
     const fs = await import("node:fs");

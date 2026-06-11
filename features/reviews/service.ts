@@ -78,6 +78,18 @@ export function makeReviewsService(deps: ReviewsServiceDeps) {
       return reviews.listByOrg({ organizationId: user.organizationId });
     },
 
+    async listRecentForUser(
+      user: SessionUser,
+      limit: number = 5,
+    ): Promise<ReviewRequestRecord[]> {
+      assertRole(user, READ_ALLOWED_ROLES);
+      const capped = Math.min(Math.max(limit, 0), 50);
+      return reviews.listByOrg({
+        organizationId: user.organizationId,
+        limit: capped,
+      });
+    },
+
     async getForUser(user: SessionUser, id: string) {
       assertRole(user, READ_ALLOWED_ROLES);
       return reviews.findByIdInOrg(id, user.organizationId);

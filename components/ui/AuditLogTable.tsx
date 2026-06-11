@@ -38,7 +38,7 @@ const FORBIDDEN_METADATA_KEYS = new Set([
 
 // Human labels for the known AuditAction values. Unknown actions fall back
 // to a humanized form of the enum (see `humanizeEnum`).
-const ACTION_LABEL: Record<string, string> = {
+export const ACTION_LABEL: Record<string, string> = {
   REVIEW_REQUEST_CREATED: "Review created",
   REVIEW_REQUEST_UPDATED: "Review updated",
   REVIEW_REQUEST_ANALYZED: "Rule analysis run",
@@ -53,24 +53,24 @@ const ACTION_LABEL: Record<string, string> = {
 // Human UI labels for ReviewMode enum values. These intentionally do not
 // rely on importing the schemas module — the audit metadata is JSON, and
 // any string can land here. Unknown modes fall back to humanizeEnum.
-const REVIEW_MODE_LABEL: Record<string, string> = {
+export const REVIEW_MODE_LABEL: Record<string, string> = {
   AI_OUTPUT_SOURCE_REVIEW: "AI output source review",
   PUBLIC_CLAIMS_REVIEW: "Public claims review",
   PROPOSAL_CUSTOMER_MESSAGE_REVIEW: "Proposal / customer message review",
   LEGAL_PRE_REVIEW: "Legal pre-review",
 };
 
-function humanizeEnum(value: string): string {
+export function humanizeEnum(value: string): string {
   if (!/^[A-Z0-9_]+$/.test(value)) return value;
   const lower = value.toLowerCase().replace(/_/g, " ");
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
-function actionLabel(action: string): string {
+export function actionLabel(action: string): string {
   return ACTION_LABEL[action] ?? humanizeEnum(action);
 }
 
-function reviewModeLabel(value: unknown): string | null {
+export function reviewModeLabel(value: unknown): string | null {
   if (typeof value !== "string") return null;
   return REVIEW_MODE_LABEL[value] ?? humanizeEnum(value);
 }
