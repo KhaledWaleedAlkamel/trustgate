@@ -1,6 +1,6 @@
 # Pilot Readiness Audit — LeenAI Trust Gate
 
-Audit date: snapshot updated after commit `3df9f59`, which added demo internal policy source grounding and the PDPL source profile. This is an audit document, not a production-readiness claim.
+Audit date: snapshot updated after the first verified PDPL demo source seed. This is an audit document, not a production-readiness claim.
 
 Companion documents (binding):
 
@@ -8,13 +8,15 @@ Companion documents (binding):
 - [`./PROJECT_CHECKPOINT.md`](./PROJECT_CHECKPOINT.md) — current engineering checkpoint.
 - [`./SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md) — source ingestion constitution.
 - [`./SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md) — planned source inventory.
-- [`./source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md) — PDPL pre-ingestion profile.
+- [`./source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md) — PDPL source profile and demo-seed boundaries.
+- [`./source_profiles/PDPL_SOURCE_UNITS_PLAN.md`](./source_profiles/PDPL_SOURCE_UNITS_PLAN.md) — PDPL source-unit planning.
+- [`./source_profiles/PDPL_ARTICLE_MAP.md`](./source_profiles/PDPL_ARTICLE_MAP.md) — PDPL article map from the verified local English PDF.
 
 ---
 
 ## 1. Executive summary
 
-The original `TRUST_GATE_SCOPE.md` build-order (steps 1–10) is **complete**. Before commit `3df9f59`, the full suite was green: 415 tests across 51 files, typecheck clean, and lint clean. The advisory-only product boundary holds: no code path lets AI, rules, source retrieval, or report generation set `finalDecision`, and no external send/publish/file/email route exists in `app/`. Tests enforce both.
+The original `TRUST_GATE_SCOPE.md` build-order (steps 1–10) is **complete**. After the first PDPL demo seed, the full suite was green: 432 tests across 52 files, typecheck clean, and lint clean. The advisory-only product boundary holds: no code path lets AI, rules, source retrieval, or report generation set `finalDecision`, and no external send/publish/file/email route exists in `app/`. Tests enforce both.
 
 That is not the same as being safe for users.
 
@@ -34,7 +36,7 @@ The shipped loop, end to end:
 2. **Review mode selection** — four modes: `AI_OUTPUT_SOURCE_REVIEW`, `PUBLIC_CLAIMS_REVIEW`, `PROPOSAL_CUSTOMER_MESSAGE_REVIEW`, `LEGAL_PRE_REVIEW`.
 3. **Rule-based risk detection** — `riskRulesService.analyze` over a deterministic rule pack (misleading, privacy, legal, commercial, AI hallucination). DRAFT-only guard prevents duplicate findings on re-run.
 4. **Mock AI structured review** — `mockAIProvider` returns a Zod-validated `AIReviewOutput`. Real provider path is intentionally absent. `PromptRun` stores hashes + token counts only — no raw prompts or completions persisted. One AI run per review.
-5. **Source/citation foundation** — `PolicySource`, `SourceUnit`, `SourceDependency`, `FindingSourceCitation`. ECL seed (Saudi E-Commerce Law, 26 articles + 8 dependency rows) is live. Commit `3df9f59` also added `[DEMO] Draft Internal Proposal & Commercial Commitments Policy` as demo/draft source material only; it is not an approved real company policy.
+5. **Source/citation foundation** — `PolicySource`, `SourceUnit`, `SourceDependency`, `FindingSourceCitation`. ECL seed (Saudi E-Commerce Law, 26 articles + 8 dependency rows) is live. `[DEMO] Draft Internal Proposal & Commercial Commitments Policy` exists as demo/draft source material only; it is not an approved real company policy and is blocked from production retrieval. The first verified PDPL demo seed is live with exactly three source units: Article 1 definitions, Article 5 consent, and Article 12 privacy policy/transparency.
 6. **Source Retrieval v2** — retrieval seeds candidates by risk category, ranks primary citation bundles, expands dependencies into required-context and related groups, filters to same-org `APPROVED` units, and persists only primary source units until citation roles exist.
 7. **Approval queue** — `/queue` lists `READY_FOR_REVIEW` reviews for the caller's org with citation-coverage chips.
 8. **Human final decision** — `approvalsService.recordDecision` (REVIEWER/ADMIN only) writes `ApprovalRecord`, flips `ReviewRequest.status` to `DECIDED`, sets `finalDecision`, emits `REVIEW_DECISION_RECORDED` audit event. `INVALID_REVIEW_STATUS` for DRAFT/DECIDED/ARCHIVED.
@@ -133,15 +135,17 @@ Per `SOURCE_INGESTION_STRATEGY.md`, the corpus model is correct and the constrai
 
 The demo internal policy source exists only to demonstrate internal-policy grounding. It is clearly marked `[DEMO]` / draft, is not an approved real company policy, and must be replaced with manager-approved policy text before any real pilot use.
 
-`docs/SOURCE_INVENTORY.md` now catalogs planned sources, and `docs/source_profiles/PDPL_SOURCE_PROFILE.md` defines the PDPL pre-ingestion profile. The PDPL has not been seeded, no PDPL source units exist, and no PDPL retrieval mapping is live yet.
+`docs/SOURCE_INVENTORY.md` catalogs live and planned sources, and `docs/source_profiles/PDPL_SOURCE_PROFILE.md` defines the PDPL profile. The first PDPL demo seed is live: `PDPL_ARTICLE_1_DEFINITIONS`, `PDPL_ARTICLE_5_CONSENT`, and `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`. Article 1 is global definitions/context; Articles 5 and 12 depend on Article 1. Production retrieval allows official PDPL source units and blocks demo/draft internal policy source units.
 
-There is no PDF upload flow and no source workbench. There is no UI to ingest a second real document. The current path remains manual: write a TypeScript seed module by hand, profile the document by hand, list units by hand, list dependencies by hand. That is *intentional* per the strategy doc, but it is also slow.
+PDPL remains verified for demo only. Pilot owner approval and Arabic governing text verification remain pending, and the full PDPL is not ingested.
+
+There is no PDF upload flow and no source workbench. There is no UI to ingest another source document. The current path remains manual: write a TypeScript seed module by hand, profile the document by hand, list units by hand, list dependencies by hand. That is *intentional* per the strategy doc, but it is also slow.
 
 **Risk of ingesting more laws too quickly:** very high. Each new law needs a profile decision, a unit-type decision per article, dependency mapping, and human approval per unit. Skipping any of those silently destroys legal meaning — exactly what the strategy doc was written to prevent. Doing two more documents in a rush is a worse outcome than doing one document carefully.
 
 **Recommended next safest source-ingestion path:**
 
-1. Pick one real document. The PDPL now has a pre-ingestion profile; use it only after official text, version, governing-language, and internal-owner checks are complete.
+1. Continue the PDPL manual path only after pilot owner approval and Arabic governing text verification are complete. The current PDPL seed is verified for demo only and contains only the first three source units.
 2. Prepare or confirm its `profile` manually as a separate JSON, reviewed by a human.
 3. Hand-author the source units (one per article/section) in a new seed module, mirroring the ECL pattern.
 4. Hand-author the dependency rows. Be explicit about cross-document dependencies if any.
@@ -210,8 +214,8 @@ By route, demo-ready vs. placeholder:
 ## 9. Test readiness
 
 ```
-Test files:  51 passed
-Tests:       415 passed
+Test files:  52 passed
+Tests:       432 passed
 Typecheck:   no errors
 Lint:        no warnings
 ```
@@ -256,7 +260,7 @@ None of these gaps is a Step-10 failure — they are pilot-readiness items.
 | `FinalDecision` enum rename has no migration | **High — plan created, execution still required (Pilot Hardening 4)** | `prisma migrate dev` against an existing DB will fail or require manual SQL. Decision values from old environments cannot map cleanly. | **Plan:** [`./FINAL_DECISION_MIGRATION_PLAN.md`](./FINAL_DECISION_MIGRATION_PLAN.md) — operator runbook with pre-migration checks, two strategies (`ALTER TYPE ... RENAME VALUE` for non-empty DBs; Prisma drop/recreate for empty dev DBs), exact PostgreSQL SQL, validation queries, rollback notes, and a 10-step operator checklist. **Still required:** an operator must run the steps against each environment (local dev, pilot, prod-when-it-exists). No DB has been migrated by this branch. |
 | Confidential-data policy missing | **High** | The product scope already forbids real confidential data with external AI. There is no written policy that says where the line is for *this* pilot. | Write a one-page policy with the pilot owner: what data may enter Trust Gate, what may not, what triggers escalation. |
 | Approved AI-provider policy missing | **High** | Cannot turn on a real model without one. | Pick a single provider + model + region. Sign a DPA. Document it. Then change the structural test. |
-| Source corpus is still demo/planning-heavy | **Medium** | ECL source units still show placeholder article text. The internal proposal policy is `[DEMO]` draft material only. PDPL is profiled but not ingested. | Hand-ingest one real document by the path in §6 before pilot. Do not bulk import or present demo policy as official. |
+| Source corpus is still demo/planning-heavy | **Medium** | ECL source units still show placeholder article text. The internal proposal policy is `[DEMO]` draft material only and blocked from production retrieval. PDPL has exactly three verified-for-demo source units, but the full PDPL is not ingested and Arabic governing text verification/pilot owner approval remain pending. | Continue the manual PDPL path by verifying Arabic governing text, securing pilot owner approval, and adding only carefully reviewed source units with tests. Do not bulk import or present demo policy as official. |
 | Production deployment / security review | **Medium** | No `Dockerfile`, no CI/CD recorded in repo, no documented `ALLOWED_ORIGINS` per environment, no rate limit, no observability. | Decide host (Vercel-style or self-hosted). Write a minimal deploy doc. Have someone other than the implementer review it. |
 | Seed / demo data strategy | **Mitigated (Pilot Hardening 3)** | Demoing on a fresh DB shows nothing. Demoing on real data leaks something. | **Done:** `prisma/seed.ts` + `features/reviews/seed/demoData.ts` seed 5 synthetic demo reviews (one per relevant mode, plus one DECIDED review wired to its report). Structural tests in `features/reviews/seed/tests/demoData.test.ts` ban real-looking emails/phones/companies and dangerous wording in advisory text. ECL source corpus is seeded in the same pass. Documented in [`./DEMO_DATA.md`](./DEMO_DATA.md). Idempotent via the `[DEMO]` title marker. |
 | Dashboard placeholder counters | **Mitigated (Pilot Hardening 2)** | "—" everywhere read as "broken". | **Done:** dashboard now shows live org-scoped counts for Total reviews, Ready for review, Decided, and High-risk reviews via `reviewsService.getDashboardMetricsForUser`. Read-only, no schema change. |

@@ -16,10 +16,11 @@ Current seeded source material:
 
 - **Saudi E-Commerce Law (`sa-ecommerce-law`)** — seeded for citation-pipeline grounding; article text is still placeholder text pending ingestion review.
 - **`[DEMO] Draft Internal Proposal & Commercial Commitments Policy`** — demo/draft source material only. It demonstrates internal-policy grounding for proposal and commercial-commitment findings in local/demo modes. It is not an approved real company policy, must not be presented as official policy, and is excluded from production citation retrieval by default based on source profile metadata.
+- **SDAIA Personal Data Protection Law (`sa-pdpl`)** — first verified-for-demo source seed is live from the official English SDAIA PDF. Exactly three source units are seeded: `PDPL_ARTICLE_1_DEFINITIONS`, `PDPL_ARTICLE_5_CONSENT`, and `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`. Article 1 is global definitions/context; Articles 5 and 12 depend on Article 1. Production retrieval allows these official PDPL source units.
 
 Current planning artifacts:
 
-- **PDPL source profile** — [`source_profiles/PDPL_SOURCE_PROFILE.md`](source_profiles/PDPL_SOURCE_PROFILE.md) exists as a pre-ingestion profile. No PDPL source units have been created.
+- **PDPL source profile and article map** — [`source_profiles/PDPL_SOURCE_PROFILE.md`](source_profiles/PDPL_SOURCE_PROFILE.md), [`source_profiles/PDPL_SOURCE_UNITS_PLAN.md`](source_profiles/PDPL_SOURCE_UNITS_PLAN.md), and [`source_profiles/PDPL_ARTICLE_MAP.md`](source_profiles/PDPL_ARTICLE_MAP.md) track the verified-for-demo seed and remaining planned PDPL work.
 - **This inventory** — catalogs planned sources and ingestion order. It does not mean the listed sources are already available for retrieval.
 
 No PDF upload flow or source workbench exists.
@@ -38,10 +39,10 @@ No PDF upload flow or source workbench exists.
 | **Relevant review modes** | `PROPOSAL_CUSTOMER_MESSAGE_REVIEW`, `PUBLIC_CLAIMS_REVIEW`, `LEGAL_PRE_REVIEW` |
 | **Expected document structure** | Chapter-based with numbered articles; Arabic text governs; official English translation available |
 | **Suggested source unit type** | `ARTICLE` (main body); `DEFINITIONS` (Chapter 1 terms); `CROSS_LAW_CONTEXT` (SDAIA implementing regulation references) |
-| **Ingestion priority** | 1 — highest |
-| **Ingestion complexity** | Medium — bilingual; definitions section is a global-context unit; several articles depend on Chapter 1 definitions |
-| **Approval needed before retrieval?** | Yes — manager-approved profile and per-unit approval required |
-| **Notes / limitations** | Arabic text is the authoritative governing version. Any English-language source unit must carry `governingTextNote: "Arabic text governs. English translation is for reference only."` Do not treat the English translation as the binding text. |
+| **Ingestion priority** | 1 — highest; first three demo source units are seeded |
+| **Ingestion complexity** | Medium — bilingual; definitions section is a global-context unit; several articles depend on Article 1 definitions |
+| **Approval needed before retrieval?** | First three units are approved for demo retrieval/citation eligibility only; pilot owner approval remains pending |
+| **Notes / limitations** | Verified for demo only from the official English SDAIA PDF. Arabic governing text verification remains pending. The full PDPL is not ingested. Do not treat the English translation as the authoritative Arabic text or as legal advice. |
 
 ---
 

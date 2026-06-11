@@ -1,10 +1,15 @@
 # PDPL Source Units Plan v1
 
-**Status:** Planning only. PDPL is not ingested. No source units have been
-created, no PDF has been uploaded, and no official PDPL text is copied here.
+**Status:** First demo seed completed. Exactly three PDPL source units have been
+seeded from the locally verified official English SDAIA PDF:
+`PDPL_ARTICLE_1_DEFINITIONS`, `PDPL_ARTICLE_5_CONSENT`, and
+`PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`. No PDF upload exists, the full
+PDPL is not ingested, pilot owner approval remains pending, and Arabic governing
+text verification remains pending.
 
-This plan identifies the first small manual PDPL source units to add later,
-after official-text verification and internal retrieval-eligibility approval.
+This plan now records the first small manual PDPL source units that were added
+for demo retrieval, plus candidates to add later after official-text verification
+and internal retrieval-eligibility approval.
 It is not legal advice and does not determine whether reviewed content complies
 with the PDPL.
 
@@ -17,18 +22,28 @@ Read with:
 
 ## Ground Rules
 
-- Use placeholders only until official SDAIA-published text is verified.
+- Use placeholders only for future units until official SDAIA-published text is verified.
 - Arabic text governs. Any English reference text must carry that caveat.
 - Each planned source unit must preserve legal meaning and citeability.
 - Source approval means retrieval/citation eligibility only.
 - PDPL citations surface relevant source units for human reviewers; they do
   not provide legal advice, legal approval, or compliance certification.
-- Do not seed these units until source text, version, boundaries, dependencies,
-  and owner approval are confirmed.
+- Do not seed additional units until source text, version, boundaries,
+  dependencies, and owner approval are confirmed.
+
+## Seeded Source Units
+
+| Seeded unit key | Unit purpose | Unit type | Risk categories | Review modes | Dependencies |
+|---|---|---|---|---|---|
+| `PDPL_ARTICLE_1_DEFINITIONS` | Provides global definitions/context for PDPL consent and transparency citations. | `DEFINITIONS` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `PROPOSAL_CUSTOMER_MESSAGE_REVIEW`, `PUBLIC_CLAIMS_REVIEW`, `LEGAL_PRE_REVIEW`, `AI_OUTPUT_SOURCE_REVIEW` | Global context for Article 5 and Article 12. |
+| `PDPL_ARTICLE_5_CONSENT` | Grounds consent-related privacy findings. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `PROPOSAL_CUSTOMER_MESSAGE_REVIEW`, `PUBLIC_CLAIMS_REVIEW`, `LEGAL_PRE_REVIEW`, `AI_OUTPUT_SOURCE_REVIEW` | `DEPENDS_ON` `PDPL_ARTICLE_1_DEFINITIONS`. |
+| `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY` | Grounds privacy notice and transparency findings. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `MISLEADING_CLAIM` | `PUBLIC_CLAIMS_REVIEW`, `PROPOSAL_CUSTOMER_MESSAGE_REVIEW`, `LEGAL_PRE_REVIEW`, `AI_OUTPUT_SOURCE_REVIEW` | `DEPENDS_ON` `PDPL_ARTICLE_1_DEFINITIONS`. |
 
 ---
 
 ## Candidate Source Units
+
+These are remaining candidates. They are not seeded yet.
 
 | Priority | Planned unit key | Placeholder title | Unit purpose | Expected unit type | Risk categories | Review modes | Required dependencies |
 |---|---|---|---|---|---|---|---|
@@ -96,8 +111,8 @@ bundle for each finding. These are not tests yet.
 |---|---|---|
 | Personal data exposure | Content references a customer identifier, phone number, email, or account data. | `PDPL_PERSONAL_DATA_DEFINITION`, `PDPL_PROCESSING_DISCLOSURE_OBLIGATION`, and relevant disclosure/safeguards units. |
 | Sensitive data mention | Content references health, biometric, genetic, financial, children-related, or other sensitive data if covered by official text. | `PDPL_SENSITIVE_PERSONAL_DATA_DEFINITION`, personal-data definition, and any heightened-obligation unit. |
-| Consent claim | Content says users have consented or that consent is not needed. | `PDPL_CONSENT_REQUIREMENT`, `PDPL_LAWFUL_BASIS_REQUIREMENT`, personal-data definition. |
-| Privacy notice claim | Public copy claims privacy notice coverage or transparent data use. | `PDPL_PRIVACY_NOTICE_TRANSPARENCY`, personal-data definition, lawful-basis unit if relevant. |
+| Consent claim | Content says users have consented or that consent is not needed. | Seeded: `PDPL_ARTICLE_5_CONSENT` with `PDPL_ARTICLE_1_DEFINITIONS`; later lawful-basis unit if relevant. |
+| Privacy notice claim | Public copy claims privacy notice coverage or transparent data use. | Seeded: `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY` with `PDPL_ARTICLE_1_DEFINITIONS`; later lawful-basis unit if relevant. |
 | Data subject rights claim | Content describes access, deletion, correction, objection, or portability. | `PDPL_DATA_SUBJECT_RIGHTS`, personal-data definition, notice unit if relevant. |
 | Controller safeguards | Proposal describes safeguards, controller responsibility, retention, or accountability. | `PDPL_CONTROLLER_RESPONSIBILITY_SAFEGUARDS`, personal-data definition, sensitive-data unit if applicable. |
 | External disclosure or transfer | Proposal mentions sharing with vendors, cloud providers, affiliates, or cross-border transfer. | `PDPL_TRANSFER_DISCLOSURE_RULES`, processing/disclosure obligation, personal-data definition, later Implementing Regulation context if needed. |
@@ -107,7 +122,7 @@ bundle for each finding. These are not tests yet.
 
 ## Official-Text Verification Before Ingestion
 
-Before any source unit is created:
+Before any additional source unit is created:
 
 1. Confirm the official SDAIA source URL and version date.
 2. Confirm whether the Arabic text, English translation, or both will be stored.
@@ -121,14 +136,14 @@ Before any source unit is created:
 7. Confirm whether transfer and disclosure rules require Implementing Regulation
    context before retrieval eligibility.
 8. Confirm internal owner approval for retrieval/citation eligibility.
-9. Write seed tests before merging any seed module.
+9. Write seed tests before merging any new seed module.
 10. Validate representative retrieval bundles before any pilot use.
 
 ---
 
 ## Not in This Plan
 
-This plan does not add schema, migrations, seed data, PDF upload, source
-workbench, real AI provider, or retrieval logic. It does not authorize use of
-PDPL citations in production. It only prepares a small manual ingestion plan for
-later review.
+This plan does not add schema, migrations, PDF upload, source workbench, real AI
+provider, or retrieval logic. Production retrieval allows the official PDPL demo
+units, but the source remains verified for demo only until pilot owner approval
+and Arabic governing text verification are complete.

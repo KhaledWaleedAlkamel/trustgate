@@ -1,6 +1,6 @@
-# Project Checkpoint — Current State After Source Profile Commit
+# Project Checkpoint — Current State After First PDPL Demo Seed
 
-This is a current engineering snapshot of LeenAI Trust Gate after commit `3df9f59`, which added demo internal policy source grounding and the PDPL source profile. It exists so a new contributor (or future-you) can pick up without re-reading the entire transcript. It is documentation only.
+This is a current engineering snapshot of LeenAI Trust Gate after the first verified PDPL demo source seed. It exists so a new contributor (or future-you) can pick up without re-reading the entire transcript. It is documentation only.
 
 For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md), [`SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md), [`SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md), and [`source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md).
 
@@ -83,6 +83,8 @@ lib/
 prisma/schema.prisma            13 models (see §6)
 docs/{SOURCE_INGESTION_STRATEGY,SOURCE_INVENTORY,PROJECT_CHECKPOINT}.md
 docs/source_profiles/PDPL_SOURCE_PROFILE.md
+docs/source_profiles/PDPL_SOURCE_UNITS_PLAN.md
+docs/source_profiles/PDPL_ARTICLE_MAP.md
 tests/                          Cross-cutting tests + tests/helpers/fakes.ts
 ```
 
@@ -166,7 +168,9 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 - **Source Retrieval v2**: deterministic category-to-unit seeding, ranked primary citation bundles, review-mode and keyword scoring, org-scoped `APPROVED` filtering, and dependency expansion into required-context and related groups.
 - **Persistence limitation**: only `primarySourceUnits` are persisted to `FindingSourceCitation` because the schema has no citation role/type field yet. Required-context and related groups are returned by retrieval but intentionally not flattened into citation rows.
 - **Seeded/demo source material**: Saudi E-Commerce Law (`sa-ecommerce-law`), 26 articles, 8 dependency rows, Article 1 = `DEFINITIONS` (global), Article 24 = `CROSS_LAW_CONTEXT`; plus `[DEMO] Draft Internal Proposal & Commercial Commitments Policy`, which is demo/draft source material only and not an approved real company policy.
-- **Planning docs**: `docs/SOURCE_INVENTORY.md` catalogs planned sources, and `docs/source_profiles/PDPL_SOURCE_PROFILE.md` defines the pre-ingestion PDPL profile. The PDPL has not been seeded.
+- **PDPL demo seed**: `sa-pdpl` is seeded from the locally verified official English SDAIA PDF for demo retrieval only. Exactly three source units exist: `PDPL_ARTICLE_1_DEFINITIONS`, `PDPL_ARTICLE_5_CONSENT`, and `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`. Article 1 is global definitions/context; Articles 5 and 12 depend on Article 1.
+- **Production retrieval rule**: official PDPL source units are allowed in production retrieval; demo/draft internal policy source units are blocked in production retrieval by source profile metadata.
+- **Planning docs**: `docs/SOURCE_INVENTORY.md`, `docs/source_profiles/PDPL_SOURCE_PROFILE.md`, `docs/source_profiles/PDPL_SOURCE_UNITS_PLAN.md`, and `docs/source_profiles/PDPL_ARTICLE_MAP.md` track the remaining PDPL work. The full PDPL is not ingested; pilot owner approval and Arabic governing text verification remain pending.
 - **Auto-attach**: rule-based and AI findings both auto-attach approved source units via `citations.attachmentService.attachCitationsForFinding`. `quote` and `relevanceNote` are left `null` until a human reviewer enriches them.
 
 ---
@@ -206,8 +210,8 @@ A real provider remains explicitly out of scope until: (a) an approved-provider 
 ## 9. Test status
 
 ```
-Test Files: 51 passed
-Tests:      415 passed
+Test Files: 52 passed
+Tests:      432 passed
 Typecheck:  no errors
 Lint:       no warnings
 ```
@@ -392,9 +396,9 @@ Pilot blockers and deferred features:
 
 - **Real auth is still a pilot blocker.** Dev session (`getCurrentUser()`) is hardcoded as ADMIN of `dev-org-1`.
 - **Real AI provider is disabled / mock-only.** `MockAIProvider` is the default; the real provider path is intentionally absent.
-- **Document upload / source workbench is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF parsing, no embeddings, no vector search (deliberate per the source ingestion strategy).
+- **Document upload / source workbench is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF upload, PDF parsing, embeddings, or vector search (deliberate per the source ingestion strategy).
 - **Prisma enum migration / backfill against the real dev DB is not yet applied.** The schema and generated client are updated, but `prisma migrate dev` and any backfill from the old `SAFE / NEEDS_EDITS / NEEDS_EXPERT_REVIEW / DO_NOT_USE` values still need to be run by the operator.
-- **PDPL is profiled, not ingested.** `docs/source_profiles/PDPL_SOURCE_PROFILE.md` defines the planned source profile and candidate source units. No PDPL source units have been created.
+- **PDPL is demo-seeded, not fully ingested.** Exactly three verified-for-demo PDPL source units have been seeded for retrieval/citation eligibility. The full PDPL is not ingested, pilot owner approval remains pending, and Arabic governing text verification remains pending.
 
 Workflow and data shape:
 

@@ -1,7 +1,9 @@
 # PDPL Article Map
 
-**Status:** Planning map from verified local English PDF. PDPL is not ingested.
-No source units are created by this document.
+**Status:** Planning map from verified local English PDF. The first PDPL demo
+seed has been added with exactly three source units: `PDPL_ARTICLE_1_DEFINITIONS`,
+`PDPL_ARTICLE_5_CONSENT`, and `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`.
+The full PDPL is not ingested. No source units are created by this document.
 
 This map is non-authoritative. It does not provide legal advice, legal approval,
 or compliance certification. It exists to help plan future PDPL source units for
@@ -50,6 +52,10 @@ Planning implication: start with article-level source units, with Article 1
 handled as definitions/global context. Split or combine only after a human
 reviewer confirms official text boundaries.
 
+Current seed implication: Article 1 is global definitions/context. Article 5
+and Article 12 depend on Article 1. Pilot owner approval and Arabic governing
+text verification remain pending.
+
 ---
 
 ## Article Map
@@ -63,18 +69,18 @@ Legend:
 
 | Article | Short non-authoritative summary | Likely source-unit type | Candidate risk categories | Candidate dependencies | First seed? | Citation notes |
 |---|---|---|---|---|---|---|
-| 1 | Definitions for core PDPL terms such as personal data, processing, disclosure, transfer, sensitive data, controller, processor, and data subject. | `DEFINITIONS` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `CONTEXT_FOR` most PDPL obligation units. | Yes | Global context; should accompany many PDPL citations. |
+| 1 | Definitions for core PDPL terms such as personal data, processing, disclosure, transfer, sensitive data, controller, processor, and data subject. | `DEFINITIONS` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `CONTEXT_FOR` most PDPL obligation units. | Seeded | Global context; accompanies seeded Article 5 and Article 12 citations. |
 | 2 | Scope of PDPL application, including processing connected to individuals in Saudi Arabia and personal/family-use exclusion. | `ARTICLE` | `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Article 1. | No | Useful for applicability; should not be used as the only citation for a specific processing obligation. |
 | 3 | Relationship to stronger rights or protections under other laws or international agreements. | `ARTICLE` | `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Article 1; may `RELATED_TO` sector laws. | No | Context-only for most MVP findings. |
 | 4 | Data subject rights, including information, access, copy/readable format, correction/update, and destruction requests. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Article 1; `CROSS_REFERENCES` Articles 9 and 18. | Yes | May need later split if rights are cited separately. |
-| 5 | Consent requirement and withdrawal of consent for personal data processing or purpose change. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Article 1; `CONTEXT_FOR` Articles 6, 7, 10, 15, 24, 26. | Yes | Core lawful-basis source unit. |
+| 5 | Consent requirement and withdrawal of consent for personal data processing or purpose change. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Article 1; `CONTEXT_FOR` Articles 6, 7, 10, 15, 24, 26. | Seeded | Core consent source unit; demo retrieval uses Article 1 as required context. |
 | 6 | Cases where processing may proceed without the Article 5 consent requirement. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Articles 1 and 5. | Yes | Do not cite alone without Article 5 context. |
 | 7 | Consent cannot be made a condition of a service unless directly related to the processing. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `COMMERCIAL` | `DEPENDS_ON` Articles 1 and 5. | No | Do not cite alone without consent context. |
 | 8 | Controller responsibility for selecting and monitoring processors. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Article 1; `RELATED_TO` Article 19. | No | Good later candidate for processor/vendor findings. |
 | 9 | Limits on data subject access rights and cases where access must be prevented. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Article 4; `CROSS_REFERENCES` Article 16. | No | Do not cite alone; it modifies Article 4 access rights. |
 | 10 | Collection directly from data subject and processing for original collection purpose, with listed exceptions. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Articles 1 and 5; `RELATED_TO` Articles 11 and 13. | Yes | Core collection/purpose source unit. |
 | 11 | Collection purpose, collection methods, minimum necessary data, and no-longer-needed data handling. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `MISLEADING_CLAIM` | `DEPENDS_ON` Article 1; `RELATED_TO` Articles 10 and 18. | No | Strong later candidate for minimization and purpose-limitation findings. |
-| 12 | Privacy policy availability before collection and information it should include. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `MISLEADING_CLAIM` | `DEPENDS_ON` Articles 1 and 4; `RELATED_TO` Article 13. | Yes | Core transparency/notice source unit. |
+| 12 | Privacy policy availability before collection and information it should include. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `MISLEADING_CLAIM` | `DEPENDS_ON` Article 1; `RELATED_TO` Articles 4 and 13. | Seeded | Core transparency/notice source unit; demo retrieval uses Article 1 as required context. |
 | 13 | Information to provide when collecting personal data directly from the data subject. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `MISLEADING_CLAIM` | `DEPENDS_ON` Articles 1, 10, and 12. | No | Do not cite alone if the issue is general privacy-policy availability. |
 | 14 | Accuracy, completeness, timeliness, and relevance verification before processing. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE` | `DEPENDS_ON` Articles 1 and 11. | No | Narrow data-quality citation. |
 | 15 | Situations where personal data may be disclosed. | `ARTICLE` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE`, `LEGAL` | `DEPENDS_ON` Articles 1 and 5; `CONTEXT_FOR` Article 16. | Yes | Core disclosure source unit. |
@@ -111,16 +117,19 @@ Legend:
 
 ## First Manual Seed Candidates
 
-Recommended first set: 8 source units.
+Current first seed: 3 source units.
 
 1. Article 1 — definitions/global context.
-2. Article 4 — data subject rights.
-3. Article 5 — consent requirement.
-4. Article 6 — non-consent lawful-basis cases.
-5. Article 10 — collection and purpose limitation.
-6. Article 12 — privacy policy / transparency.
-7. Article 15 — disclosure cases.
-8. Article 19 — safeguards.
+2. Article 5 — consent requirement.
+3. Article 12 — privacy policy / transparency.
+
+Recommended next candidates remain:
+
+1. Article 4 — data subject rights.
+2. Article 6 — non-consent lawful-basis cases.
+3. Article 10 — collection and purpose limitation.
+4. Article 15 — disclosure cases.
+5. Article 19 — safeguards.
 
 Possible swap-in depending on pilot scenarios:
 
@@ -163,7 +172,7 @@ Before ingestion:
    though extraction did not expose reliable chapter/section headings.
 4. Confirm pilot owner approval for retrieval/citation eligibility.
 5. Confirm which first 5-8 source units align to actual pilot scenarios.
-6. Write seed tests and retrieval tests before adding any PDPL seed module.
+6. Write seed tests and retrieval tests before adding any further PDPL seed module.
 
 Source approval remains retrieval/citation eligibility only. It is not legal
 advice, legal approval, compliance certification, or permission to publish,

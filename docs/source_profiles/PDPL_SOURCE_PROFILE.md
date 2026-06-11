@@ -1,8 +1,11 @@
 # Source Profile: Saudi Personal Data Protection Law (PDPL)
 
-**Status:** Pre-ingestion planning document. No source units have been created.
-No PDF has been uploaded. This profile governs how the PDPL must be treated when
-ingestion begins.
+**Status:** First verified-for-demo seed exists. Exactly three source units have
+been seeded from the locally verified official English SDAIA PDF:
+`PDPL_ARTICLE_1_DEFINITIONS`, `PDPL_ARTICLE_5_CONSENT`, and
+`PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`. No PDF upload exists, the full
+PDPL is not ingested, pilot owner approval remains pending, and Arabic governing
+text verification remains pending.
 
 ---
 
@@ -15,9 +18,9 @@ ingestion begins.
 | **Publication basis** | Royal Decree No. M/19, 9 Dhul Qa'dah 1443H (9 June 2022) |
 | **Implementing regulation** | PDPL Implementing Regulation — see separate profile [`PDPL_IMPLEMENTING_REGULATION_PROFILE.md`](PDPL_IMPLEMENTING_REGULATION_PROFILE.md) (to be created) |
 | **Official language** | Arabic (governs); English translation published for reference only |
-| **Governing-text note** | Arabic text is the authoritative governing version. English translations are for reference only and must carry that caveat on every citation surface. |
-| **sourceKey (planned)** | `sa-pdpl` |
-| **publisher (planned)** | `Saudi Data & AI Authority (SDAIA)` |
+| **Governing-text note** | Arabic text is the authoritative governing version. The first demo seed uses the official English PDF and must carry the Arabic-governs caveat. |
+| **sourceKey** | `sa-pdpl` |
+| **publisher** | `Saudi Data & AI Authority (SDAIA)` |
 | **jurisdiction** | `SA` |
 
 ---
@@ -38,7 +41,7 @@ ingestion begins.
 - **Geographic scope:** Saudi Arabia.
 - **Subject-matter scope:** Collection, processing, disclosure, storage, and destruction of personal data of natural persons.
 - **Organizational scope:** Applies to any entity that processes personal data of persons residing in Saudi Arabia, including entities operating outside the Kingdom where KSA residents' data is involved.
-- **Applicability note for Trust Gate:** Findings in categories `PRIVACY_CONFIDENTIALITY` and `REGULATORY_COMPLIANCE` that involve personal data, data subject consent, disclosure, data retention, or security obligations should be grounded against PDPL source units once ingested. The PDPL does not govern every finding — do not attach PDPL citations to findings that have no privacy/personal-data dimension.
+- **Applicability note for Trust Gate:** Findings in categories `PRIVACY_CONFIDENTIALITY` and `REGULATORY_COMPLIANCE` that involve personal data, data subject consent, privacy notices, disclosure, data retention, or security obligations may be grounded against approved PDPL source units where relevant. The PDPL does not govern every finding — do not attach PDPL citations to findings that have no privacy/personal-data dimension.
 
 ---
 
@@ -153,7 +156,7 @@ Every citation surface must display a visible caveat consistent with these limit
 
 ## 11. Planned `DocumentProfile` fields
 
-The following profile will be set on the `PolicySource` record when this source is seeded:
+The `PolicySource` profile used by the first demo seed follows this shape:
 
 ```ts
 {
@@ -179,33 +182,40 @@ The following profile will be set on the `PolicySource` record when this source 
 
 ---
 
-## 12. Initial candidate source units (to be added manually)
+## 12. Seeded and candidate source units
 
-These are the first source units that should be manually authored and approved when
-ingestion begins. Do not auto-split or bulk-import. Each unit below must be authored
-individually by an ingestion reviewer reading the official Arabic text.
+The first three units below have been manually seeded and approved for demo
+retrieval/citation eligibility only. Do not auto-split or bulk-import the rest.
+Future units must be authored individually after official-text verification,
+dependency review, and owner approval.
+
+### Seeded for demo
 
 | Priority | Unit description | unitKey (planned) | unitType | legalWeight | isGlobalContext | Notes |
 |---|---|---|---|---|---|---|
-| 1 | Definitions (personal data, sensitive data, controller, processor, processing, disclosure, data subject, consent) | `PDPL_DEFINITIONS` | `DEFINITIONS` | `BINDING` | `true` | Global context; appears alongside every PDPL citation |
-| 2 | Personal data definition (if not already in the definitions unit) | `PDPL_PERSONAL_DATA_DEFINITION` | `DEFINITIONS` | `BINDING` | `true` | Include only if the PDPL separates this from the general definitions chapter |
-| 3 | Sensitive personal data — definition and heightened requirements | `PDPL_SENSITIVE_DATA` | `ARTICLE` | `BINDING` | `false` | Must stay separate from general personal data articles |
-| 4 | Lawful basis / conditions for processing | `PDPL_LAWFUL_BASIS` | `ARTICLE` | `BINDING` | `false` | Core obligation; `DEPENDS_ON` → `PDPL_DEFINITIONS` |
-| 5 | Consent requirements (if a standalone article) | `PDPL_CONSENT` | `ARTICLE` | `BINDING` | `false` | `DEPENDS_ON` → `PDPL_LAWFUL_BASIS` |
-| 6 | Privacy notice / transparency obligations | `PDPL_PRIVACY_NOTICE` | `ARTICLE` | `BINDING` | `false` | `DEPENDS_ON` → `PDPL_DEFINITIONS` |
-| 7 | Data subject rights (access, correction, erasure, portability) | `PDPL_DATA_SUBJECT_RIGHTS` | `ARTICLE` | `BINDING` | `false` | May need to be split into per-right units if the PDPL separates them across articles |
-| 8 | Controller security obligations and data safeguards | `PDPL_CONTROLLER_SECURITY` | `ARTICLE` | `BINDING` | `false` | `DEPENDS_ON` → `PDPL_DEFINITIONS` |
-| 9 | Disclosure restrictions | `PDPL_DISCLOSURE_RESTRICTIONS` | `ARTICLE` | `BINDING` | `false` | Core for `PRIVACY_CONFIDENTIALITY` findings |
-| 10 | Cross-border transfer requirements | `PDPL_CROSS_BORDER_TRANSFER` | `ARTICLE` | `BINDING` | `false` | Relevant for cloud/SaaS proposals |
-| 11 | Exceptions / exemptions from obligations | `PDPL_EXCEPTIONS` | `ARTICLE` | `BINDING` | `false` | `EXCEPTION_TO` → each general obligation article it modifies |
-| 12 | Penalty provisions | `PDPL_PENALTIES` | `ARTICLE` | `BINDING` | `false` | `PENALTY_FOR` → obligation articles; do not merge with obligations |
+| 1 | Article 1 definitions | `PDPL_ARTICLE_1_DEFINITIONS` | `DEFINITIONS` | `BINDING` | `true` | Global context; Article 5 and Article 12 depend on this unit |
+| 2 | Article 5 consent | `PDPL_ARTICLE_5_CONSENT` | `ARTICLE` | `BINDING` | `false` | Approved for demo retrieval/citation eligibility; `DEPENDS_ON` Article 1 |
+| 3 | Article 12 privacy policy / transparency | `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY` | `ARTICLE` | `BINDING` | `false` | Approved for demo retrieval/citation eligibility; `DEPENDS_ON` Article 1 |
+
+### Remaining candidates
+
+| Priority | Unit description | unitKey (planned) | unitType | legalWeight | isGlobalContext | Notes |
+|---|---|---|---|---|---|---|
+| 4 | Sensitive personal data — definition and heightened requirements | `PDPL_SENSITIVE_DATA` | `ARTICLE` | `BINDING` | `false` | Must stay separate from general personal data articles |
+| 5 | Lawful basis / non-consent processing conditions | `PDPL_LAWFUL_BASIS` | `ARTICLE` | `BINDING` | `false` | Core obligation; dependency review against Article 1 and Article 5 required |
+| 6 | Data subject rights (access, correction, erasure, portability) | `PDPL_DATA_SUBJECT_RIGHTS` | `ARTICLE` | `BINDING` | `false` | May need to be split into per-right units if the PDPL separates them across articles |
+| 7 | Controller security obligations and data safeguards | `PDPL_CONTROLLER_SECURITY` | `ARTICLE` | `BINDING` | `false` | `DEPENDS_ON` → Article 1 definitions |
+| 8 | Disclosure restrictions | `PDPL_DISCLOSURE_RESTRICTIONS` | `ARTICLE` | `BINDING` | `false` | Core for `PRIVACY_CONFIDENTIALITY` findings |
+| 9 | Cross-border transfer requirements | `PDPL_CROSS_BORDER_TRANSFER` | `ARTICLE` | `BINDING` | `false` | Relevant for cloud/SaaS proposals |
+| 10 | Exceptions / exemptions from obligations | `PDPL_EXCEPTIONS` | `ARTICLE` | `BINDING` | `false` | `EXCEPTION_TO` → each general obligation article it modifies |
+| 11 | Penalty provisions | `PDPL_PENALTIES` | `ARTICLE` | `BINDING` | `false` | `PENALTY_FOR` → obligation articles; do not merge with obligations |
 
 ---
 
-## 13. Do not ingest yet
+## 13. Remaining ingestion limits
 
-Do not bulk-upload the PDPL PDF or create source units until all of the following
-conditions are confirmed:
+Do not bulk-upload the PDPL PDF, add more source units, or treat the current
+demo seed as pilot-approved until all of the following conditions are confirmed:
 
 1. **Official text confirmed.** Use only the official SDAIA-published Arabic text (and, where used for reference, an official English translation). Do not use copies from unofficial third-party sites.
 2. **Version confirmed.** The PDPL has been amended since initial publication. Confirm that the version being ingested is current and note the applicable version date in `profileNotes`.
