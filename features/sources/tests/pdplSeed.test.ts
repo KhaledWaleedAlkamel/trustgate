@@ -11,6 +11,7 @@ import {
 } from "../seed/pdplDemo";
 import { seedECommerceLaw } from "../seed/ecommerceLaw";
 import { seedInternalProposalPolicy } from "../seed/internalProposalPolicy";
+import { seedNcaEccDemoSourceUnits } from "../seed/ncaEccDemo";
 import {
   FakeSourcesRepository,
   makeFakeCitationReadRepo,
@@ -32,7 +33,7 @@ describe("seedPdplDemoSourceUnits", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(9);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(10);
   });
 
   it("stores official URL, publisher, hash/version metadata, and verified-for-demo status", async () => {
@@ -71,9 +72,10 @@ describe("seedPdplDemoSourceUnits", () => {
         "PDPL_ARTICLE_5_CONSENT",
         "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
         "PDPL_ARTICLE_15_DISCLOSURE",
+        "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
       ].sort(),
     );
-    expect(PDPL_UNITS).toHaveLength(9);
+    expect(PDPL_UNITS).toHaveLength(10);
   });
 
   it("marks units APPROVED for retrieval/citation eligibility", async () => {
@@ -125,7 +127,7 @@ describe("seedPdplDemoSourceUnits", () => {
 
     expect(backfill.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(9);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(10);
     expect(repo.units.map((u) => u.unitKey)).toEqual(
       expect.arrayContaining([
         "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
@@ -225,6 +227,68 @@ describe("seedPdplDemoSourceUnits", () => {
       );
     }
   });
+
+  it("seeds Article 19 security safeguards with official metadata and retrieval eligibility", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+
+    const article19Units = repo.units.filter(
+      (u) => u.unitKey === "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    );
+    expect(article19Units).toHaveLength(1);
+    expect(article19Units[0]).toMatchObject({
+      unitLabel: "Article 19",
+      title: "Security safeguards for personal data",
+      unitType: "ARTICLE",
+      legalWeight: "BINDING",
+      approvalStatus: "APPROVED",
+    });
+    expect(article19Units[0].text).toContain(
+      "organizational, administrative and technical measures to protect Personal Data",
+    );
+    expect(article19Units[0].topicTags).toEqual(
+      expect.arrayContaining([
+        "security safeguards",
+        "personal data",
+        "technical measures",
+        "transfer of personal data",
+      ]),
+    );
+
+    const policySource = repo.policySources.find(
+      (p) => p.id === article19Units[0].policySourceId,
+    );
+    expect(policySource).toMatchObject({
+      sourceKey: PDPL_SOURCE_KEY,
+      publisher: "Saudi Data & AI Authority (SDAIA)",
+      sourceUrl:
+        "https://sdaia.gov.sa/en/SDAIA/about/Documents/Personal%20Data%20English%20V2-23April2023-%20Reviewed-.pdf",
+    });
+    expect(policySource?.profile).toMatchObject({
+      sourceType: "EXTERNAL_REGULATION",
+      verificationStatus: "verified for demo",
+      pilotApprover: "pending",
+    });
+  });
+
+  it("creates Article 19 dependencies to Personal Data and Controller definitions", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    const byKey = (key: string) => repo.units.find((u) => u.unitKey === key)!;
+    const article19 = byKey("PDPL_ARTICLE_19_SECURITY_SAFEGUARDS");
+    for (const definitionKey of [
+      "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+      "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    ]) {
+      const definition = byKey(definitionKey);
+      expect(repo.dependencies).toContainEqual(
+        expect.objectContaining({
+          fromUnitId: article19.id,
+          toUnitId: definition.id,
+          relationType: "DEPENDS_ON",
+        }),
+      );
+    }
+  });
 });
 
 describe("PDPL demo source retrieval", () => {
@@ -307,6 +371,46 @@ describe("PDPL demo source retrieval", () => {
     );
   });
 
+  it("personal-data protection retrieval prefers Article 19 safeguards with definition context", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data safeguards",
+      findingReason:
+        "Customer personal data should be protected using organizational, administrative, and technical safeguards.",
+      matchedText:
+        "We protect customer personal data using organizational, administrative, and technical safeguards.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+      ]),
+    );
+  });
+
+  it("personal-data storage, processing, and transfer safeguards retrieve Article 19", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data protected during transfer",
+      findingReason:
+        "Customer personal data is protected during storage, processing, and transfer through technical and administrative measures.",
+      matchedText:
+        "Customer personal data is protected during storage, processing, and transfer through technical and administrative measures.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    );
+  });
+
   it("production retrieval allows official PDPL source units", async () => {
     const bundle = await retrieval({ NODE_ENV: "production" }).retrieveCitationsForFinding({
       organizationId: ORG,
@@ -331,6 +435,55 @@ describe("PDPL demo source retrieval", () => {
       matchedText: "disclosed to selected partners",
     });
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_15_DISCLOSURE",
+    );
+  });
+
+  it("production retrieval allows official PDPL Article 19", async () => {
+    const bundle = await retrieval({ NODE_ENV: "production" }).retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data safeguards",
+      findingReason: "personal data technical and administrative safeguards",
+      matchedText: "personal data technical and administrative safeguards",
+    });
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    );
+  });
+
+  it("NCA/ECC cybersecurity compliance retrieval still prefers NCA ECC units over PDPL Article 19", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: repo }, ORG);
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "REGULATORY_COMPLIANCE",
+      findingTitle: "NCA cybersecurity compliance claim needs evidence",
+      findingReason:
+        "The text claims NCA cybersecurity access requirements and privileged access safeguards.",
+      matchedText:
+        "fully compliant with NCA cybersecurity access requirements and privileged access management",
+    });
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+    );
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).not.toContain(
+      "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    );
+  });
+
+  it("partner disclosure retrieval still prefers PDPL Article 15 over Article 19", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data disclosure to partners",
+      findingReason:
+        "Sharing, disclosure, access, or use of customer personal data by partners or third parties requires privacy review.",
+      matchedText: "share customer personal data with selected partners",
+    });
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
       "PDPL_ARTICLE_15_DISCLOSURE",
     );
   });

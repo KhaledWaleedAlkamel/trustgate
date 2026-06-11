@@ -237,6 +237,27 @@ export const PDPL_UNITS: PdplUnitSeed[] = [
       "privacy",
     ],
   },
+  {
+    unitKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    unitLabel: "Article 19",
+    title: "Security safeguards for personal data",
+    text:
+      '"The Controller shall implement all the necessary organizational, administrative and technical measures to protect Personal Data, including during the Transfer of Personal Data, in accordance with the provisions and controls set out in the Regulations."',
+    unitType: "ARTICLE",
+    legalWeight: "BINDING",
+    topicTags: [
+      "security safeguards",
+      "personal data",
+      "protect personal data",
+      "organizational measures",
+      "administrative measures",
+      "technical measures",
+      "transfer of personal data",
+      "data protection",
+      "safeguards",
+      "privacy",
+    ],
+  },
 ];
 
 export interface SeedDeps {
@@ -278,6 +299,17 @@ const PDPL_DEPENDENCIES: Array<{
     fromKey: "PDPL_ARTICLE_15_DISCLOSURE",
     toKey: "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
     note: "Article 1 Disclosure definition provides required context for Article 15 disclosure.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    toKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    note: "Article 1 Personal Data definition provides required context for Article 19 safeguards.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    note:
+      "Article 1 Controller and Processor definitions provide required context for Article 19 safeguards.",
   },
 ];
 

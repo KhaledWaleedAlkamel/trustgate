@@ -44,6 +44,7 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "PDPL_ARTICLE_5_CONSENT",
     "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
     "PDPL_ARTICLE_15_DISCLOSURE",
+    "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
     "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
     "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
     "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
@@ -262,6 +263,21 @@ function isPartnerDisclosureFinding(input: CitationRetrievalInput): boolean {
   return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasDisclosureVerb && hasPersonalData;
 }
 
+function isPersonalDataSafeguardsFinding(input: CitationRetrievalInput): boolean {
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ].join(" ").toLowerCase();
+  const hasPersonalData = /\b(personal data|customer data|customer personal data|customer information)\b/.test(
+    text,
+  );
+  const hasSafeguards = /\b(safeguards?|protect(?:ed|ion)?|organizational|administrative|technical measures?|security measures?|storage|transfer)\b/.test(
+    text,
+  );
+  return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasPersonalData && hasSafeguards;
+}
+
 function preferredNcaEccUnitKey(
   input: CitationRetrievalInput,
 ): string | null {
@@ -365,6 +381,12 @@ export function makeCitationRetrievalService(
           (u) => u.unitKey === "PDPL_ARTICLE_15_DISCLOSURE",
         );
         if (article15) primaryUnits = [article15];
+      }
+      if (!isPartnerDisclosureFinding(input) && isPersonalDataSafeguardsFinding(input)) {
+        const article19 = primaryUnits.find(
+          (u) => u.unitKey === "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+        );
+        if (article19) primaryUnits = [article19];
       }
       const preferredNcaEccKey = preferredNcaEccUnitKey(input);
       if (preferredNcaEccKey) {
