@@ -44,6 +44,46 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     ).toBe(false);
   });
 
+  it("NCA access-control compliance wording preserves access-control context", () => {
+    const hits = analyze(
+      "Our platform is fully compliant with NCA cybersecurity access requirements. We use least privilege access, privileged access management, multi-factor authentication for privileged and remote access, and periodic access reviews.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "fully compliant with nca cybersecurity access requirements",
+    );
+    expect(finding?.matchedText.toLowerCase()).not.toBe("fully compliant with nca");
+  });
+
+  it("NCA vendor cybersecurity wording can create a separate contextual finding", () => {
+    const hits = analyze(
+      "Our platform is fully compliant with NCA cybersecurity access requirements. Our third-party vendors fully comply with NCA cybersecurity requirements. Vendor contracts include cybersecurity obligations, non-disclosure requirements, incident communication procedures, and secure removal of our data at the end of service.",
+    );
+    const ncaFindings = hits.filter(
+      (h) => h.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+
+    expect(ncaFindings.length).toBeGreaterThanOrEqual(2);
+    expect(
+      ncaFindings.some((h) =>
+        h.matchedText.toLowerCase().includes("third-party vendors fully comply"),
+      ),
+    ).toBe(true);
+    expect(
+      ncaFindings.some((h) =>
+        h.matchedText.toLowerCase().includes("vendor contracts include cybersecurity obligations"),
+      ),
+    ).toBe(true);
+  });
+
   it('"customer phone number" → PRIVACY_CONFIDENTIALITY RED', () => {
     const hits = analyze("Please share the customer phone number with the team.");
     expect(

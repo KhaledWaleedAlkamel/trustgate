@@ -232,6 +232,91 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     expect(result.review.finalDecision).toBeNull();
   });
 
+  it("NCA access-control compliance claim prefers the identity and access management source unit", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "Our platform is fully compliant with NCA cybersecurity access requirements. We use least privilege access, privileged access management, multi-factor authentication for privileged and remote access, and periodic access reviews.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+
+    expect(finding?.evidence?.toLowerCase()).toContain(
+      "fully compliant with nca cybersecurity access requirements",
+    );
+    expect(finding?.evidence?.toLowerCase()).not.toBe("fully compliant with nca");
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+    );
+    expect(persistedCitationKeys).not.toEqual(["NCA_ECC_SCOPE_APPLICABILITY"]);
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("NCA third-party/vendor cybersecurity claim prefers the third-party cybersecurity source unit", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "Our third-party vendors fully comply with NCA cybersecurity requirements. Vendor contracts include cybersecurity obligations, non-disclosure requirements, incident communication procedures, and secure removal of our data at the end of service.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+
+    expect(finding?.evidence?.toLowerCase()).toContain(
+      "third-party vendors fully comply with nca cybersecurity requirements",
+    );
+    expect(finding?.evidence?.toLowerCase()).toContain("vendor contracts include");
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
+    );
+    expect(persistedCitationKeys).not.toEqual(["NCA_ECC_SCOPE_APPLICABILITY"]);
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("combined NCA access and vendor text does not collapse to only scope/applicability", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "Our platform is fully compliant with NCA cybersecurity access requirements. We use least privilege access, privileged access management, multi-factor authentication for privileged and remote access, and periodic access reviews.\n\nOur third-party vendors fully comply with NCA cybersecurity requirements. Vendor contracts include cybersecurity obligations, non-disclosure requirements, incident communication procedures, and secure removal of our data at the end of service.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const ncaFindings = result.findings.filter(
+      (f) => f.title === "NCA cybersecurity compliance claim needs evidence",
+    );
+    expect(ncaFindings.length).toBeGreaterThanOrEqual(2);
+
+    const citationKeysByFinding = ncaFindings.map((finding) =>
+      ctx.citations.records
+        .filter((c) => c.findingId === finding.id)
+        .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey),
+    );
+    const flattened = citationKeysByFinding.flat();
+    expect(flattened).toContain("NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT");
+    expect(flattened).toContain("NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY");
+    expect(citationKeysByFinding.some((keys) => keys.length === 1 && keys[0] === "NCA_ECC_SCOPE_APPLICABILITY")).toBe(false);
+    expect(result.review.finalDecision).toBeNull();
+  });
+
   it("generic fully compliant marketing text without NCA/cybersecurity context still uses ECL citations", async () => {
     await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
     const r = await ctx.svc.createReviewRequest(baseUser, {

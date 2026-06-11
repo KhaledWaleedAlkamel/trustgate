@@ -114,18 +114,123 @@ function dedupeNcaCybersecurityComplianceFindings(hits: RuleHit[]): RuleHit[] {
   );
   if (ncaHits.length <= 1) return hits;
 
-  let best = ncaHits[0];
-  for (const h of ncaHits.slice(1)) {
+  const deduped: RuleHit[] = [];
+  for (const h of [...ncaHits].sort((a, b) => a.startIndex - b.startIndex)) {
+    const overlappingIndex = deduped.findIndex((existing) =>
+      spansOverlap(existing, h),
+    );
+    if (overlappingIndex === -1) {
+      deduped.push(h);
+      continue;
+    }
+    const existing = deduped[overlappingIndex];
     const hScore = complianceSpecificityScore(h);
-    const bestScore = complianceSpecificityScore(best);
-    if (hScore > bestScore || (hScore === bestScore && h.startIndex < best.startIndex)) {
-      best = h;
+    const existingScore = complianceSpecificityScore(existing);
+    if (
+      hScore > existingScore ||
+      (hScore === existingScore && h.startIndex < existing.startIndex)
+    ) {
+      deduped[overlappingIndex] = h;
     }
   }
 
-  return hits.filter(
-    (h) => h.ruleId !== "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM" || h === best,
+  const keep = new Set(deduped);
+  return hits.filter((h) => {
+    if (h.ruleId !== "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM") return true;
+    return keep.has(h);
+  });
+}
+
+function sentenceStart(text: string, index: number): number {
+  const before = text.slice(0, index);
+  const boundary = Math.max(
+    before.lastIndexOf("."),
+    before.lastIndexOf("!"),
+    before.lastIndexOf("?"),
+    before.lastIndexOf("\n"),
   );
+  return boundary === -1 ? 0 : boundary + 1;
+}
+
+function sentenceEnd(text: string, index: number): number {
+  const after = text.slice(index);
+  const matches = [".", "!", "?", "\n"]
+    .map((token) => after.indexOf(token))
+    .filter((pos) => pos >= 0);
+  if (matches.length === 0) return text.length;
+  return index + Math.min(...matches) + 1;
+}
+
+function hasConcreteNcaContext(text: string): boolean {
+  return /\b(least privilege|privileged access|multi[-\s]?factor authentication|remote access|periodic access reviews?|third[-\s]?party|vendors?|vendor contracts?|non[-\s]?disclosure|incident communication|secure removal|data protection|access requirements?)\b/i.test(
+    text,
+  );
+}
+
+function ncaContextKind(text: string): "access" | "vendor" | "data" | "generic" {
+  if (/\b(third[-\s]?party|vendors?|vendor contracts?|non[-\s]?disclosure|incident communication|secure removal|end of service)\b/i.test(text)) {
+    return "vendor";
+  }
+  if (/\b(least privilege|privileged access|multi[-\s]?factor authentication|remote access|periodic access reviews?|access requirements?|access management)\b/i.test(text)) {
+    return "access";
+  }
+  if (/\b(data protection|information protection|customer information|customer data|security requirements)\b/i.test(text)) {
+    return "data";
+  }
+  return "generic";
+}
+
+function expandNcaCybersecurityComplianceMatch(
+  text: string,
+  match: RegExpExecArray,
+): { matchedText: string; startIndex: number; endIndex: number } {
+  const rawStart = match.index;
+  const rawEnd = match.index + match[0].length;
+  let startIndex = sentenceStart(text, rawStart);
+  let endIndex = sentenceEnd(text, rawEnd);
+
+  const nextEnd = sentenceEnd(text, endIndex + 1);
+  const currentSentence = text.slice(startIndex, endIndex);
+  const nextSentence = text.slice(endIndex, nextEnd);
+  const currentKind = ncaContextKind(currentSentence);
+  const nextKind = ncaContextKind(nextSentence);
+  if (
+    hasConcreteNcaContext(nextSentence) &&
+    (currentKind === "generic" || currentKind === nextKind)
+  ) {
+    endIndex = nextEnd;
+  }
+
+  const expanded = text.slice(startIndex, endIndex).trim();
+  const leadingWhitespace = text.slice(startIndex, endIndex).search(/\S/);
+  if (leadingWhitespace > 0) startIndex += leadingWhitespace;
+  return {
+    matchedText: expanded.length > 360 ? expanded.slice(0, 360).trimEnd() : expanded,
+    startIndex,
+    endIndex: expanded.length > 360 ? startIndex + 360 : endIndex,
+  };
+}
+
+function buildRuleHit(rule: (typeof RULES)[number], text: string, m: RegExpExecArray): RuleHit {
+  const match =
+    rule.id === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM"
+      ? expandNcaCybersecurityComplianceMatch(text, m)
+      : {
+          matchedText: m[0],
+          startIndex: m.index,
+          endIndex: m.index + m[0].length,
+        };
+  return {
+    ruleId: rule.id,
+    category: rule.category,
+    severity: rule.severity,
+    title: rule.title,
+    explanation: rule.explanation,
+    matchedText: match.matchedText,
+    startIndex: match.startIndex,
+    endIndex: match.endIndex,
+    escalationRequired: shouldEscalate(rule.severity),
+  };
 }
 
 function suppressOverlappingGenericComplianceFindings(hits: RuleHit[]): RuleHit[] {
@@ -151,17 +256,7 @@ export const riskRulesService: RiskAnalyzer = {
     const hits: RuleHit[] = [];
     for (const rule of RULES) {
       for (const m of matchAll(text, rule.pattern)) {
-        hits.push({
-          ruleId: rule.id,
-          category: rule.category,
-          severity: rule.severity,
-          title: rule.title,
-          explanation: rule.explanation,
-          matchedText: m[0],
-          startIndex: m.index,
-          endIndex: m.index + m[0].length,
-          escalationRequired: shouldEscalate(rule.severity),
-        });
+        hits.push(buildRuleHit(rule, text, m));
       }
     }
     return dedupeHits(hits);
