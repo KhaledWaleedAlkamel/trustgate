@@ -23,6 +23,47 @@ function sha256(s: string): string {
   return createHash("sha256").update(s).digest("hex");
 }
 
+// Normalize a finding title for dedupe comparison: strip a leading "AI:" /
+// "AI -" / "AI —" prefix, collapse whitespace, lowercase. The persisted
+// title is never mutated — only the dedupe key.
+export function normalizeFindingTitle(title: string): string {
+  return title
+    .trim()
+    .replace(/^ai\s*[:\-—]\s*/i, "")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+function normalizeEvidence(evidence: string | null | undefined): string {
+  if (!evidence) return "";
+  return evidence.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+// An AI finding is a duplicate of an existing rule finding when they share
+// the same review, same category, same normalized title, AND (if both sides
+// carry evidence) the normalized evidence overlaps. If either side has no
+// evidence, the (category, normalized-title) match alone is enough.
+export function isDuplicateOfExisting(
+  aiFinding: {
+    category: string;
+    title: string;
+    evidence?: string | null;
+  },
+  existing: RiskFindingRecord[],
+): boolean {
+  const normTitle = normalizeFindingTitle(aiFinding.title);
+  const normEv = normalizeEvidence(aiFinding.evidence);
+  for (const ex of existing) {
+    if (ex.category !== aiFinding.category) continue;
+    if (normalizeFindingTitle(ex.title) !== normTitle) continue;
+    const exEv = normalizeEvidence(ex.evidence);
+    if (!normEv || !exEv) return true;
+    if (normEv === exEv) return true;
+    if (normEv.includes(exEv) || exEv.includes(normEv)) return true;
+  }
+  return false;
+}
+
 export interface PersistDeps {
   reviews: ReviewsRepository;
   audit: AuditLogger;
@@ -75,8 +116,18 @@ export async function persistAIRun(
     });
   }
 
+  // Snapshot the existing rule-based findings for this review so the AI
+  // pass does not create a near-duplicate row for something the deterministic
+  // analyzer already surfaced. Existing findings are NOT mutated.
+  const existingFindings = await deps.findings.listByReview(review.id);
+
   const findingByTitle = new Map<string, RiskFindingRecord>();
   for (const f of output.findings) {
+    if (isDuplicateOfExisting(f, existingFindings)) {
+      // Skip writing the AI finding and its citations. The corresponding
+      // existing rule-based finding already covers this risk.
+      continue;
+    }
     const finding = await deps.findings.createForReview({
       reviewRequestId: review.id,
       claimId: null,

@@ -7,6 +7,7 @@ import { PRIVACY_RULES } from "./rules/privacy";
 import { LEGAL_RULES } from "./rules/legal";
 import { COMMERCIAL_RULES } from "./rules/commercial";
 import { AI_HALLUCINATION_RULES } from "./rules/aiHallucination";
+import { REGULATORY_RULES } from "./rules/regulatory";
 
 export const RULES: Rule[] = [
   ...MISLEADING_RULES,
@@ -14,4 +15,5 @@ export const RULES: Rule[] = [
   ...LEGAL_RULES,
   ...COMMERCIAL_RULES,
   ...AI_HALLUCINATION_RULES,
+  ...REGULATORY_RULES,
 ];

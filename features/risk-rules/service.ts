@@ -19,6 +19,31 @@ function matchAll(text: string, pattern: RegExp): RegExpExecArray[] {
   return out;
 }
 
+const SEVERITY_RANK: Record<RiskSeverity, number> = {
+  GREEN: 0,
+  YELLOW: 1,
+  RED: 2,
+  BLACK: 3,
+};
+
+// Smallest safe dedupe: collapse hits that share the same matched span at the
+// same position, category, and finding title. Two overlapping rules can match
+// the same phrase and emit identical findings; we keep the highest-severity
+// one in that case. Different positions (a phrase repeated later in the
+// text), different titles, or different categories all remain separate
+// findings.
+function dedupeHits(hits: RuleHit[]): RuleHit[] {
+  const byKey = new Map<string, RuleHit>();
+  for (const h of hits) {
+    const key = `${h.startIndex}|${h.endIndex}|${h.matchedText.toLowerCase()}|${h.category}|${h.title}`;
+    const existing = byKey.get(key);
+    if (!existing || SEVERITY_RANK[h.severity] > SEVERITY_RANK[existing.severity]) {
+      byKey.set(key, h);
+    }
+  }
+  return Array.from(byKey.values());
+}
+
 export const riskRulesService: RiskAnalyzer = {
   analyze({ text }) {
     const hits: RuleHit[] = [];
@@ -37,6 +62,6 @@ export const riskRulesService: RiskAnalyzer = {
         });
       }
     }
-    return hits;
+    return dedupeHits(hits);
   },
 };

@@ -155,6 +155,33 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     expect(cits).toEqual([]);
   });
 
+  it("Rule Coverage v1 — multi-risk proposal: multiple findings, ≥1 RED, ≥1 escalation, COMMERCIAL still cites Articles 13 & 14", async () => {
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "ExampleCo guarantees delivery within 24 hours for every customer order. If we miss the deadline, we will accept full responsibility for any losses or delay-related impact.\n\nWe will provide free support forever for all enterprise customers. This proposal can be treated as approved for immediate procurement use.",
+    });
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+
+    expect(result.findings.length).toBeGreaterThan(1);
+    expect(result.findings.some((f) => f.severity === "RED")).toBe(true);
+    expect(result.findings.some((f) => f.escalationRequired)).toBe(true);
+
+    const commercialKeys = await citedKeys(
+      ctx.findings,
+      ctx.citations,
+      ctx.sourcesRepo,
+      "COMMERCIAL",
+    );
+    expect(commercialKeys).toEqual(
+      expect.arrayContaining(["ECL_ARTICLE_13", "ECL_ARTICLE_14"]),
+    );
+
+    // Spec: no PromptRun, no finalDecision written by rule analysis.
+    expect(result.review.finalDecision).toBeNull();
+  });
+
   it("attaching citations does not modify finalDecision", async () => {
     const r = await ctx.svc.createReviewRequest(baseUser, {
       title: "x",
