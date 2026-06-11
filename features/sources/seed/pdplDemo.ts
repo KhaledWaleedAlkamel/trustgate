@@ -195,6 +195,32 @@ export const PDPL_UNITS: PdplUnitSeed[] = [
     ],
   },
   {
+    unitKey: "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    unitLabel: "Article 10",
+    title: "Collection source and purpose limitation",
+    text:
+      "The Controller may only collect Personal Data directly from the Data Subject and may only process Personal Data for the purposes for which they have been collected. However, the Controller may collect Personal Data from another source and may process Personal Data for other purposes in the situations stated in Article 10.",
+    unitType: "ARTICLE",
+    legalWeight: "BINDING",
+    topicTags: [
+      "collection",
+      "direct collection",
+      "personal data",
+      "data subject",
+      "processing",
+      "purpose limitation",
+      "purpose change",
+      "other purposes",
+      "another source",
+      "public sources",
+      "third-party partners",
+      "future marketing",
+      "analytics",
+      "product improvement",
+      "privacy",
+    ],
+  },
+  {
     unitKey: "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
     unitLabel: "Article 12",
     title: "Privacy policy and transparency",
@@ -278,6 +304,22 @@ const PDPL_DEPENDENCIES: Array<{
     fromKey: "PDPL_ARTICLE_5_CONSENT",
     toKey: "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
     note: "Article 1 Processing definition provides required context for Article 5 consent.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    toKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    note: "Article 1 Personal Data definition provides required context for Article 10 collection and purpose limitation.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    note:
+      "Article 1 Controller, Processor, Data Subject, and Collection definitions provide required context for Article 10 collection and purpose limitation.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    toKey: "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+    note: "Article 1 Processing definition provides required context for Article 10 purpose limitation.",
   },
   {
     fromKey: "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",

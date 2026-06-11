@@ -146,6 +146,43 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     expect(finding?.matchedText.toLowerCase()).not.toBe("personal data");
   });
 
+  it("personal-data purpose-change wording creates a specific purpose-limitation finding", () => {
+    const hits = analyze(
+      "We may use customer personal data collected for account setup for future marketing, analytics, partner recommendations, and product improvement.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data purpose change needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "customer personal data collected for account setup for future marketing",
+    );
+    expect(finding?.matchedText.toLowerCase()).not.toBe("personal data");
+  });
+
+  it("personal-data collection-source wording creates a specific collection-source finding", () => {
+    const hits = analyze(
+      "We may collect customer personal data from public sources and third-party partners for service improvement.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data collection source needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "collect customer personal data from public sources and third-party partners",
+    );
+  });
+
   it("suppresses duplicate generic personal-data findings when safeguards finding matches", () => {
     const hits = analyze(
       "We protect customer personal data using organizational, administrative, and technical safeguards. Customer personal data is protected during storage, processing, and transfer through technical and administrative measures. These safeguards help protect personal data throughout the service.",

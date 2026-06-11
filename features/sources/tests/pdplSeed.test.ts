@@ -33,7 +33,7 @@ describe("seedPdplDemoSourceUnits", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(10);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(11);
   });
 
   it("stores official URL, publisher, hash/version metadata, and verified-for-demo status", async () => {
@@ -70,12 +70,13 @@ describe("seedPdplDemoSourceUnits", () => {
         "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
         "PDPL_ARTICLE_1_SENSITIVE_DATA_DEFINITION",
         "PDPL_ARTICLE_5_CONSENT",
+        "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
         "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
         "PDPL_ARTICLE_15_DISCLOSURE",
         "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
       ].sort(),
     );
-    expect(PDPL_UNITS).toHaveLength(10);
+    expect(PDPL_UNITS).toHaveLength(11);
   });
 
   it("marks units APPROVED for retrieval/citation eligibility", async () => {
@@ -127,7 +128,7 @@ describe("seedPdplDemoSourceUnits", () => {
 
     expect(backfill.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(10);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(11);
     expect(repo.units.map((u) => u.unitKey)).toEqual(
       expect.arrayContaining([
         "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
@@ -207,6 +208,70 @@ describe("seedPdplDemoSourceUnits", () => {
       verificationStatus: "verified for demo",
       pilotApprover: "pending",
     });
+  });
+
+  it("seeds Article 10 collection and purpose limitation with official metadata and retrieval eligibility", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+
+    const article10Units = repo.units.filter(
+      (u) => u.unitKey === "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    );
+    expect(article10Units).toHaveLength(1);
+    expect(article10Units[0]).toMatchObject({
+      unitLabel: "Article 10",
+      title: "Collection source and purpose limitation",
+      unitType: "ARTICLE",
+      legalWeight: "BINDING",
+      approvalStatus: "APPROVED",
+    });
+    expect(article10Units[0].text).toContain(
+      "may only collect Personal Data directly from the Data Subject",
+    );
+    expect(article10Units[0].topicTags).toEqual(
+      expect.arrayContaining([
+        "collection",
+        "purpose limitation",
+        "purpose change",
+        "other purposes",
+        "direct collection",
+      ]),
+    );
+
+    const policySource = repo.policySources.find(
+      (p) => p.id === article10Units[0].policySourceId,
+    );
+    expect(policySource).toMatchObject({
+      sourceKey: PDPL_SOURCE_KEY,
+      publisher: "Saudi Data & AI Authority (SDAIA)",
+      sourceUrl:
+        "https://sdaia.gov.sa/en/SDAIA/about/Documents/Personal%20Data%20English%20V2-23April2023-%20Reviewed-.pdf",
+    });
+    expect(policySource?.profile).toMatchObject({
+      sourceType: "EXTERNAL_REGULATION",
+      verificationStatus: "verified for demo",
+      pilotApprover: "pending",
+    });
+  });
+
+  it("creates Article 10 dependencies to Personal Data, Controller, and Processing definitions", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    const byKey = (key: string) => repo.units.find((u) => u.unitKey === key)!;
+    const article10 = byKey("PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION");
+    for (const definitionKey of [
+      "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+      "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+      "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+    ]) {
+      const definition = byKey(definitionKey);
+      expect(repo.dependencies).toContainEqual(
+        expect.objectContaining({
+          fromUnitId: article10.id,
+          toUnitId: definition.id,
+          relationType: "DEPENDS_ON",
+        }),
+      );
+    }
   });
 
   it("creates Article 15 dependencies to Personal Data and Disclosure definitions", async () => {
@@ -394,6 +459,47 @@ describe("PDPL demo source retrieval", () => {
     );
   });
 
+  it("purpose-change wording prefers Article 10 collection and purpose limitation", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data purpose change needs review",
+      findingReason:
+        "Customer personal data collected for account setup may be used for future marketing, analytics, partner recommendations, and product improvement.",
+      matchedText:
+        "We may use customer personal data collected for account setup for future marketing, analytics, partner recommendations, and product improvement.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+        "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+      ]),
+    );
+  });
+
+  it("collection-source wording prefers Article 10 collection and purpose limitation", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data collection source needs review",
+      findingReason:
+        "Customer personal data may be collected from public sources and third-party partners for service improvement.",
+      matchedText:
+        "We may collect customer personal data from public sources and third-party partners for service improvement.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    );
+  });
+
   it("personal-data storage, processing, and transfer safeguards retrieve Article 19", async () => {
     const bundle = await retrieval().retrieveCitationsForFinding({
       organizationId: ORG,
@@ -450,6 +556,20 @@ describe("PDPL demo source retrieval", () => {
     });
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
       "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    );
+  });
+
+  it("production retrieval allows official PDPL Article 10", async () => {
+    const bundle = await retrieval({ NODE_ENV: "production" }).retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data purpose change needs review",
+      findingReason: "personal data collected for one purpose may be used for other purposes",
+      matchedText: "personal data collected for account setup used for future marketing",
+    });
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
     );
   });
 

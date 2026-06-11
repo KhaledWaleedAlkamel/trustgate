@@ -22,6 +22,26 @@ export const PRIVACY_RULES: Rule[] = [
       "Claims about safeguards or protection measures for personal data require review against the applicable personal-data safeguards source unit.",
   },
   {
+    id: "PC.PERSONAL_DATA_PURPOSE_CHANGE",
+    pattern:
+      /\b(?:use|process)\b[^.!?\n]{0,120}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information)\b[^.!?\n]{0,160}\b(?:collected\s+for|for\s+(?:future\s+)?(?:marketing|analytics|partner recommendations?|product improvement)|other purposes?|different purposes?|purpose change)\b/i,
+    category: "PRIVACY_CONFIDENTIALITY",
+    severity: "RED",
+    title: "Personal data purpose change needs review",
+    explanation:
+      "Using or processing personal data for purposes beyond the collection context requires purpose-limitation review.",
+  },
+  {
+    id: "PC.PERSONAL_DATA_COLLECTION_SOURCE",
+    pattern:
+      /\bcollect\b[^.!?\n]{0,120}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information)\b[^.!?\n]{0,160}\b(?:from\s+(?:public sources?|another source|third[-\s]?part(?:y|ies)|partners?|vendors?)|publicly available sources?)\b/i,
+    category: "PRIVACY_CONFIDENTIALITY",
+    severity: "RED",
+    title: "Personal data collection source needs review",
+    explanation:
+      "Collecting personal data from sources other than the data subject requires collection-source review.",
+  },
+  {
     id: "PC.CLIENT_NAME",
     pattern: /\bclient\s+name\b/i,
     category: "PRIVACY_CONFIDENTIALITY",

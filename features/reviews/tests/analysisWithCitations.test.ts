@@ -229,6 +229,67 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     expect(result.review.finalDecision).toBeNull();
   });
 
+  it("personal-data purpose-change finding attaches PDPL Article 10", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We may use customer personal data collected for account setup for future marketing, analytics, partner recommendations, and product improvement.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data purpose change needs review",
+    );
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.evidence?.toLowerCase()).toContain(
+      "customer personal data collected for account setup for future marketing",
+    );
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    );
+    expect(persistedCitationKeys).not.toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_15_DISCLOSURE",
+        "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+      ]),
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("personal-data collection-source finding attaches PDPL Article 10", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We may collect customer personal data from public sources and third-party partners for service improvement.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data collection source needs review",
+    );
+    expect(finding).toBeDefined();
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
   it("NCA cybersecurity compliance claim attaches NCA ECC citations before ECL advertising citations", async () => {
     await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
     const r = await ctx.svc.createReviewRequest(baseUser, {

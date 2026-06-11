@@ -42,6 +42,7 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
   PRIVACY_CONFIDENTIALITY: [
     "ECL_ARTICLE_5",
     "PDPL_ARTICLE_5_CONSENT",
+    "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
     "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
     "PDPL_ARTICLE_15_DISCLOSURE",
     "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
@@ -263,6 +264,28 @@ function isPartnerDisclosureFinding(input: CitationRetrievalInput): boolean {
   return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasDisclosureVerb && hasPersonalData;
 }
 
+function isPurposeLimitationFinding(input: CitationRetrievalInput): boolean {
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ].join(" ").toLowerCase();
+  const hasPersonalData = /\b(personal data|customer data|customer personal data|customer information)\b/.test(
+    text,
+  );
+  const hasPurposeChange = /\b(collected for|purpose limitation|purpose change|other purposes?|different purposes?|future marketing|analytics|partner recommendations?|product improvement)\b/.test(
+    text,
+  );
+  const hasCollectionSource = /\b(collect(?:ed|ion)?|from public sources?|another source|third[-\s]?party partners?|publicly available sources?)\b/.test(
+    text,
+  );
+  return (
+    input.findingCategory === "PRIVACY_CONFIDENTIALITY" &&
+    hasPersonalData &&
+    (hasPurposeChange || hasCollectionSource)
+  );
+}
+
 function isPersonalDataSafeguardsFinding(input: CitationRetrievalInput): boolean {
   const text = [
     input.findingTitle,
@@ -376,13 +399,24 @@ export function makeCitationRetrievalService(
       });
 
       let primaryUnits = scored.slice(0, limit).map((s) => s.unit);
-      if (isPartnerDisclosureFinding(input)) {
+      const isPurposeLimitation = isPurposeLimitationFinding(input);
+      if (isPurposeLimitation) {
+        const article10 = primaryUnits.find(
+          (u) => u.unitKey === "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+        );
+        if (article10) primaryUnits = [article10];
+      }
+      if (!isPurposeLimitation && isPartnerDisclosureFinding(input)) {
         const article15 = primaryUnits.find(
           (u) => u.unitKey === "PDPL_ARTICLE_15_DISCLOSURE",
         );
         if (article15) primaryUnits = [article15];
       }
-      if (!isPartnerDisclosureFinding(input) && isPersonalDataSafeguardsFinding(input)) {
+      if (
+        !isPurposeLimitation &&
+        !isPartnerDisclosureFinding(input) &&
+        isPersonalDataSafeguardsFinding(input)
+      ) {
         const article19 = primaryUnits.find(
           (u) => u.unitKey === "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
         );
