@@ -10,6 +10,22 @@ conclusions. "Approved" means retrieval/citation eligibility only (see
 
 ## Source document table
 
+## Current live / planned distinction
+
+Current seeded source material:
+
+- **Saudi E-Commerce Law (`sa-ecommerce-law`)** — seeded for citation-pipeline grounding; article text is still placeholder text pending ingestion review.
+- **`[DEMO] Draft Internal Proposal & Commercial Commitments Policy`** — demo/draft source material only. It demonstrates internal-policy grounding for proposal and commercial-commitment findings. It is not an approved real company policy and must not be presented as official policy.
+
+Current planning artifacts:
+
+- **PDPL source profile** — [`source_profiles/PDPL_SOURCE_PROFILE.md`](source_profiles/PDPL_SOURCE_PROFILE.md) exists as a pre-ingestion profile. No PDPL source units have been created.
+- **This inventory** — catalogs planned sources and ingestion order. It does not mean the listed sources are already available for retrieval.
+
+No PDF upload flow or source workbench exists.
+
+---
+
 ### 1. SDAIA — Personal Data Protection Law (PDPL)
 
 | Field | Value |
@@ -181,7 +197,7 @@ any new source document (beyond what has been seeded manually) can be ingested:
    `citationStyle`, and `governingTextNote`) before any source unit is created.
 2. **Source-unit boundary rules decided.** The ingestion reviewer must decide unit
    boundaries for each document type before parsing begins — there is no automatic
-   splitter. See `SOURCE_INGESTION_STRATEGY.md` rule 1 (no universal chunking).
+   splitter. See `SOURCE_INGESTION_STRATEGY.md` rule 1 (no universal fixed-size splitting).
 3. **Approval workflow confirmed.** The retrieval-eligibility approval step
    (`approvalStatus = APPROVED`) must be carried out per unit by the appropriate internal
    stakeholder. This is not automatic and is not the same as legal approval.
@@ -203,8 +219,8 @@ Until these conditions are met, new source documents should be planned and profi
 ## Terminology reminder
 
 Refer to retrieved passages as **source units**, **source passages**, **citation units**,
-or **approved excerpts**. Do not use the words "chunk" or "chunks" — source units are
-deliberately structured to preserve legal meaning, not split by token count.
+or **approved excerpts**. Source units are deliberately structured to preserve legal
+meaning, not split by token count.
 
 ---
 

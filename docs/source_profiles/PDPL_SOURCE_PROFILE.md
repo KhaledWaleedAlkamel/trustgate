@@ -100,7 +100,7 @@ These rules override any general-purpose splitter and must be followed by the in
 
 7. **Exceptions are separate units.** Articles or paragraphs that carve out exceptions must be their own unit, linked with an `EXCEPTION_TO` dependency to the general rule they modify.
 
-8. **Do not use "chunk" — use "source unit."** Every reference in code, comments, and UI copy must use "source unit", "source passage", "citation unit", or "approved excerpt."
+8. **Use source-unit terminology.** Every reference in code, comments, and UI copy must use "source unit", "source passage", "citation unit", or "approved excerpt."
 
 ---
 

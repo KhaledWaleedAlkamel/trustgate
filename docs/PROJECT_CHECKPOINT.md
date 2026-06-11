@@ -1,8 +1,8 @@
-# Project Checkpoint — Pre-Step 8
+# Project Checkpoint — Current State After Source Profile Commit
 
-This is a snapshot of LeenAI Trust Gate as of the end of Step 7C. It exists so a new contributor (or future-you) can pick up at Step 8 without re-reading the entire transcript. It is documentation only.
+This is a current engineering snapshot of LeenAI Trust Gate after commit `3df9f59`, which added demo internal policy source grounding and the PDPL source profile. It exists so a new contributor (or future-you) can pick up without re-reading the entire transcript. It is documentation only.
 
-For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md) and [`SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md).
+For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md), [`SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md), [`SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md), and [`source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md).
 
 ---
 
@@ -36,6 +36,9 @@ For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md) and [`SOUR
 | 8 | Approval queue + human decision (queue page, decision form, ApprovalRecord, `REVIEW_DECISION_RECORDED` audit) | ✅ |
 | 9 | Internal review report (HTML report page, printable, source-citation-honest, decision-honest) | ✅ |
 | 10 | Evaluation tests (deterministic end-to-end review scenarios over the existing pipeline) | ✅ |
+| Rule Coverage v1 | Expanded deterministic rule coverage for current MVP risk categories | ✅ |
+| AI Review Dedup v1 | AI findings are deduped against existing rule findings before persistence | ✅ |
+| Source Retrieval v2 | Category-seeded, ranked citation bundles with dependency expansion; only primary source units are persisted until citation roles exist | ✅ |
 
 ---
 
@@ -65,7 +68,7 @@ features/                       Feature-modular business logic
 ├── ai-review/                  schemas, types, provider, mockProvider, service, persist, tests
 ├── prompt-runs/                {types, repository, ...stubs}
 ├── recommendations/            {types, repository, ...stubs}
-├── sources/                    types, schemas, repository, retrieval, service, seed/, tests
+├── sources/                    types, schemas, repository, retrieval, citationRetrieval, service, seed/, tests
 ├── citations/                  types, repository, service, attachmentService, tests
 ├── audit/                      schemas + service wrapper
 └── approvals/                  schemas + types (stubs — implemented in Step 8)
@@ -78,7 +81,8 @@ lib/
 └── security/{roles,orgAccess,uploads}.ts
 
 prisma/schema.prisma            13 models (see §6)
-docs/{SOURCE_INGESTION_STRATEGY,PROJECT_CHECKPOINT}.md
+docs/{SOURCE_INGESTION_STRATEGY,SOURCE_INVENTORY,PROJECT_CHECKPOINT}.md
+docs/source_profiles/PDPL_SOURCE_PROFILE.md
 tests/                          Cross-cutting tests + tests/helpers/fakes.ts
 ```
 
@@ -159,9 +163,11 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 - **Source units**: `unitType` (`ARTICLE / SECTION / CHAPTER / CLAUSE / DEFINITIONS / EXAMPLE / EXCEPTION / CONTROL / PARAGRAPH_GROUP / COMBINED_UNIT / CROSS_LAW_CONTEXT`), `legalWeight` (`BINDING / INTERPRETIVE / ILLUSTRATIVE / INTERNAL_POLICY / CONTEXT_ONLY`), `isGlobalContext`, `approvalStatus`.
 - **Approval = retrieval / citation eligibility only.** Not legal approval, not compliance certification. The wording is enforced in the strategy doc and on every UI surface.
 - **Dependencies** are explicit (`DEFINES / DEPENDS_ON / EXCEPTION_TO / PENALTY_FOR / RELATED_TO / CONTEXT_FOR / CROSS_REFERENCES`) and may span PolicySources (cross-document context). Tested.
-- **Retrieval** is a deterministic `Record<RiskCategory, string[]>` mapping plus a dependency walk that expands `DEPENDS_ON / DEFINES / CONTEXT_FOR` and excludes `DEPRECATED` / `DISABLED` at two gates.
-- **Seed**: Saudi E-Commerce Law (`sa-ecommerce-law`), 26 articles, 8 dependency rows, Article 1 = `DEFINITIONS` (global), Article 24 = `CROSS_LAW_CONTEXT`. Static TypeScript — no PDF parsing.
-- **Auto-attach**: rule-based and AI findings both auto-attach approved units via `citations.attachmentService.attachCitationsForFinding`. `quote` and `relevanceNote` are left `null` until a human reviewer enriches them.
+- **Source Retrieval v2**: deterministic category-to-unit seeding, ranked primary citation bundles, review-mode and keyword scoring, org-scoped `APPROVED` filtering, and dependency expansion into required-context and related groups.
+- **Persistence limitation**: only `primarySourceUnits` are persisted to `FindingSourceCitation` because the schema has no citation role/type field yet. Required-context and related groups are returned by retrieval but intentionally not flattened into citation rows.
+- **Seeded/demo source material**: Saudi E-Commerce Law (`sa-ecommerce-law`), 26 articles, 8 dependency rows, Article 1 = `DEFINITIONS` (global), Article 24 = `CROSS_LAW_CONTEXT`; plus `[DEMO] Draft Internal Proposal & Commercial Commitments Policy`, which is demo/draft source material only and not an approved real company policy.
+- **Planning docs**: `docs/SOURCE_INVENTORY.md` catalogs planned sources, and `docs/source_profiles/PDPL_SOURCE_PROFILE.md` defines the pre-ingestion PDPL profile. The PDPL has not been seeded.
+- **Auto-attach**: rule-based and AI findings both auto-attach approved source units via `citations.attachmentService.attachCitationsForFinding`. `quote` and `relevanceNote` are left `null` until a human reviewer enriches them.
 
 ---
 
@@ -171,6 +177,7 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 - `provider.ts` re-exports the mock as `defaultAIProvider`. The real provider path is intentionally absent.
 - Structural test forbids `openai | anthropic | deepseek | @ai-sdk | @google/generative` and `fetch(` anywhere in `features/ai-review/`.
 - **Validation**: `AIReviewOutputSchema` (Zod) runs *before* any DB write. Invalid output → throw `AI_OUTPUT_INVALID`, no claims/findings/recommendations/promptRun/audit written.
+- **AI Review Dedup v1**: AI findings that duplicate existing rule findings by category, normalized title, and evidence overlap are skipped. Existing rule findings are not mutated.
 - **PromptRun stores hashes only** (`inputHash`, `resultHash` are SHA-256) + `tokenInput`, `tokenOutput`, `model`, `promptVersion`. No raw prompt or completion is persisted.
 - AI cannot set `finalDecision` (no code path; verified by tests).
 - AI cannot reach external action routes (none exist; verified by `tests/no-external-action.test.ts`).
@@ -199,8 +206,8 @@ A real provider remains explicitly out of scope until: (a) an approved-provider 
 ## 9. Test status
 
 ```
-Test Files: 35 passed
-Tests:      208 passed
+Test Files: 51 passed
+Tests:      415 passed
 Typecheck:  no errors
 Lint:       no warnings
 ```
@@ -209,9 +216,9 @@ Lint:       no warnings
 
 - Schema / model: `features/reviews/tests/schemas.test.ts`, `features/ai-review/tests/schema.test.ts`, profile schemas in `features/sources/`.
 - Review workflow: `features/reviews/tests/{service,analysis,analysisWithCitations}.test.ts`.
-- Rule detector: `features/risk-rules/tests/rules.test.ts`.
-- AI review: `features/ai-review/tests/{service,withCitations,uiGating}.test.ts`.
-- Source retrieval: `features/sources/tests/{seed,retrieval,crossDocDependency}.test.ts`.
+- Rule detector and Rule Coverage v1: `features/risk-rules/tests/{rules,coverageV1,structural}.test.ts`.
+- AI review and AI Review Dedup v1: `features/ai-review/tests/{service,withCitations,uiGating,dedup,structural}.test.ts`.
+- Source retrieval: `features/sources/tests/{seed,retrieval,citationRetrieval,crossDocDependency,internalProposalPolicy}.test.ts`.
 - Citation linking + auto-attach: `features/citations/tests/{service,attachment,uiCitations}.test.ts`.
 - Audit logging: `features/audit/tests/inMemoryLogger.test.ts` + side-effect assertions in workflow tests.
 - Authorization: `tests/roles.test.ts`.
@@ -385,9 +392,9 @@ Pilot blockers and deferred features:
 
 - **Real auth is still a pilot blocker.** Dev session (`getCurrentUser()`) is hardcoded as ADMIN of `dev-org-1`.
 - **Real AI provider is disabled / mock-only.** `MockAIProvider` is the default; the real provider path is intentionally absent.
-- **Document upload / profile-based ingestion is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF parsing, no embeddings, no vector search (deliberate per the source ingestion strategy).
+- **Document upload / source workbench is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF parsing, no embeddings, no vector search (deliberate per the source ingestion strategy).
 - **Prisma enum migration / backfill against the real dev DB is not yet applied.** The schema and generated client are updated, but `prisma migrate dev` and any backfill from the old `SAFE / NEEDS_EDITS / NEEDS_EXPERT_REVIEW / DO_NOT_USE` values still need to be run by the operator.
-- **Dashboard counters still show "—".** Live pipeline + recent-activity wiring is still a placeholder.
+- **PDPL is profiled, not ingested.** `docs/source_profiles/PDPL_SOURCE_PROFILE.md` defines the planned source profile and candidate source units. No PDPL source units have been created.
 
 Workflow and data shape:
 
@@ -404,4 +411,4 @@ Evaluation harness scope (Step 10):
 
 ---
 
-_End of checkpoint. Step 10 complete; the roadmap items in the original scope doc are now all ✅. Next steps live outside the MVP roadmap (real auth, real AI provider, document ingestion, etc. — pilot work)._
+_End of checkpoint. MVP workflow and pilot-hardening work are substantially complete, but Trust Gate is not production-ready or real-pilot-ready until real auth, environment migration, source-policy, and deployment blockers are handled._

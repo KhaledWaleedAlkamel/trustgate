@@ -1,18 +1,20 @@
 # Pilot Readiness Audit — LeenAI Trust Gate
 
-Audit date: snapshot taken after Step 10 (evaluation tests). This is an audit document, not a plan. Production code, tests, and `PROJECT_CHECKPOINT.md` were not changed by this exercise.
+Audit date: snapshot updated after commit `3df9f59`, which added demo internal policy source grounding and the PDPL source profile. This is an audit document, not a production-readiness claim.
 
 Companion documents (binding):
 
 - [`../TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md) — product scope and "do not build" list.
-- [`./PROJECT_CHECKPOINT.md`](./PROJECT_CHECKPOINT.md) — engineering checkpoint as of Step 10.
+- [`./PROJECT_CHECKPOINT.md`](./PROJECT_CHECKPOINT.md) — current engineering checkpoint.
 - [`./SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md) — source ingestion constitution.
+- [`./SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md) — planned source inventory.
+- [`./source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md) — PDPL pre-ingestion profile.
 
 ---
 
 ## 1. Executive summary
 
-The original `TRUST_GATE_SCOPE.md` build-order (steps 1–10) is **complete**. Every step has matching tests; the full suite is green (35 files, 208 tests, typecheck and lint clean). The advisory-only product boundary holds: no code path lets AI, rules, source retrieval, or report generation set `finalDecision`, and no external send/publish/file/email route exists in `app/`. Tests enforce both.
+The original `TRUST_GATE_SCOPE.md` build-order (steps 1–10) is **complete**. Before commit `3df9f59`, the full suite was green: 415 tests across 51 files, typecheck clean, and lint clean. The advisory-only product boundary holds: no code path lets AI, rules, source retrieval, or report generation set `finalDecision`, and no external send/publish/file/email route exists in `app/`. Tests enforce both.
 
 That is not the same as being safe for users.
 
@@ -32,8 +34,8 @@ The shipped loop, end to end:
 2. **Review mode selection** — four modes: `AI_OUTPUT_SOURCE_REVIEW`, `PUBLIC_CLAIMS_REVIEW`, `PROPOSAL_CUSTOMER_MESSAGE_REVIEW`, `LEGAL_PRE_REVIEW`.
 3. **Rule-based risk detection** — `riskRulesService.analyze` over a deterministic rule pack (misleading, privacy, legal, commercial, AI hallucination). DRAFT-only guard prevents duplicate findings on re-run.
 4. **Mock AI structured review** — `mockAIProvider` returns a Zod-validated `AIReviewOutput`. Real provider path is intentionally absent. `PromptRun` stores hashes + token counts only — no raw prompts or completions persisted. One AI run per review.
-5. **Source/citation foundation** — `PolicySource`, `SourceUnit`, `SourceDependency`, `FindingSourceCitation`. ECL seed (Saudi E-Commerce Law, 26 articles + 8 dependency rows) is the only seeded corpus.
-6. **Source dependency expansion** — retrieval expands `DEPENDS_ON / DEFINES / CONTEXT_FOR` (Article 5 → Article 1 etc.), excludes `DEPRECATED / DISABLED` at two gates.
+5. **Source/citation foundation** — `PolicySource`, `SourceUnit`, `SourceDependency`, `FindingSourceCitation`. ECL seed (Saudi E-Commerce Law, 26 articles + 8 dependency rows) is live. Commit `3df9f59` also added `[DEMO] Draft Internal Proposal & Commercial Commitments Policy` as demo/draft source material only; it is not an approved real company policy.
+6. **Source Retrieval v2** — retrieval seeds candidates by risk category, ranks primary citation bundles, expands dependencies into required-context and related groups, filters to same-org `APPROVED` units, and persists only primary source units until citation roles exist.
 7. **Approval queue** — `/queue` lists `READY_FOR_REVIEW` reviews for the caller's org with citation-coverage chips.
 8. **Human final decision** — `approvalsService.recordDecision` (REVIEWER/ADMIN only) writes `ApprovalRecord`, flips `ReviewRequest.status` to `DECIDED`, sets `finalDecision`, emits `REVIEW_DECISION_RECORDED` audit event. `INVALID_REVIEW_STATUS` for DRAFT/DECIDED/ARCHIVED.
 9. **Report/print view** — `/reviews/[id]/report` renders the aggregated review. Export = browser native Print (Cmd-P → Save as PDF). Access policy: ADMIN/REVIEWER any same-org, CONTRIBUTOR own same-org only, VIEWER denied, cross-org returns null.
@@ -119,30 +121,34 @@ No new model is needed for pilot readiness.
 
 Per `SOURCE_INGESTION_STRATEGY.md`, the corpus model is correct and the constraints hold:
 
-- **No universal chunking.** Enforced by `tests/no-chunking.test.ts` (scans for `chunk` token in schema and source code).
+- **No universal document splitting.** Enforced by `tests/no-chunking.test.ts`.
 - **Document profile required.** `PolicySource.profile` exists. ECL profile is populated in `features/sources/seed/ecommerceLawArticles.ts`.
-- **SourceUnits over chunks.** Unit types include `ARTICLE / SECTION / CHAPTER / CLAUSE / DEFINITIONS / EXAMPLE / EXCEPTION / CONTROL / PARAGRAPH_GROUP / COMBINED_UNIT / CROSS_LAW_CONTEXT`.
+- **Source units are the citeable layer.** Unit types include `ARTICLE / SECTION / CHAPTER / CLAUSE / DEFINITIONS / EXAMPLE / EXCEPTION / CONTROL / PARAGRAPH_GROUP / COMBINED_UNIT / CROSS_LAW_CONTEXT`.
 - **Dependencies are explicit.** `SourceDependency` rows; relation types include `DEFINES / DEPENDS_ON / EXCEPTION_TO / PENALTY_FOR / RELATED_TO / CONTEXT_FOR / CROSS_REFERENCES`.
 - **Global definitions/context.** `SourceUnit.isGlobalContext` flag; retrieval expands `DEFINES` and `CONTEXT_FOR`.
 - **Illustrative examples flagged.** `legalWeight = ILLUSTRATIVE` carries an explicit "not a binding rule" note in `ReviewReport.tsx`.
 - **Approval = retrieval/citation eligibility only.** Wording is enforced everywhere it appears.
 
-**Current limitation: only one seeded document (Saudi E-Commerce Law) exists**, and the seed is *synthetic placeholder text* (the article texts read `"(Placeholder text for ECL_ARTICLE_X — actual text loaded via ingestion review.)"`). The structure is real. The text is not. A demo that quotes "Article 5" will show that placeholder string, which is honest but ugly.
+**Current limitation: the seeded ECL source still uses synthetic placeholder article text** (the article texts read `"(Placeholder text for ECL_ARTICLE_X — actual text loaded via ingestion review.)"`). The structure is real. The text is not. A demo that quotes "Article 5" will show that placeholder string, which is honest but ugly.
 
-There is no UI to ingest a second document. There is no script to ingest a second document. The path is: write a TypeScript seed module by hand, profile the document by hand, list units by hand, list dependencies by hand. That is *intentional* per the strategy doc, but it is also slow.
+The demo internal policy source exists only to demonstrate internal-policy grounding. It is clearly marked `[DEMO]` / draft, is not an approved real company policy, and must be replaced with manager-approved policy text before any real pilot use.
+
+`docs/SOURCE_INVENTORY.md` now catalogs planned sources, and `docs/source_profiles/PDPL_SOURCE_PROFILE.md` defines the PDPL pre-ingestion profile. The PDPL has not been seeded, no PDPL source units exist, and no PDPL retrieval mapping is live yet.
+
+There is no PDF upload flow and no source workbench. There is no UI to ingest a second real document. The current path remains manual: write a TypeScript seed module by hand, profile the document by hand, list units by hand, list dependencies by hand. That is *intentional* per the strategy doc, but it is also slow.
 
 **Risk of ingesting more laws too quickly:** very high. Each new law needs a profile decision, a unit-type decision per article, dependency mapping, and human approval per unit. Skipping any of those silently destroys legal meaning — exactly what the strategy doc was written to prevent. Doing two more documents in a rush is a worse outcome than doing one document carefully.
 
 **Recommended next safest source-ingestion path:**
 
-1. Pick one real document. (Saudi PDPL, or a single internal policy — something compact.)
-2. Prepare its `profile` manually as a separate JSON, reviewed by a human.
+1. Pick one real document. The PDPL now has a pre-ingestion profile; use it only after official text, version, governing-language, and internal-owner checks are complete.
+2. Prepare or confirm its `profile` manually as a separate JSON, reviewed by a human.
 3. Hand-author the source units (one per article/section) in a new seed module, mirroring the ECL pattern.
 4. Hand-author the dependency rows. Be explicit about cross-document dependencies if any.
 5. Run the retrieval/citation tests against the new seed before exposing it. Add new evaluation scenarios that touch the new corpus.
 6. Require an explicit human-approval pass before flipping `approvalStatus` from `DRAFT` to `APPROVED` for retrieval eligibility.
 
-Do not add a generic "upload a PDF" flow until at least two more documents have gone through the manual path and the friction patterns are understood.
+Do not add a generic PDF upload flow or source workbench until at least two more documents have gone through the manual path and the friction patterns are understood.
 
 ---
 
@@ -153,6 +159,7 @@ State:
 - **Mock provider only.** `MockAIProvider` returns a deterministic JSON payload. No SDK, no network, no API key.
 - **Provider lock-in via structural test.** `features/ai-review/tests/structural.test.ts` forbids `openai / anthropic / deepseek / @ai-sdk / @google/generative / fetch(` anywhere under `features/ai-review/`. Removing the mock requires both code change and test change — high friction by design.
 - **Zod validation before write.** `AIReviewOutputSchema.safeParse(provider output)` runs before any DB write. Invalid output → throw `AI_OUTPUT_INVALID`, no claims / findings / recommendations / promptRun / audit written.
+- **AI Review Dedup v1.** AI findings that duplicate existing rule findings are skipped before persistence. Existing rule findings are not mutated.
 - **Hash-only `PromptRun`.** `inputHash`, `resultHash` are SHA-256; raw text is never persisted.
 - **No AI path to `finalDecision`.** No service method outside `approvalsService.recordDecision` writes to that field. Verified by the evaluation scenarios.
 - **No AI path to external action.** No such routes exist; verified by `tests/no-external-action.test.ts`.
@@ -203,8 +210,8 @@ By route, demo-ready vs. placeholder:
 ## 9. Test readiness
 
 ```
-Test files:  35 passed
-Tests:       208 passed
+Test files:  51 passed
+Tests:       415 passed
 Typecheck:   no errors
 Lint:        no warnings
 ```
@@ -213,9 +220,9 @@ Coverage by category:
 
 - Schema / model: `features/reviews/tests/schemas.test.ts`, `features/ai-review/tests/schema.test.ts`.
 - Review workflow: `features/reviews/tests/{service,analysis,analysisWithCitations}.test.ts`.
-- Rule detector: `features/risk-rules/tests/rules.test.ts`.
-- AI review: `features/ai-review/tests/{service,withCitations,uiGating}.test.ts`.
-- Source retrieval / dependencies: `features/sources/tests/{seed,retrieval,crossDocDependency}.test.ts`.
+- Rule detector and Rule Coverage v1: `features/risk-rules/tests/{rules,coverageV1,structural}.test.ts`.
+- AI review and AI Review Dedup v1: `features/ai-review/tests/{service,withCitations,uiGating,dedup,structural}.test.ts`.
+- Source retrieval / dependencies: `features/sources/tests/{seed,retrieval,citationRetrieval,crossDocDependency,internalProposalPolicy}.test.ts`.
 - Citation linking + auto-attach: `features/citations/tests/{service,attachment,uiCitations}.test.ts`.
 - Approval queue + human decision: `features/approvals/tests/{service,queue,structural}.test.ts`.
 - Internal review report: `features/reports/tests/{service,structural}.test.ts`.
@@ -249,7 +256,7 @@ None of these gaps is a Step-10 failure — they are pilot-readiness items.
 | `FinalDecision` enum rename has no migration | **High — plan created, execution still required (Pilot Hardening 4)** | `prisma migrate dev` against an existing DB will fail or require manual SQL. Decision values from old environments cannot map cleanly. | **Plan:** [`./FINAL_DECISION_MIGRATION_PLAN.md`](./FINAL_DECISION_MIGRATION_PLAN.md) — operator runbook with pre-migration checks, two strategies (`ALTER TYPE ... RENAME VALUE` for non-empty DBs; Prisma drop/recreate for empty dev DBs), exact PostgreSQL SQL, validation queries, rollback notes, and a 10-step operator checklist. **Still required:** an operator must run the steps against each environment (local dev, pilot, prod-when-it-exists). No DB has been migrated by this branch. |
 | Confidential-data policy missing | **High** | The product scope already forbids real confidential data with external AI. There is no written policy that says where the line is for *this* pilot. | Write a one-page policy with the pilot owner: what data may enter Trust Gate, what may not, what triggers escalation. |
 | Approved AI-provider policy missing | **High** | Cannot turn on a real model without one. | Pick a single provider + model + region. Sign a DPA. Document it. Then change the structural test. |
-| Source ingestion is single-document and synthetic | **Medium** | Demos quote placeholder text. Pilot review modes mapped to PRIVACY/COMMERCIAL/MISLEADING all cite the ECL seed; nothing else. | Hand-ingest one real document by the path in §6 before pilot. Do not "bulk import". |
+| Source corpus is still demo/planning-heavy | **Medium** | ECL source units still show placeholder article text. The internal proposal policy is `[DEMO]` draft material only. PDPL is profiled but not ingested. | Hand-ingest one real document by the path in §6 before pilot. Do not bulk import or present demo policy as official. |
 | Production deployment / security review | **Medium** | No `Dockerfile`, no CI/CD recorded in repo, no documented `ALLOWED_ORIGINS` per environment, no rate limit, no observability. | Decide host (Vercel-style or self-hosted). Write a minimal deploy doc. Have someone other than the implementer review it. |
 | Seed / demo data strategy | **Mitigated (Pilot Hardening 3)** | Demoing on a fresh DB shows nothing. Demoing on real data leaks something. | **Done:** `prisma/seed.ts` + `features/reviews/seed/demoData.ts` seed 5 synthetic demo reviews (one per relevant mode, plus one DECIDED review wired to its report). Structural tests in `features/reviews/seed/tests/demoData.test.ts` ban real-looking emails/phones/companies and dangerous wording in advisory text. ECL source corpus is seeded in the same pass. Documented in [`./DEMO_DATA.md`](./DEMO_DATA.md). Idempotent via the `[DEMO]` title marker. |
 | Dashboard placeholder counters | **Mitigated (Pilot Hardening 2)** | "—" everywhere read as "broken". | **Done:** dashboard now shows live org-scoped counts for Total reviews, Ready for review, Decided, and High-risk reviews via `reviewsService.getDashboardMetricsForUser`. Read-only, no schema change. |
@@ -263,16 +270,16 @@ None of these gaps is a Step-10 failure — they are pilot-readiness items.
 ### Branch A — `pilot-hardening`
 
 - **Goal:** make the existing MVP safe to demo internally to non-engineers and safe to run in a real environment with real (but synthetic) users.
-- **Do:** implement real auth + session; emit and apply the `FinalDecision` migration; wire the dashboard counters (or delete the cards); add the placeholder-secret refusal; document the deploy path; add one Playwright smoke; add the audit-no-raw-text test.
+- **Do:** implement real auth + session; emit and apply the `FinalDecision` migration; add the placeholder-secret refusal; document the deploy path; add one Playwright smoke; add the audit-no-raw-text test.
 - **Do not:** ingest more documents; add a real AI provider; change the schema beyond the migration; redesign the UI; add export formats; add an upload route.
 - **Risk level:** Low. Each item is bounded and tested against the existing rails.
 - **Recommended order:** 1st. Without this, no other work can be shown off.
 
-### Branch B — `source-ingestion-workbench`
+### Branch B — `source-ingestion-manual-profile`
 
 - **Goal:** ingest one more real document end-to-end via the manual-profile path, so the team learns the friction and writes a real ingestion guide.
 - **Do:** pick one document; author its profile by hand; author source units by hand; author dependency rows by hand; add evaluation scenarios that cite the new corpus; require human approval before flipping `approvalStatus`.
-- **Do not:** add a generic upload UI; add PDF parsing; add embeddings; add vector search; introduce universal chunking; ingest more than one document in this branch.
+- **Do not:** add a generic upload UI; add PDF parsing; add embeddings; add vector search; add a source workbench; introduce universal document splitting; ingest more than one document in this branch.
 - **Risk level:** Medium. The risk is *quality*, not implementation — a sloppy second ingestion destroys the credibility of the first.
 - **Recommended order:** 2nd. Only valuable after Branch A — without real auth, you cannot demo who approved the unit.
 
