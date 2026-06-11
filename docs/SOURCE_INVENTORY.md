@@ -15,7 +15,7 @@ conclusions. "Approved" means retrieval/citation eligibility only (see
 Current seeded source material:
 
 - **Saudi E-Commerce Law (`sa-ecommerce-law`)** — seeded for citation-pipeline grounding; article text is still placeholder text pending ingestion review.
-- **`[DEMO] Draft Internal Proposal & Commercial Commitments Policy`** — demo/draft source material only. It demonstrates internal-policy grounding for proposal and commercial-commitment findings. It is not an approved real company policy and must not be presented as official policy.
+- **`[DEMO] Draft Internal Proposal & Commercial Commitments Policy`** — demo/draft source material only. It demonstrates internal-policy grounding for proposal and commercial-commitment findings in local/demo modes. It is not an approved real company policy, must not be presented as official policy, and is excluded from production citation retrieval by default based on source profile metadata.
 
 Current planning artifacts:
 

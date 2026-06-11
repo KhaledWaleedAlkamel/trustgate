@@ -8,6 +8,7 @@ import {
   seedInternalProposalPolicy,
   IPCP_SOURCE_KEY,
   IPCP_NAME,
+  IPCP_PROFILE,
   IPCP_UNITS,
 } from "../seed/internalProposalPolicy";
 import { seedECommerceLaw } from "../seed/ecommerceLaw";
@@ -190,6 +191,13 @@ describe("citation retrieval — internal policy units are surfaced for relevant
     });
   }
 
+  function productionSvc() {
+    return makeCitationRetrievalService({
+      repo: makeFakeCitationReadRepo(repo),
+      environment: { NODE_ENV: "production" },
+    });
+  }
+
   it("COMMERCIAL delivery guarantee finding surfaces the delivery-promises internal policy unit", async () => {
     const bundle = await svc().retrieveCitationsForFinding({
       organizationId: ORG,
@@ -201,6 +209,74 @@ describe("citation retrieval — internal policy units are surfaced for relevant
     });
     const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
     expect(keys).toContain("IPCP_DELIVERY_PROMISES");
+  });
+
+  it("test/demo-mode retrieval can return demo internal policy units", async () => {
+    const testSvc = makeCitationRetrievalService({
+      repo: makeFakeCitationReadRepo(repo),
+      environment: { NODE_ENV: "test" },
+    });
+    const bundle = await testSvc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "COMMERCIAL",
+      findingTitle: "Guaranteed delivery",
+      findingReason: "guarantees delivery within 24 hours",
+      matchedText: "guarantees delivery",
+    });
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "IPCP_DELIVERY_PROMISES",
+    );
+  });
+
+  it("production-mode retrieval excludes demo internal policy units", async () => {
+    const bundle = await productionSvc().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "COMMERCIAL",
+      findingTitle: "Guaranteed delivery",
+      findingReason: "guarantees delivery within 24 hours",
+      matchedText: "guarantees delivery",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    expect(keys.some((k) => k.startsWith("IPCP_"))).toBe(false);
+  });
+
+  it("production-mode retrieval still returns official/non-demo ECL units", async () => {
+    const bundle = await productionSvc().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "COMMERCIAL",
+      findingTitle: "Delivery commitment",
+      findingReason: "we will deliver",
+      matchedText: "we will deliver",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    expect(keys).toEqual(
+      expect.arrayContaining(["ECL_ARTICLE_13", "ECL_ARTICLE_14"]),
+    );
+  });
+
+  it("production demo-source exclusion is based on profile metadata, not display name alone", async () => {
+    const policy = repo.policySources.find((p) => p.sourceKey === IPCP_SOURCE_KEY)!;
+    policy.name = "Internal Proposal & Commercial Commitments Policy";
+    policy.publisher = "Internal policy team";
+    policy.profile = {
+      ...IPCP_PROFILE,
+      governingTextNote: "Internal policy source.",
+      profileNotes: "Internal policy source.",
+    };
+
+    const bundle = await productionSvc().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "COMMERCIAL",
+      findingTitle: "Guaranteed delivery",
+      findingReason: "guarantees delivery within 24 hours",
+      matchedText: "guarantees delivery",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    expect(keys.some((k) => k.startsWith("IPCP_"))).toBe(false);
   });
 
   it("COMMERCIAL free-support finding surfaces the indefinite-support internal policy unit", async () => {
@@ -323,5 +399,32 @@ describe("internalProposalPolicy seed — structural and safety", () => {
     expect(src).not.toMatch(/\bcertify\b/i);
     expect(src).not.toMatch(/automatic approval/i);
     expect(src).not.toMatch(/\bchunk(s|ed|ing)?\b/i);
+  });
+
+  it("production demo-source filtering does not introduce schema fields or migrations", () => {
+    const schema = read("prisma/schema.prisma");
+    expect(schema).not.toMatch(/allowDemoSources|demoSource|demoDraft/i);
+
+    const migrationsDir = path.resolve(
+      __dirname,
+      "..",
+      "..",
+      "..",
+      "prisma",
+      "migrations",
+    );
+    const migrationFiles = fs
+      .readdirSync(migrationsDir, { withFileTypes: true })
+      .flatMap((entry) => {
+        if (!entry.isDirectory()) return [];
+        return fs.readdirSync(path.join(migrationsDir, entry.name)).map((file) =>
+          path.join(migrationsDir, entry.name, file),
+        );
+      });
+    for (const file of migrationFiles) {
+      expect(fs.readFileSync(file, "utf8")).not.toMatch(
+        /allowDemoSources|demoSource|demoDraft/i,
+      );
+    }
   });
 });

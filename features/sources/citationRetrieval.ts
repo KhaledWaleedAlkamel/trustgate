@@ -1,4 +1,4 @@
-// Source Retrieval v1 — deterministic citation matching with dependency
+// Source Retrieval v2 — deterministic citation matching with dependency
 // expansion. Read-only. Org-scoped. No AI, no embeddings, no network.
 //
 // Pipeline:
@@ -14,6 +14,9 @@
 //   4. Deduplicate. A unit that is primary cannot also be context; a unit
 //      that is context cannot also be related. Primary > context > related.
 //   5. Enrich. Attach the PolicySourceRecord for the citation surface.
+//   6. In production, exclude DEMO/DRAFT source material based on PolicySource
+//      profile metadata. Local/test/demo mode keeps those units retrievable for
+//      internal demos.
 //
 // What this module does NOT do (and tests verify):
 //   - Set finalDecision.
@@ -92,6 +95,10 @@ const LEGAL_WEIGHT_PRIOR: Record<string, number> = {
 
 const DEFAULT_LIMIT = 8;
 
+export interface RetrievalEnvironment {
+  NODE_ENV?: string;
+}
+
 export interface CitationReadRepository {
   listSourceUnitsByKeysInOrg(
     organizationId: string,
@@ -142,6 +149,33 @@ export interface CitationBundle {
 
 function isApproved(u: SourceUnitRecord): boolean {
   return u.approvalStatus === "APPROVED";
+}
+
+function profileString(
+  policySource: PolicySourceRecord,
+  key: string,
+): string | null {
+  const profile = policySource.profile as Record<string, unknown> | null;
+  const value = profile?.[key];
+  return typeof value === "string" ? value : null;
+}
+
+export function isDemoDraftSource(policySource: PolicySourceRecord): boolean {
+  const sourceType = profileString(policySource, "sourceType");
+  const authorityLevel = profileString(policySource, "authorityLevel");
+  const demoFlag = profileString(policySource, "demoStatus");
+  const fields = [sourceType, authorityLevel, demoFlag]
+    .filter((v): v is string => Boolean(v))
+    .map((v) => v.toUpperCase());
+  return fields.some((v) => v.includes("DEMO") || v.includes("DRAFT"));
+}
+
+export function isSourceAllowedForRetrieval(
+  policySource: PolicySourceRecord,
+  environment: RetrievalEnvironment = process.env,
+): boolean {
+  if (environment.NODE_ENV !== "production") return true;
+  return !isDemoDraftSource(policySource);
 }
 
 function extractKeywords(...sources: string[]): Set<string> {
@@ -221,12 +255,33 @@ async function enrich(
 
 export interface CitationRetrievalServiceDeps {
   repo: CitationReadRepository;
+  environment?: RetrievalEnvironment;
 }
 
 export function makeCitationRetrievalService(
   deps: CitationRetrievalServiceDeps,
 ) {
   const { repo } = deps;
+  const environment = deps.environment ?? process.env;
+
+  async function filterAllowedUnits(
+    units: SourceUnitRecord[],
+  ): Promise<SourceUnitRecord[]> {
+    const out: SourceUnitRecord[] = [];
+    const cache = new Map<string, PolicySourceRecord | null>();
+    for (const unit of units) {
+      let policySource = cache.get(unit.policySourceId);
+      if (policySource === undefined) {
+        policySource = await repo.findPolicySourceById(unit.policySourceId);
+        cache.set(unit.policySourceId, policySource);
+      }
+      if (!policySource) continue;
+      if (!isSourceAllowedForRetrieval(policySource, environment)) continue;
+      out.push(unit);
+    }
+    return out;
+  }
+
   return {
     async retrieveCitationsForFinding(
       input: CitationRetrievalInput,
@@ -235,9 +290,11 @@ export function makeCitationRetrievalService(
       const seedKeyList = CATEGORY_TO_UNIT_KEYS[input.findingCategory] ?? [];
       const seedKeys = new Set(seedKeyList);
 
-      const candidates = (
-        await repo.listSourceUnitsByKeysInOrg(input.organizationId, seedKeyList)
-      ).filter(isApproved);
+      const candidates = await filterAllowedUnits(
+        (
+          await repo.listSourceUnitsByKeysInOrg(input.organizationId, seedKeyList)
+        ).filter(isApproved),
+      );
 
       // Rank.
       const scored = candidates.map((u) => {
@@ -280,6 +337,8 @@ export function makeCitationRetrievalService(
             input.organizationId,
           );
           if (!target || !isApproved(target)) continue;
+          const [allowedTarget] = await filterAllowedUnits([target]);
+          if (!allowedTarget) continue;
           if (group === "context") contextById.set(target.id, target);
           else if (!contextById.has(target.id))
             relatedById.set(target.id, target);
