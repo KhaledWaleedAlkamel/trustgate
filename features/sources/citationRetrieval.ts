@@ -44,6 +44,9 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "PDPL_ARTICLE_5_CONSENT",
     "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
     "PDPL_ARTICLE_15_DISCLOSURE",
+    "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+    "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+    "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
   ],
   // ECL articles stay the binding-law primaries. Internal-policy sections
   // (IPCP_*) are surfaced alongside them when the seeded internal policy
@@ -52,6 +55,7 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
   COMMERCIAL: [
     "ECL_ARTICLE_13",
     "ECL_ARTICLE_14",
+    "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
     "IPCP_DELIVERY_PROMISES",
     "IPCP_INDEFINITE_SUPPORT",
     "IPCP_LIABILITY_RESPONSIBILITY",
@@ -63,6 +67,10 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "IPCP_ESCALATION_REQUIREMENTS",
   ],
   REGULATORY_COMPLIANCE: [
+    "NCA_ECC_SCOPE_APPLICABILITY",
+    "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+    "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+    "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
     "IPCP_EXTERNAL_AUTHORIZATION",
     "IPCP_ESCALATION_REQUIREMENTS",
   ],
@@ -254,6 +262,31 @@ function isPartnerDisclosureFinding(input: CitationRetrievalInput): boolean {
   return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasDisclosureVerb && hasPersonalData;
 }
 
+function preferredNcaEccUnitKey(
+  input: CitationRetrievalInput,
+): string | null {
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ].join(" ").toLowerCase();
+
+  if (/\b(scope|applicability|applicable|government agencies|cni|critical national infrastructures?|best[-\s]?practice)\b/.test(text)) {
+    return "NCA_ECC_SCOPE_APPLICABILITY";
+  }
+  if (/\b(third[-\s]?party|vendor|vendors|external part|service provider|partners?|secure removal|end of service)\b/.test(text)) {
+    return "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY";
+  }
+  if (/\b(data protection|information protection|customer information|customer data|confidential information|classif(?:y|ication)|protect(?:ed|ion)?|security requirements)\b/.test(text)) {
+    return "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION";
+  }
+  if (/\b(identity|access|privileged|least privilege|authentication|access reviews?)\b/.test(text)) {
+    return "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT";
+  }
+
+  return null;
+}
+
 async function enrich(
   units: SourceUnitRecord[],
   repo: CitationReadRepository,
@@ -332,6 +365,13 @@ export function makeCitationRetrievalService(
           (u) => u.unitKey === "PDPL_ARTICLE_15_DISCLOSURE",
         );
         if (article15) primaryUnits = [article15];
+      }
+      const preferredNcaEccKey = preferredNcaEccUnitKey(input);
+      if (preferredNcaEccKey) {
+        const preferred = primaryUnits.find(
+          (u) => u.unitKey === preferredNcaEccKey,
+        );
+        if (preferred) primaryUnits = [preferred];
       }
 
       // Expand dependencies. Bookkeeping kept linear; only same-org +

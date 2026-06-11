@@ -33,6 +33,7 @@ import {
   seedInternalProposalPolicy,
 } from "@/features/sources/seed/internalProposalPolicy";
 import { seedPdplDemoSourceUnits } from "@/features/sources/seed/pdplDemo";
+import { seedNcaEccDemoSourceUnits } from "@/features/sources/seed/ncaEccDemo";
 import {
   DEMO_ORGANIZATION_ID,
   DEMO_USER_ID,
@@ -128,6 +129,21 @@ async function main(): Promise<void> {
     console.log("Seeded PDPL demo source units.");
   } else {
     console.log("PDPL demo source units already present — skipping.");
+  }
+
+  // 2d. NCA ECC selective demo source units. This seeds only four manually
+  //     selected control-area source units for demo/internal retrieval. NCA
+  //     ECC remains SELECTIVE, not full-document ingestion. Pilot approval and
+  //     Arabic governing text verification remain pending. SourceUnit approval
+  //     means retrieval / citation eligibility only.
+  const ncaEcc = await seedNcaEccDemoSourceUnits(
+    { sources: prismaSourcesRepository },
+    DEMO_ORGANIZATION_ID,
+  );
+  if (ncaEcc.created) {
+    console.log("Seeded NCA ECC selective demo source units.");
+  } else {
+    console.log("NCA ECC selective demo source units already present — skipping.");
   }
 
   // 3. Demo reviews. Idempotent via the [DEMO] title marker.
