@@ -61,6 +61,15 @@ A one-size-fits-all chunker would silently destroy legal meaning. So we do **not
 - Treating "approved" as equivalent to legal advice or compliance certification.
 - Cross-document automatic dependency inference.
 
+## Prioritization
+
+Not every source document deserves the same ingestion depth. Use
+[`SOURCE_INGESTION_PRIORITY_MATRIX.md`](SOURCE_INGESTION_PRIORITY_MATRIX.md) to
+classify sources as `DEEP`, `SELECTIVE`, `REFERENCE_ONLY`, or `DEFERRED` before
+writing any seed data. Current strategy: PDPL remains the only `DEEP` source and
+must still expand slowly; NCA ECC is `SELECTIVE` for KSA compliance-oriented
+cybersecurity controls and should not be fully ingested.
+
 ## How a new document is ingested
 
 1. Read the document end-to-end.

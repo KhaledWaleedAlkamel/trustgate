@@ -1,8 +1,8 @@
-# Project Checkpoint — Current State After First PDPL Demo Seed
+# Project Checkpoint — Current State After NCA ECC Planning
 
-This is a current engineering snapshot of LeenAI Trust Gate after the first verified PDPL demo source seed. It exists so a new contributor (or future-you) can pick up without re-reading the entire transcript. It is documentation only.
+This is a current engineering snapshot of LeenAI Trust Gate after the NCA ECC planning pass. It exists so a new contributor (or future-you) can pick up without re-reading the entire transcript. It is documentation only.
 
-For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md), [`SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md), [`SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md), and [`source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md).
+For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md), [`SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md), [`SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md), [`SOURCE_INGESTION_PRIORITY_MATRIX.md`](./SOURCE_INGESTION_PRIORITY_MATRIX.md), [`source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md), and [`source_profiles/NCA_ECC_SOURCE_PROFILE.md`](./source_profiles/NCA_ECC_SOURCE_PROFILE.md).
 
 ---
 
@@ -49,6 +49,7 @@ app/
 ├── (dashboard)/
 │   ├── layout.tsx              Sidebar + Header shell
 │   ├── page.tsx                Dashboard
+│   ├── intro/page.tsx          Onboarding / intro page
 │   ├── reviews/{page,[id]/page,[id]/report/page,new/page}.tsx
 │   ├── queue/page.tsx          Live approval queue (Step 8)
 │   ├── sources/page.tsx        Static info
@@ -85,6 +86,9 @@ docs/{SOURCE_INGESTION_STRATEGY,SOURCE_INVENTORY,PROJECT_CHECKPOINT}.md
 docs/source_profiles/PDPL_SOURCE_PROFILE.md
 docs/source_profiles/PDPL_SOURCE_UNITS_PLAN.md
 docs/source_profiles/PDPL_ARTICLE_MAP.md
+docs/source_profiles/NCA_ECC_SOURCE_PROFILE.md
+docs/source_profiles/NCA_ECC_SOURCE_ACQUISITION_CHECKLIST.md
+docs/source_profiles/NCA_ECC_CONTROL_MAP.md
 tests/                          Cross-cutting tests + tests/helpers/fakes.ts
 ```
 
@@ -168,9 +172,14 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 - **Source Retrieval v2**: deterministic category-to-unit seeding, ranked primary citation bundles, review-mode and keyword scoring, org-scoped `APPROVED` filtering, and dependency expansion into required-context and related groups.
 - **Persistence limitation**: only `primarySourceUnits` are persisted to `FindingSourceCitation` because the schema has no citation role/type field yet. Required-context and related groups are returned by retrieval but intentionally not flattened into citation rows.
 - **Seeded/demo source material**: Saudi E-Commerce Law (`sa-ecommerce-law`), 26 articles, 8 dependency rows, Article 1 = `DEFINITIONS` (global), Article 24 = `CROSS_LAW_CONTEXT`; plus `[DEMO] Draft Internal Proposal & Commercial Commitments Policy`, which is demo/draft source material only and not an approved real company policy.
-- **PDPL demo seed**: `sa-pdpl` is seeded from the locally verified official English SDAIA PDF for demo retrieval only. Exactly three source units exist: `PDPL_ARTICLE_1_DEFINITIONS`, `PDPL_ARTICLE_5_CONSENT`, and `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`. Article 1 is global definitions/context; Articles 5 and 12 depend on Article 1.
+- **PDPL demo seed**: `sa-pdpl` is seeded from the locally verified official English SDAIA PDF for demo retrieval only. Seeded units include the broad Article 1 definitions unit, five narrower Article 1 definition source units, Article 5 consent, Article 12 privacy policy/transparency, and Article 15 disclosure. Article 5 depends on the Article 1 Personal Data and Processing definitions; Article 12 depends on the Article 1 Personal Data and Controller/Processor/Collection/Data Subject definitions; Article 15 depends on the Article 1 Personal Data and Disclosure definitions.
 - **Production retrieval rule**: official PDPL source units are allowed in production retrieval; demo/draft internal policy source units are blocked in production retrieval by source profile metadata.
-- **Planning docs**: `docs/SOURCE_INVENTORY.md`, `docs/source_profiles/PDPL_SOURCE_PROFILE.md`, `docs/source_profiles/PDPL_SOURCE_UNITS_PLAN.md`, and `docs/source_profiles/PDPL_ARTICLE_MAP.md` track the remaining PDPL work. The full PDPL is not ingested; pilot owner approval and Arabic governing text verification remain pending.
+- **Privacy disclosure retrieval**: partner/third-party disclosure findings now prefer `PDPL_ARTICLE_15_DISCLOSURE` when PDPL is seeded, with Article 1 Personal Data and Disclosure definitions exposed as required context. If PDPL Article 15 is unavailable, the existing ECL Article 5 privacy fallback still works.
+- **Source prioritization**: `docs/SOURCE_INGESTION_PRIORITY_MATRIX.md` classifies source documents by ingestion depth. Manager preference is KSA compliance first, so NCA ECC planning can come before OWASP even though OWASP remains a strong AI/security candidate.
+- **NCA ECC planning**: NCA ECC is planned as `SELECTIVE`, not `DEEP`. Planning docs now exist for the source profile, acquisition checklist, and control map. No NCA source units are seeded, and no NCA retrieval mapping is live.
+- **NCA ECC document facts**: Essential Cybersecurity Controls (ECC – 2: 2024), National Cybersecurity Authority, Public / TLP White, English version available, Arabic version binding for meaning/interpretation, 4 main domains, 28 subdomains, 108 main controls, and 92 subcontrols.
+- **Candidate future NCA source units**: `NCA_ECC_SCOPE_APPLICABILITY`, `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT`, `NCA_ECC_2_7_DATA_INFORMATION_PROTECTION`, `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT`, and `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY`.
+- **Planning docs**: `docs/SOURCE_INVENTORY.md`, `docs/SOURCE_INGESTION_PRIORITY_MATRIX.md`, PDPL profile/plan/map/checklist docs, and NCA ECC profile/checklist/control-map docs track source work. The full PDPL is not ingested; NCA ECC is not ingested; pilot owner approval, Arabic governing/binding-language verification, exact source-unit excerpts, and seed/retrieval tests remain pending for planned source units.
 - **Auto-attach**: rule-based and AI findings both auto-attach approved source units via `citations.attachmentService.attachCitationsForFinding`. `quote` and `relevanceNote` are left `null` until a human reviewer enriches them.
 
 ---
@@ -210,8 +219,8 @@ A real provider remains explicitly out of scope until: (a) an approved-provider 
 ## 9. Test status
 
 ```
-Test Files: 52 passed
-Tests:      432 passed
+Test Files: 53 passed
+Tests:      457 passed
 Typecheck:  no errors
 Lint:       no warnings
 ```
@@ -398,7 +407,9 @@ Pilot blockers and deferred features:
 - **Real AI provider is disabled / mock-only.** `MockAIProvider` is the default; the real provider path is intentionally absent.
 - **Document upload / source workbench is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF upload, PDF parsing, embeddings, or vector search (deliberate per the source ingestion strategy).
 - **Prisma enum migration / backfill against the real dev DB is not yet applied.** The schema and generated client are updated, but `prisma migrate dev` and any backfill from the old `SAFE / NEEDS_EDITS / NEEDS_EXPERT_REVIEW / DO_NOT_USE` values still need to be run by the operator.
-- **PDPL is demo-seeded, not fully ingested.** Exactly three verified-for-demo PDPL source units have been seeded for retrieval/citation eligibility. The full PDPL is not ingested, pilot owner approval remains pending, and Arabic governing text verification remains pending.
+- **PDPL is demo-seeded, not fully ingested.** The current PDPL seed is verified for demo retrieval/citation eligibility only. The full PDPL is not ingested, pilot owner approval remains pending, and Arabic governing text verification remains pending.
+- **NCA ECC is planned, not seeded.** The NCA ECC source profile, acquisition checklist, and control map exist, but no NCA source units or retrieval mapping exist yet. Arabic source verification, security/compliance owner approval, exact source-unit excerpts, and seed/retrieval tests remain unresolved.
+- **Known test warning.** The current test run passes, but React warns about an invalid form `action` prop in `ApprovalDecisionForm.tsx` during tests.
 
 Workflow and data shape:
 
@@ -415,4 +426,4 @@ Evaluation harness scope (Step 10):
 
 ---
 
-_End of checkpoint. MVP workflow and pilot-hardening work are substantially complete, but Trust Gate is not production-ready or real-pilot-ready until real auth, environment migration, source-policy, and deployment blockers are handled._
+_End of checkpoint. MVP workflow and pilot-hardening work are substantially complete, but Trust Gate is not production-ready or real-pilot-ready until real auth, environment migration, source-policy, owner-approval, and deployment blockers are handled._
