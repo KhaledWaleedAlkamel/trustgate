@@ -5,6 +5,7 @@ import type { SessionUser } from "@/lib/auth/session";
 import { riskRulesService } from "@/features/risk-rules/service";
 import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
 import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
+import { seedPdplDemoSourceUnits } from "@/features/sources/seed/pdplDemo";
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import {
   FakeCitationsRepository,
@@ -62,6 +63,22 @@ async function citedKeys(
     .map((c) => sources.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
 }
 
+async function citationBundleForFinding(
+  sources: FakeSourcesRepository,
+  finding: { category: string; title: string; explanation: string; evidence: string | null },
+) {
+  return makeCitationRetrievalService({
+    repo: makeFakeCitationReadRepo(sources),
+  }).retrieveCitationsForFinding({
+    organizationId: ORG,
+    reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+    findingCategory: finding.category,
+    findingTitle: finding.title,
+    findingReason: finding.explanation,
+    matchedText: finding.evidence ?? "",
+  });
+}
+
 describe("rule-based analysis auto-attaches citations from ECL", () => {
   let ctx: Awaited<ReturnType<typeof buildSeeded>>;
   beforeEach(async () => {
@@ -101,6 +118,47 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     );
     expect(keys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5"]));
     expect(keys).not.toContain("ECL_ARTICLE_1");
+  });
+
+  it("partner data-sharing privacy finding attaches PDPL Article 15 and exposes definition context in retrieval", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We may share customer personal data, order information, contact details, and customer support history with selected partners.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data disclosure to partners",
+    );
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.evidence?.toLowerCase()).toContain("share customer personal data");
+    expect(finding?.evidence?.toLowerCase()).toContain("selected partners");
+    expect(finding?.evidence?.toLowerCase()).not.toBe("personal data");
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys).toContain("PDPL_ARTICLE_15_DISCLOSURE");
+
+    const bundle = await citationBundleForFinding(ctx.sourcesRepo, finding!);
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_15_DISCLOSURE",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+      ]),
+    );
+    expect(result.review.finalDecision).toBeNull();
   });
 
   it("COMMERCIAL finding gets ECL Articles 13 and 14", async () => {

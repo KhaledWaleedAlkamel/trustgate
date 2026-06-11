@@ -41,7 +41,25 @@ function dedupeHits(hits: RuleHit[]): RuleHit[] {
       byKey.set(key, h);
     }
   }
-  return Array.from(byKey.values());
+  return suppressOverlappingGenericPrivacyFindings(Array.from(byKey.values()));
+}
+
+function spansOverlap(a: RuleHit, b: RuleHit): boolean {
+  return a.startIndex < b.endIndex && b.startIndex < a.endIndex;
+}
+
+function suppressOverlappingGenericPrivacyFindings(hits: RuleHit[]): RuleHit[] {
+  const specificPrivacyHits = hits.filter(
+    (h) =>
+      h.category === "PRIVACY_CONFIDENTIALITY" &&
+      h.ruleId === "PC.PARTNER_DATA_DISCLOSURE",
+  );
+  if (specificPrivacyHits.length === 0) return hits;
+
+  return hits.filter((h) => {
+    if (h.ruleId !== "PC.PERSONAL_DATA") return true;
+    return !specificPrivacyHits.some((specific) => spansOverlap(h, specific));
+  });
 }
 
 export const riskRulesService: RiskAnalyzer = {

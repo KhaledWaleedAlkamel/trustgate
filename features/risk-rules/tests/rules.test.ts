@@ -27,6 +27,50 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     ).toBe(true);
   });
 
+  it('"share customer personal data with selected partners" → specific PRIVACY_CONFIDENTIALITY disclosure finding', () => {
+    const hits = analyze(
+      "We may share customer personal data, order information, contact details, and customer support history with selected partners.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data disclosure to partners",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain("share customer personal data");
+    expect(finding?.matchedText.toLowerCase()).toContain("selected partners");
+    expect(finding?.matchedText.toLowerCase()).not.toBe("personal data");
+  });
+
+  it('"selected partners may access and use this information" supports the same disclosure finding', () => {
+    const hits = analyze(
+      "Customer personal data is described above. Selected partners may access and use this information.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data disclosure to partners",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain("selected partners may access and use this information");
+  });
+
+  it("suppresses the overlapping generic personal-data finding when the specific disclosure finding matches", () => {
+    const hits = analyze(
+      "We may share customer personal data with selected partners.",
+    );
+    const privacy = hits.filter((h) => h.category === "PRIVACY_CONFIDENTIALITY");
+
+    expect(privacy.map((h) => h.title)).toContain("Personal data disclosure to partners");
+    expect(privacy.map((h) => h.title)).not.toContain("Personal data referenced");
+  });
+
   it('"we accept full responsibility" → LEGAL RED', () => {
     const hits = analyze("If anything fails we accept full responsibility for it.");
     expect(hits.some((h) => h.category === "LEGAL" && h.severity === "RED")).toBe(true);
