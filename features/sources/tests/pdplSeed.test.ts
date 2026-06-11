@@ -32,7 +32,7 @@ describe("seedPdplDemoSourceUnits", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(3);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(8);
   });
 
   it("stores official URL, publisher, hash/version metadata, and verified-for-demo status", async () => {
@@ -58,16 +58,21 @@ describe("seedPdplDemoSourceUnits", () => {
     );
   });
 
-  it("seeds exactly the three expected PDPL source units", async () => {
+  it("seeds exactly the expected PDPL demo source units", async () => {
     await seedPdplDemoSourceUnits({ sources: repo }, ORG);
     expect(repo.units.map((u) => u.unitKey).sort()).toEqual(
       [
         "PDPL_ARTICLE_1_DEFINITIONS",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+        "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+        "PDPL_ARTICLE_1_SENSITIVE_DATA_DEFINITION",
         "PDPL_ARTICLE_5_CONSENT",
         "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
       ].sort(),
     );
-    expect(PDPL_UNITS).toHaveLength(3);
+    expect(PDPL_UNITS).toHaveLength(8);
   });
 
   it("marks units APPROVED for retrieval/citation eligibility", async () => {
@@ -88,23 +93,77 @@ describe("seedPdplDemoSourceUnits", () => {
     );
   });
 
-  it("creates dependencies from Article 5 and Article 12 to Article 1", async () => {
+  it("seeds narrow Article 1 definition units for retrieval/citation eligibility", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    const expectedKeys = [
+      "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+      "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+      "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+      "PDPL_ARTICLE_1_SENSITIVE_DATA_DEFINITION",
+      "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    ];
+    for (const key of expectedKeys) {
+      const unit = repo.units.find((u) => u.unitKey === key);
+      expect(unit).toMatchObject({
+        unitType: "DEFINITIONS",
+        approvalStatus: "APPROVED",
+        legalWeight: "BINDING",
+      });
+      expect(unit?.isGlobalContext).toBe(true);
+    }
+  });
+
+  it("backfills narrow Article 1 definition units when the PDPL source already exists", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    repo.units = repo.units.filter(
+      (u) => !u.unitKey.startsWith("PDPL_ARTICLE_1_") || u.unitKey === "PDPL_ARTICLE_1_DEFINITIONS",
+    );
+    repo.dependencies = [];
+
+    const backfill = await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+
+    expect(backfill.created).toBe(false);
+    expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(8);
+    expect(repo.units.map((u) => u.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+        "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+        "PDPL_ARTICLE_1_SENSITIVE_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+      ]),
+    );
+  });
+
+  it("creates dependencies from Article 5 and Article 12 to narrow Article 1 definitions", async () => {
     await seedPdplDemoSourceUnits({ sources: repo }, ORG);
     const byKey = (key: string) => repo.units.find((u) => u.unitKey === key)!;
-    const article1 = byKey("PDPL_ARTICLE_1_DEFINITIONS");
-    for (const key of [
-      "PDPL_ARTICLE_5_CONSENT",
-      "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
-    ]) {
-      const from = byKey(key);
+    const expectDependency = (fromKey: string, toKey: string) => {
+      const from = byKey(fromKey);
+      const to = byKey(toKey);
       expect(repo.dependencies).toContainEqual(
         expect.objectContaining({
           fromUnitId: from.id,
-          toUnitId: article1.id,
+          toUnitId: to.id,
           relationType: "DEPENDS_ON",
         }),
       );
-    }
+    };
+    expectDependency("PDPL_ARTICLE_5_CONSENT", "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION");
+    expectDependency("PDPL_ARTICLE_5_CONSENT", "PDPL_ARTICLE_1_PROCESSING_DEFINITION");
+    expectDependency("PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY", "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION");
+    expectDependency("PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY", "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS");
+  });
+
+  it("makes Disclosure and Personal Data definitions available for future Article 15 dependencies", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    expect(repo.units.map((u) => u.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+      ]),
+    );
   });
 });
 
@@ -125,7 +184,7 @@ describe("PDPL demo source retrieval", () => {
     });
   }
 
-  it("privacy/consent retrieval can return Article 5 with Article 1 as required context", async () => {
+  it("privacy/consent retrieval can return Article 5 with narrow Article 1 definitions as required context", async () => {
     const bundle = await retrieval().retrieveCitationsForFinding({
       organizationId: ORG,
       reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
@@ -137,12 +196,15 @@ describe("PDPL demo source retrieval", () => {
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
       "PDPL_ARTICLE_5_CONSENT",
     );
-    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toContain(
-      "PDPL_ARTICLE_1_DEFINITIONS",
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+      ]),
     );
   });
 
-  it("privacy notice/transparency retrieval can return Article 12 with Article 1 as required context", async () => {
+  it("privacy notice/transparency retrieval can return Article 12 with narrow Article 1 definitions as required context", async () => {
     const bundle = await retrieval().retrieveCitationsForFinding({
       organizationId: ORG,
       reviewMode: "PUBLIC_CLAIMS_REVIEW",
@@ -154,8 +216,11 @@ describe("PDPL demo source retrieval", () => {
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
       "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
     );
-    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toContain(
-      "PDPL_ARTICLE_1_DEFINITIONS",
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+      ]),
     );
   });
 

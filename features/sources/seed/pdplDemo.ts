@@ -31,7 +31,7 @@ export const PDPL_PROFILE: DocumentProfile = {
   governingTextNote:
     "English PDF verified for demo. Arabic governing text verification pending.",
   profileNotes: [
-    "First three manually verified PDPL source units for demo retrieval only.",
+    "First manually verified PDPL source units for demo retrieval only.",
     "Official English PDF V2 — 23 April 2023 — Reviewed.",
     `SHA-256: ${PDPL_FILE_HASH}.`,
     "Pilot approver pending.",
@@ -82,6 +82,100 @@ export const PDPL_UNITS: PdplUnitSeed[] = [
     isGlobalContext: true,
   },
   {
+    unitKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    unitLabel: "Article 1",
+    title: "Personal Data definition",
+    text:
+      'Personal Data: "Any data, regardless of its source or form, that may lead to identifying an individual specifically"',
+    unitType: "DEFINITIONS",
+    legalWeight: "BINDING",
+    topicTags: [
+      "definitions",
+      "personal data",
+      "identify individual",
+      "privacy",
+    ],
+    isGlobalContext: true,
+  },
+  {
+    unitKey: "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+    unitLabel: "Article 1",
+    title: "Processing definition",
+    text:
+      'Processing: "Any operation carried out on Personal Data by any means, whether manual or automated"',
+    unitType: "DEFINITIONS",
+    legalWeight: "BINDING",
+    topicTags: [
+      "definitions",
+      "processing",
+      "personal data",
+      "collecting",
+      "using",
+      "disclosing",
+    ],
+    isGlobalContext: true,
+  },
+  {
+    unitKey: "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
+    unitLabel: "Article 1",
+    title: "Disclosure definition",
+    text:
+      'Disclosure: "Enabling any person - other than the Controller or the Processor, as the case may be - to access, collect or use personal data"',
+    unitType: "DEFINITIONS",
+    legalWeight: "BINDING",
+    topicTags: [
+      "definitions",
+      "disclosure",
+      "personal data",
+      "access",
+      "collect",
+      "use",
+    ],
+    isGlobalContext: true,
+  },
+  {
+    unitKey: "PDPL_ARTICLE_1_SENSITIVE_DATA_DEFINITION",
+    unitLabel: "Article 1",
+    title: "Sensitive Data definition",
+    text:
+      'Sensitive Data: "Personal Data revealing racial or ethnic origin, or religious, intellectual or political belief"',
+    unitType: "DEFINITIONS",
+    legalWeight: "BINDING",
+    topicTags: [
+      "definitions",
+      "sensitive data",
+      "personal data",
+      "health data",
+      "biometric data",
+      "genetic data",
+    ],
+    isGlobalContext: true,
+  },
+  {
+    unitKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    unitLabel: "Article 1",
+    title: "Collection, Data Subject, Controller, and Processor definitions",
+    text: [
+      'Collection: "The collection of Personal Data by Controller in accordance with the provisions of this Law"',
+      'Data Subject: "The individual to whom the Personal Data relate"',
+      'Controller: "Any Public Entity, natural person or private legal person that specifies the purpose and manner of Processing Personal Data"',
+      'Processor: "Any Public Entity, natural person or private legal person that processes Personal Data for the benefit and on behalf of the Controller"',
+    ].join("\n"),
+    unitType: "DEFINITIONS",
+    legalWeight: "BINDING",
+    topicTags: [
+      "definitions",
+      "collection",
+      "data subject",
+      "controller",
+      "processor",
+      "personal data",
+      "privacy policy",
+      "transparency",
+    ],
+    isGlobalContext: true,
+  },
+  {
     unitKey: "PDPL_ARTICLE_5_CONSENT",
     unitLabel: "Article 5",
     title: "Consent for personal data processing",
@@ -125,6 +219,84 @@ export interface SeedDeps {
   sources: SourcesRepository;
 }
 
+const PDPL_DEPENDENCIES: Array<{
+  fromKey: string;
+  toKey: string;
+  note: string;
+}> = [
+  {
+    fromKey: "PDPL_ARTICLE_5_CONSENT",
+    toKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    note: "Article 1 Personal Data definition provides required context for Article 5 consent.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_5_CONSENT",
+    toKey: "PDPL_ARTICLE_1_PROCESSING_DEFINITION",
+    note: "Article 1 Processing definition provides required context for Article 5 consent.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+    toKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    note: "Article 1 Personal Data definition provides required context for Article 12 transparency.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+    toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    note:
+      "Article 1 Collection, Data Subject, Controller, and Processor definitions provide required context for Article 12 transparency.",
+  },
+];
+
+async function ensurePdplUnits(
+  deps: SeedDeps,
+  policySourceId: string,
+): Promise<Map<string, string>> {
+  const idByKey = new Map<string, string>();
+  for (const u of PDPL_UNITS) {
+    const existing = await deps.sources.findSourceUnitByKey(policySourceId, u.unitKey);
+    if (existing) {
+      idByKey.set(u.unitKey, existing.id);
+      continue;
+    }
+    const created = await deps.sources.createSourceUnit({
+      policySourceId,
+      unitKey: u.unitKey,
+      unitLabel: u.unitLabel,
+      title: u.title,
+      text: u.text,
+      unitType: u.unitType,
+      legalWeight: u.legalWeight,
+      topicTags: u.topicTags,
+      isGlobalContext: u.isGlobalContext ?? false,
+      approvalStatus: "APPROVED",
+    });
+    idByKey.set(u.unitKey, created.id);
+  }
+  return idByKey;
+}
+
+async function ensurePdplDependencies(
+  deps: SeedDeps,
+  idByKey: Map<string, string>,
+): Promise<void> {
+  for (const dependency of PDPL_DEPENDENCIES) {
+    const fromId = idByKey.get(dependency.fromKey);
+    const toId = idByKey.get(dependency.toKey);
+    if (!fromId || !toId) continue;
+    const outgoing = await deps.sources.listOutgoingDependencies(fromId);
+    const exists = outgoing.some(
+      (d) => d.toUnitId === toId && d.relationType === "DEPENDS_ON",
+    );
+    if (exists) continue;
+    await deps.sources.createSourceDependency({
+      fromUnitId: fromId,
+      toUnitId: toId,
+      relationType: "DEPENDS_ON",
+      note: dependency.note,
+    });
+  }
+}
+
 export async function seedPdplDemoSourceUnits(
   deps: SeedDeps,
   organizationId: string,
@@ -138,11 +310,8 @@ export async function seedPdplDemoSourceUnits(
     PDPL_SOURCE_KEY,
   );
   if (existing) {
-    const idByKey = new Map<string, string>();
-    for (const u of PDPL_UNITS) {
-      const found = await deps.sources.findSourceUnitByKey(existing.id, u.unitKey);
-      if (found) idByKey.set(u.unitKey, found.id);
-    }
+    const idByKey = await ensurePdplUnits(deps, existing.id);
+    await ensurePdplDependencies(deps, idByKey);
     return {
       created: false,
       policySourceId: existing.id,
@@ -161,37 +330,8 @@ export async function seedPdplDemoSourceUnits(
     profile: PDPL_PROFILE,
   });
 
-  const idByKey = new Map<string, string>();
-  for (const u of PDPL_UNITS) {
-    const created = await deps.sources.createSourceUnit({
-      policySourceId: policySource.id,
-      unitKey: u.unitKey,
-      unitLabel: u.unitLabel,
-      title: u.title,
-      text: u.text,
-      unitType: u.unitType,
-      legalWeight: u.legalWeight,
-      topicTags: u.topicTags,
-      isGlobalContext: u.isGlobalContext ?? false,
-      approvalStatus: "APPROVED",
-    });
-    idByKey.set(u.unitKey, created.id);
-  }
-
-  const definitionsId = idByKey.get("PDPL_ARTICLE_1_DEFINITIONS");
-  for (const fromKey of [
-    "PDPL_ARTICLE_5_CONSENT",
-    "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
-  ]) {
-    const fromId = idByKey.get(fromKey);
-    if (!fromId || !definitionsId) continue;
-    await deps.sources.createSourceDependency({
-      fromUnitId: fromId,
-      toUnitId: definitionsId,
-      relationType: "DEPENDS_ON",
-      note: "Article 1 definitions provide required context for this PDPL source unit.",
-    });
-  }
+  const idByKey = await ensurePdplUnits(deps, policySource.id);
+  await ensurePdplDependencies(deps, idByKey);
 
   return {
     created: true,
