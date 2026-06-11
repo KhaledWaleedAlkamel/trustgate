@@ -1,8 +1,9 @@
 # Source Profile: NCA Essential Cybersecurity Controls ECC 2-2024
 
-**Status:** Pre-ingestion planning document. No NCA ECC source units have been
-created. No PDF upload, source workbench, retrieval change, or seed data is
-introduced by this profile.
+**Status:** Verified English document metadata recorded for planning. No NCA
+ECC source units have been created. No PDF upload, source workbench, retrieval
+change, or seed data is introduced by this profile. Pilot approval remains
+pending.
 
 This profile defines how Trust Gate should treat the National Cybersecurity
 Authority Essential Cybersecurity Controls ECC 2-2024 before any selective
@@ -13,6 +14,7 @@ Read with:
 
 - [`../SOURCE_INVENTORY.md`](../SOURCE_INVENTORY.md)
 - [`../SOURCE_INGESTION_PRIORITY_MATRIX.md`](../SOURCE_INGESTION_PRIORITY_MATRIX.md)
+- [`NCA_ECC_SOURCE_ACQUISITION_CHECKLIST.md`](NCA_ECC_SOURCE_ACQUISITION_CHECKLIST.md)
 
 ---
 
@@ -20,13 +22,18 @@ Read with:
 
 | Field | Value |
 |---|---|
-| **Primary document name** | National Cybersecurity Authority (NCA) — Essential Cybersecurity Controls ECC 2-2024 |
-| **Issuing authority** | National Cybersecurity Authority (NCA), Kingdom of Saudi Arabia |
-| **Jurisdiction / scope** | Saudi Arabia cybersecurity controls |
+| **Primary document name** | Essential Cybersecurity Controls (ECC – 2: 2024) |
+| **Issuing authority** | National Cybersecurity Authority |
+| **Classification** | Public |
+| **TLP** | White |
+| **Jurisdiction / scope** | Saudi Arabia cybersecurity controls; applicable to KSA government agencies and their affiliated companies/entities, private sector entities owning, operating, or hosting Critical National Infrastructures, and recommended as best practice for other KSA entities |
 | **sourceKey (planned)** | `ksa-nca-ecc-2-2024` |
-| **publisher (planned)** | `National Cybersecurity Authority (NCA)` |
-| **language** | Pending verification; NCA may publish Arabic and English materials |
-| **version/date** | Pending official-source verification |
+| **publisher** | `National Cybersecurity Authority` |
+| **language** | English |
+| **binding language note** | Arabic version is binding for meaning/interpretation |
+| **source URL** | `https://cdn.nca.gov.sa/api/files/public/upload/86e09090-44e4-481f-bc28-355673607654_ECC--2024-EN.pdf` |
+| **SHA-256** | `146505199e5374d99302fc3d7e1fdc73b6e2f3292fefd535d5dd891294a81db1` |
+| **local custody path** | `source_documents/external/ksa/nca-ecc/ECC--2024-EN.pdf` |
 | **ingestion depth** | `SELECTIVE` |
 
 ---
@@ -88,14 +95,23 @@ external use, or safe to publish.
 
 ## 6. Expected Document Structure
 
-Ingestion reviewers should verify the official document before relying on this
-structure. Expected elements:
+The verified English document facts indicate:
+
+- 4 main domains.
+- 28 subdomains.
+- 108 main controls.
+- 92 subcontrols.
+- Control code structure uses main domain / subdomain / main control /
+  sub-control.
+
+Expected source-model elements:
 
 | Element | Description | Suggested source-unit type |
 |---|---|---|
-| Domain / main control area | High-level cybersecurity domain or control family. | `CHAPTER` or `CONTROL` as parent context only. |
-| Subdomain / sub-control area | Control grouping below a domain. | `CONTROL` if independently citeable; otherwise parent context. |
-| Individual control | Discrete cybersecurity requirement or control statement. | `CONTROL` — preferred source unit boundary. |
+| Main domain | Highest-level cybersecurity domain. | `CHAPTER` or `CONTROL` as parent context only. |
+| Subdomain | Control grouping below a main domain. | `CONTROL` if independently citeable; otherwise parent context. |
+| Main control | Discrete cybersecurity control statement. | `CONTROL` — preferred source unit boundary. |
+| Subcontrol | More specific control under a main control. | `CONTROL` when independently citeable; otherwise dependency context for the parent control. |
 | Implementation notes / examples | Explanatory or illustrative text, if present. | `EXAMPLE` or `CONTEXT_ONLY`; do not treat as binding control text. |
 | Glossary / definitions | Defined terms used by controls. | `DEFINITIONS`; mark global context only if needed. |
 
@@ -155,13 +171,13 @@ meaning in retrieval bundles.
 NCA ECC is `SELECTIVE`, not full-document ingestion. The first pass should pick
 only 3-5 controls tied to actual Trust Gate findings.
 
-| Candidate area | Planned unit purpose | Expected unit type | Risk categories | Dependency expectation |
+| Candidate unit key | Candidate area | Planned unit purpose | Expected unit type | Risk categories | Dependency expectation |
 |---|---|---|---|---|
-| Cybersecurity governance / ownership | Ground claims about assigned cybersecurity responsibility, governance, accountability, or control ownership. | `CONTROL` | `REGULATORY_COMPLIANCE`, `LEGAL` | May depend on parent governance domain context. |
-| Access control / identity access management | Ground findings about user access, privileged access, authentication, or access review commitments. | `CONTROL` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE` | May depend on identity/access domain context and definitions. |
-| Data protection / information protection | Ground claims about protecting customer data, confidential information, or sensitive business information. | `CONTROL` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE` | May relate to PDPL Article 19 safeguards later, if PDPL graph supports it. |
-| Third-party / external party cybersecurity | Ground proposal language about vendors, cloud providers, partners, or external-party security responsibilities. | `CONTROL` | `COMMERCIAL`, `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE` | May relate to access-control and data-protection controls. |
-| Incident management / breach response | Ground statements about security incidents, breach response, notification readiness, or incident handling. | `CONTROL` | `REGULATORY_COMPLIANCE`, `PRIVACY_CONFIDENTIALITY`, `LEGAL` | May depend on monitoring/detection or parent incident-management context. |
+| `NCA_ECC_SCOPE_APPLICABILITY` | Scope and applicability | Ground whether ECC applies directly or is best-practice context for the reviewed organization. | `CONTROL` or `CROSS_LAW_CONTEXT` | `REGULATORY_COMPLIANCE`, `LEGAL` | Context for all selected ECC source units. |
+| `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT` | Access control / identity access management | Ground findings about user access, privileged access, authentication, or access review commitments. | `CONTROL` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE` | May depend on scope/applicability context and parent domain/subdomain context. |
+| `NCA_ECC_2_7_DATA_INFORMATION_PROTECTION` | Data protection / information protection | Ground claims about protecting customer data, confidential information, or sensitive business information. | `CONTROL` | `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE` | May relate to PDPL Article 19 safeguards later, if PDPL graph supports it. |
+| `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` | Incident management / breach response | Ground statements about security incidents, breach response, notification readiness, or incident handling. | `CONTROL` | `REGULATORY_COMPLIANCE`, `PRIVACY_CONFIDENTIALITY`, `LEGAL` | May depend on monitoring/detection or parent incident-management context. |
+| `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY` | Third-party / external party cybersecurity | Ground proposal language about vendors, cloud providers, partners, or external-party security responsibilities. | `CONTROL` | `COMMERCIAL`, `PRIVACY_CONFIDENTIALITY`, `REGULATORY_COMPLIANCE` | May relate to access-control and data-protection controls. |
 
 Do not seed these units until the official NCA source is acquired, verified, and
 approved for retrieval/citation eligibility by the appropriate owner.
@@ -172,10 +188,11 @@ approved for retrieval/citation eligibility by the appropriate owner.
 
 Before any NCA ECC source unit is created:
 
-1. Acquire the official NCA ECC 2-2024 document from an official NCA source.
+1. Confirm the official NCA ECC 2-2024 document from the recorded NCA source URL.
 2. Record source URL, download date, document title, publisher, language,
    version/date, file hash, storage location, and approver/owner.
-3. Verify whether Arabic, English, or both versions will be cited.
+3. Verify whether Arabic, English, or both versions will be cited; Arabic is
+   binding for meaning/interpretation.
 4. Confirm the document's scope and applicability for the relevant organization
    type and sector.
 5. Confirm reproduction rights and whether official text can be stored in the
@@ -197,12 +214,14 @@ or permission to publish, send, file, or submit reviewed content.
 Do not:
 
 - Ingest the full ECC document.
-- Copy official text before the official source, version, language, hash, rights,
-  and storage location are verified.
+- Copy official text before owner approval and final source-unit boundaries are
+  confirmed.
 - Add PDF upload, source workbench, parsing, embeddings, vector search, or a real
   AI provider as part of NCA ECC work.
 - Treat NCA ECC as a privacy law or as legal advice.
 - Treat NCA ECC citations as compliance certification.
+- Treat English text as binding over Arabic.
+- Seed before the owner approval path is clear.
 - Cite controls without scope notes where applicability may depend on entity
   type, sector, or criticality.
 - Use unofficial reposts, summaries, vendor blogs, search snippets, or
