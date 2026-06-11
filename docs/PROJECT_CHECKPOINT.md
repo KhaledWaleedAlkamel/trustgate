@@ -1,6 +1,6 @@
-# Project Checkpoint — Current State After NCA ECC First-Pass UI Verification
+# Project Checkpoint — Current State After PDPL Article 19 Safeguards Verification
 
-This is a current engineering snapshot of LeenAI Trust Gate after the NCA ECC first selective source-unit seed and UI verification pass. It exists so a new contributor (or future-you) can pick up without re-reading the entire transcript. It is documentation only.
+This is a current engineering snapshot of LeenAI Trust Gate after the PDPL Article 19 safeguards source-unit and UI verification pass. It exists so a new contributor (or future-you) can pick up without re-reading the entire transcript. It is documentation only.
 
 For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md), [`SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md), [`SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md), [`SOURCE_INGESTION_PRIORITY_MATRIX.md`](./SOURCE_INGESTION_PRIORITY_MATRIX.md), [`source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md), and [`source_profiles/NCA_ECC_SOURCE_PROFILE.md`](./source_profiles/NCA_ECC_SOURCE_PROFILE.md).
 
@@ -172,9 +172,10 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 - **Source Retrieval v2**: deterministic category-to-unit seeding, ranked primary citation bundles, review-mode and keyword scoring, org-scoped `APPROVED` filtering, and dependency expansion into required-context and related groups.
 - **Persistence limitation**: only `primarySourceUnits` are persisted to `FindingSourceCitation` because the schema has no citation role/type field yet. Required-context and related groups are returned by retrieval but intentionally not flattened into citation rows.
 - **Seeded/demo source material**: Saudi E-Commerce Law (`sa-ecommerce-law`), 26 articles, 8 dependency rows, Article 1 = `DEFINITIONS` (global), Article 24 = `CROSS_LAW_CONTEXT`; plus `[DEMO] Draft Internal Proposal & Commercial Commitments Policy`, which is demo/draft source material only and not an approved real company policy.
-- **PDPL demo seed**: `sa-pdpl` is seeded from the locally verified official English SDAIA PDF for demo retrieval only. Seeded units include the broad Article 1 definitions unit, five narrower Article 1 definition source units, Article 5 consent, Article 12 privacy policy/transparency, and Article 15 disclosure. Article 5 depends on the Article 1 Personal Data and Processing definitions; Article 12 depends on the Article 1 Personal Data and Controller/Processor/Collection/Data Subject definitions; Article 15 depends on the Article 1 Personal Data and Disclosure definitions.
+- **PDPL demo seed**: `sa-pdpl` is seeded from the locally verified official English SDAIA PDF for demo/internal planning support only. Seeded units include the broad Article 1 definitions unit, five narrower Article 1 definition source units, Article 5 consent, Article 12 privacy policy/transparency, Article 15 disclosure, and Article 19 safeguards (`PDPL_ARTICLE_19_SECURITY_SAFEGUARDS`). Article 5 depends on the Article 1 Personal Data and Processing definitions; Article 12 depends on the Article 1 Personal Data and Controller/Processor/Collection/Data Subject definitions; Article 15 depends on the Article 1 Personal Data and Disclosure definitions; Article 19 depends on `PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION` and `PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS`.
 - **Production retrieval rule**: official PDPL source units are allowed in production retrieval; demo/draft internal policy source units are blocked in production retrieval by source profile metadata.
 - **Privacy disclosure retrieval**: partner/third-party disclosure findings now prefer `PDPL_ARTICLE_15_DISCLOSURE` when PDPL is seeded, with Article 1 Personal Data and Disclosure definitions exposed as required context. If PDPL Article 15 is unavailable, the existing ECL Article 5 privacy fallback still works.
+- **PDPL Article 19 safeguards behavior**: personal-data safeguards/protection claims now create the specific finding "Personal data safeguards claim needs review." Generic duplicate "Personal data referenced" noise is suppressed when that safeguards finding fires. Article 19 safeguards claims preserve sentence-level matched text and cite `PDPL_ARTICLE_19_SECURITY_SAFEGUARDS` first. Manual UI verification confirmed personal-data safeguards claims cite PDPL Article 19 without broad ECL/NCA citation noise. NCA ECC regressions remain preserved, and partner disclosure still routes to PDPL Article 15.
 - **Source prioritization**: `docs/SOURCE_INGESTION_PRIORITY_MATRIX.md` classifies source documents by ingestion depth. Manager preference is KSA compliance first, so NCA ECC first-pass source grounding came before OWASP even though OWASP remains a strong AI/security candidate.
 - **NCA ECC first selective seed**: NCA ECC is `SELECTIVE`, not `DEEP`. Planning docs exist for the source profile, acquisition checklist, and control map. The first four NCA ECC demo/internal retrieval source units are seeded: `NCA_ECC_SCOPE_APPLICABILITY`, `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT`, `NCA_ECC_2_7_DATA_INFORMATION_PROTECTION`, and `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY`. `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` is not seeded yet.
 - **NCA ECC document facts**: Essential Cybersecurity Controls (ECC – 2: 2024), National Cybersecurity Authority, Public / TLP White, English version available, Arabic version binding for meaning/interpretation, 4 main domains, 28 subdomains, 108 main controls, and 92 subcontrols.
@@ -220,7 +221,7 @@ A real provider remains explicitly out of scope until: (a) an approved-provider 
 
 ```
 Test Files: 54 passed
-Tests:      477 passed
+Tests:      488 passed
 Typecheck:  no errors
 Lint:       no warnings
 ```
@@ -407,7 +408,7 @@ Pilot blockers and deferred features:
 - **Real AI provider is disabled / mock-only.** `MockAIProvider` is the default; the real provider path is intentionally absent.
 - **Document upload / source workbench is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF upload, PDF parsing, embeddings, or vector search (deliberate per the source ingestion strategy).
 - **Prisma enum migration / backfill against the real dev DB is not yet applied.** The schema and generated client are updated, but `prisma migrate dev` and any backfill from the old `SAFE / NEEDS_EDITS / NEEDS_EXPERT_REVIEW / DO_NOT_USE` values still need to be run by the operator.
-- **PDPL MVP coverage remains incomplete.** The current PDPL seed is verified for demo retrieval/citation eligibility only. The full PDPL is not ingested, pilot owner approval remains pending, and Arabic governing text verification remains pending.
+- **PDPL MVP coverage remains incomplete.** The current PDPL seed is verified for demo retrieval/citation eligibility only. Article 19 safeguards are seeded and UI-verified, but the full PDPL is not ingested, pilot approval remains pending, and Arabic governing text verification remains pending. English PDPL is used for demo/internal planning support; Arabic remains governing for interpretation.
 - **NCA ECC first-pass seed is demo/internal only.** Four selective NCA ECC source units are seeded and UI-verified for access-control and third-party/vendor citation behavior. Arabic binding source verification remains pending, security/compliance owner approval remains pending, and pilot approval is not complete. English NCA ECC is used for demo/internal planning; Arabic remains binding for interpretation. Source approval means retrieval/citation eligibility only, not legal advice or compliance certification.
 - **Do not expand NCA ECC before returning to PDPL MVP completion.** `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` is intentionally not seeded yet.
 
@@ -422,7 +423,7 @@ Workflow and data shape:
 Recommended next source task:
 
 - Return to PDPL MVP completion before expanding more NCA controls.
-- Recommended next PDPL source units: Article 10 — collection / purpose limitation; Article 13 — notice details at collection; Article 19 — security safeguards; Article 25/26 — marketing communications / marketing consent.
+- Recommended next PDPL source units: Article 10 — collection / purpose limitation; then Article 13 — notice details at collection; then Article 25/26 — marketing communications / marketing consent.
 - Do not start Article 29 yet because cross-border transfer needs careful dependency handling with the Implementing Regulation.
 
 Evaluation harness scope (Step 10):

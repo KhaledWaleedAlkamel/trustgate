@@ -71,6 +71,9 @@ must still expand slowly; NCA ECC is `SELECTIVE` for KSA compliance-oriented
 cybersecurity controls and should not be fully ingested. After the first NCA ECC
 selective source units, return to PDPL MVP completion before expanding more NCA
 controls; keep NCA incident management deferred until explicitly selected.
+After PDPL Article 19 safeguards, continue with Article 10 collection/purpose
+limitation, then Article 13 notice details, then Article 25/26 marketing
+communications/marketing consent. Do not start Article 29 yet.
 
 ## How a new document is ingested
 
