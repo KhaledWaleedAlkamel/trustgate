@@ -13,6 +13,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
     label: "Workspace",
     items: [
       { href: "/", label: "Dashboard" },
+      { href: "/intro", label: "Introduction" },
       { href: "/reviews", label: "Reviews" },
       { href: "/reviews/new", label: "New review" },
       { href: "/queue", label: "Approval queue" },
