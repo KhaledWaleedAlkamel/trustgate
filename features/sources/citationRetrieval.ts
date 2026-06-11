@@ -37,7 +37,27 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "ECL_ARTICLE_18",
   ],
   PRIVACY_CONFIDENTIALITY: ["ECL_ARTICLE_5"],
-  COMMERCIAL: ["ECL_ARTICLE_13", "ECL_ARTICLE_14"],
+  // ECL articles stay the binding-law primaries. Internal-policy sections
+  // (IPCP_*) are surfaced alongside them when the seeded internal policy
+  // source is present in the caller's organization; org-scoped retrieval
+  // means a tenant without IPCP simply sees ECL.
+  COMMERCIAL: [
+    "ECL_ARTICLE_13",
+    "ECL_ARTICLE_14",
+    "IPCP_DELIVERY_PROMISES",
+    "IPCP_INDEFINITE_SUPPORT",
+    "IPCP_LIABILITY_RESPONSIBILITY",
+    "IPCP_ESCALATION_REQUIREMENTS",
+  ],
+  LEGAL: [
+    "IPCP_LIABILITY_RESPONSIBILITY",
+    "IPCP_EXTERNAL_AUTHORIZATION",
+    "IPCP_ESCALATION_REQUIREMENTS",
+  ],
+  REGULATORY_COMPLIANCE: [
+    "IPCP_EXTERNAL_AUTHORIZATION",
+    "IPCP_ESCALATION_REQUIREMENTS",
+  ],
 };
 
 // Per-review-mode category emphasis. If the finding's category is the one a

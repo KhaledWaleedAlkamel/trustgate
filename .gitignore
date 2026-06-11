@@ -16,3 +16,4 @@ coverage/
 # editors
 .idea/
 .vscode/
+tsconfig.tsbuildinfo

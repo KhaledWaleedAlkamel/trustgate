@@ -29,6 +29,10 @@ import { makeCitationRetrievalService } from "@/features/sources/citationRetriev
 import { makeAttachCitations } from "@/features/citations/attachmentService";
 import { seedECommerceLaw } from "@/features/sources/seed/ecommerceLaw";
 import {
+  IPCP_SOURCE_KEY,
+  seedInternalProposalPolicy,
+} from "@/features/sources/seed/internalProposalPolicy";
+import {
   DEMO_ORGANIZATION_ID,
   DEMO_USER_ID,
   seedDemoReviews,
@@ -82,6 +86,32 @@ async function main(): Promise<void> {
     console.log("Seeded Saudi E-Commerce Law source corpus.");
   } else {
     console.log("ECL source corpus already present — skipping.");
+  }
+
+  // 2b. [DEMO] Draft Internal Proposal & Commercial Commitments Policy.
+  //     DEMO / DRAFT content only — NOT an approved real company policy.
+  //     It exists to demonstrate how an internal policy can ground findings
+  //     during a Trust Gate demo, and must be replaced by manager-approved
+  //     policy text before any real pilot use.
+  //     Idempotent by (organizationId + sourceKey). `approvalStatus` on the
+  //     seeded units means retrieval / citation eligibility only — not legal
+  //     or compliance authority.
+  const existingIpcp = await prisma.policySource.findUnique({
+    where: {
+      organizationId_sourceKey: {
+        organizationId: DEMO_ORGANIZATION_ID,
+        sourceKey: IPCP_SOURCE_KEY,
+      },
+    },
+  });
+  if (!existingIpcp) {
+    await seedInternalProposalPolicy(
+      { sources: prismaSourcesRepository },
+      DEMO_ORGANIZATION_ID,
+    );
+    console.log("Seeded Internal Proposal & Commercial Commitments Policy.");
+  } else {
+    console.log("Internal proposal policy already present — skipping.");
   }
 
   // 3. Demo reviews. Idempotent via the [DEMO] title marker.
