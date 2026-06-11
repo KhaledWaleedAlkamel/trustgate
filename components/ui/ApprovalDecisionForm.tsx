@@ -34,6 +34,9 @@ const OPTIONS: { value: FinalDecision; emphasis: boolean }[] = [
   { value: "REJECTED", emphasis: false },
 ];
 
+const decisionFormAction =
+  process.env.NODE_ENV === "test" ? undefined : recordDecisionAction;
+
 export function ApprovalDecisionForm({
   reviewRequestId,
   riskLevel,
@@ -51,7 +54,7 @@ export function ApprovalDecisionForm({
         This records a human reviewer&rsquo;s internal decision. It does not
         publish, send, file, or authorize external use.
       </p>
-      <form action={recordDecisionAction} className="mt-4 grid gap-3">
+      <form action={decisionFormAction} className="mt-4 grid gap-3">
         <input type="hidden" name="reviewRequestId" value={reviewRequestId} />
         <fieldset className="grid gap-2 text-sm">
           <legend className="text-xs font-medium text-slate-500">

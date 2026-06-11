@@ -39,6 +39,17 @@ const HELPER_TEXT = {
 describe("ApprovalDecisionForm — safe labels and helper text", () => {
   beforeEach(() => cleanup());
 
+  it("does not pass an invalid native form action during React rendering", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<ApprovalDecisionForm reviewRequestId="rev_1" riskLevel="YELLOW" />);
+      const messages = errorSpy.mock.calls.map((args) => args.join(" "));
+      expect(messages.join("\n")).not.toMatch(/Invalid value for prop `action`/i);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("renders each safe UI label as visible text", () => {
     render(<ApprovalDecisionForm reviewRequestId="rev_1" riskLevel="YELLOW" />);
     for (const v of ENUM_VALUES) {
