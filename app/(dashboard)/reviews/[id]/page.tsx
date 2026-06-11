@@ -12,6 +12,7 @@ import { SeverityBadge } from "@/components/ui/SeverityBadge";
 import { Card } from "@/components/ui/Card";
 import { BoundaryNotice } from "@/components/ui/BoundaryNotice";
 import { ApprovalDecisionForm } from "@/components/ui/ApprovalDecisionForm";
+import { riskCategoryLabel } from "@/components/ui/categoryLabels";
 
 export const dynamic = "force-dynamic";
 
@@ -146,7 +147,7 @@ export default async function ReviewDetailPage({
                 <div className="flex items-center gap-2">
                   <SeverityBadge severity={f.severity} />
                   <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {f.category}
+                    {riskCategoryLabel(f.category)}
                   </span>
                   {f.escalationRequired ? (
                     <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-rose-700">

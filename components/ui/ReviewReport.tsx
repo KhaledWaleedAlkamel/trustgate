@@ -9,6 +9,7 @@
 
 import type { ReviewReport } from "@/features/reports/types";
 import { SeverityBadge } from "./SeverityBadge";
+import { riskCategoryLabel } from "./categoryLabels";
 
 const SEVERITY_ORDER: Record<string, number> = {
   BLACK: 0,
@@ -136,7 +137,7 @@ export function ReviewReport({ report }: { report: ReviewReport }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <SeverityBadge severity={f.severity} />
                   <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                    {f.category}
+                    {riskCategoryLabel(f.category)}
                   </span>
                   {f.escalationRequired ? (
                     <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-rose-700">

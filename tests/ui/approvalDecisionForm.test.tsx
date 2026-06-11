@@ -139,4 +139,25 @@ describe("ApprovalDecisionForm — banned wording", () => {
     expect(visible).not.toMatch(/automatic approval/i);
     expect(visible).not.toMatch(/(?<![A-Za-z])safe(?![A-Za-z])/i);
   });
+
+  it("does not show the old 'legal sign-off' / 'certify' framing", () => {
+    const { container } = render(
+      <ApprovalDecisionForm reviewRequestId="rev_1" riskLevel="YELLOW" />,
+    );
+    const visible = container.textContent ?? "";
+    expect(visible).not.toMatch(/legal sign-off/i);
+    expect(visible).not.toMatch(/sign-off/i);
+    expect(visible).not.toMatch(/\bcertify\b/i);
+  });
+
+  it("renders the safer internal-decision framing", () => {
+    const { container } = render(
+      <ApprovalDecisionForm reviewRequestId="rev_1" riskLevel="YELLOW" />,
+    );
+    const visible = container.textContent ?? "";
+    expect(visible).toMatch(/records a human reviewer.{0,5}s internal decision/i);
+    expect(visible).toMatch(
+      /does not publish, send, file, or authorize external use/i,
+    );
+  });
 });

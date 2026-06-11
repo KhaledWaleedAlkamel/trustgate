@@ -48,8 +48,8 @@ export function ApprovalDecisionForm({
         Record internal review decision
       </h3>
       <p className="mt-1 text-xs text-slate-500">
-        This records a human reviewer&rsquo;s decision. It is not legal
-        sign-off and does not certify the underlying content.
+        This records a human reviewer&rsquo;s internal decision. It does not
+        publish, send, file, or authorize external use.
       </p>
       <form action={recordDecisionAction} className="mt-4 grid gap-3">
         <input type="hidden" name="reviewRequestId" value={reviewRequestId} />
