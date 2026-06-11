@@ -41,7 +41,9 @@ function dedupeHits(hits: RuleHit[]): RuleHit[] {
       byKey.set(key, h);
     }
   }
-  return suppressOverlappingGenericPrivacyFindings(Array.from(byKey.values()));
+  return suppressOverlappingGenericPrivacyFindings(
+    dedupePartnerDisclosureFindings(Array.from(byKey.values())),
+  );
 }
 
 function spansOverlap(a: RuleHit, b: RuleHit): boolean {
@@ -60,6 +62,33 @@ function suppressOverlappingGenericPrivacyFindings(hits: RuleHit[]): RuleHit[] {
     if (h.ruleId !== "PC.PERSONAL_DATA") return true;
     return !specificPrivacyHits.some((specific) => spansOverlap(h, specific));
   });
+}
+
+function disclosureSpecificityScore(hit: RuleHit): number {
+  const text = hit.matchedText.toLowerCase();
+  let score = hit.matchedText.length;
+  if (/\b(customer\s+)?personal\s+data\b/.test(text)) score += 1000;
+  if (/\b(share|disclose|provide)\b/.test(text)) score += 100;
+  if (/\b(selected\s+partners?|partners?|third[-\s]?part(?:y|ies)|vendors?)\b/.test(text)) {
+    score += 50;
+  }
+  return score;
+}
+
+function dedupePartnerDisclosureFindings(hits: RuleHit[]): RuleHit[] {
+  const disclosureHits = hits.filter((h) => h.ruleId === "PC.PARTNER_DATA_DISCLOSURE");
+  if (disclosureHits.length <= 1) return hits;
+
+  let best = disclosureHits[0];
+  for (const h of disclosureHits.slice(1)) {
+    const hScore = disclosureSpecificityScore(h);
+    const bestScore = disclosureSpecificityScore(best);
+    if (hScore > bestScore || (hScore === bestScore && h.startIndex < best.startIndex)) {
+      best = h;
+    }
+  }
+
+  return hits.filter((h) => h.ruleId !== "PC.PARTNER_DATA_DISCLOSURE" || h === best);
 }
 
 export const riskRulesService: RiskAnalyzer = {

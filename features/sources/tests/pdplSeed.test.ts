@@ -289,12 +289,15 @@ describe("PDPL demo source retrieval", () => {
       organizationId: ORG,
       reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
       findingCategory: "PRIVACY_CONFIDENTIALITY",
-      findingTitle: "Partner access to customer personal data",
-      findingReason: "customer personal data may be shared with selected partners",
-      matchedText: "selected partners can access customer data",
+      findingTitle: "Personal data disclosure to partners",
+      findingReason:
+        "Sharing, disclosure, access, or use of customer personal data by partners or third parties requires privacy review.",
+      matchedText: "share customer personal data with selected partners",
     });
-    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
-      "PDPL_ARTICLE_15_DISCLOSURE",
+    const primaryKeys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    expect(primaryKeys[0]).toBe("PDPL_ARTICLE_15_DISCLOSURE");
+    expect(primaryKeys).not.toEqual(
+      expect.arrayContaining(["ECL_ARTICLE_5"]),
     );
     expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
       expect.arrayContaining([

@@ -146,7 +146,8 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     const persistedCitationKeys = ctx.citations.records
       .filter((c) => c.findingId === finding!.id)
       .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
-    expect(persistedCitationKeys).toContain("PDPL_ARTICLE_15_DISCLOSURE");
+    expect(persistedCitationKeys[0]).toBe("PDPL_ARTICLE_15_DISCLOSURE");
+    expect(persistedCitationKeys).not.toContain("ECL_ARTICLE_5");
 
     const bundle = await citationBundleForFinding(ctx.sourcesRepo, finding!);
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
@@ -158,6 +159,49 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
         "PDPL_ARTICLE_1_DISCLOSURE_DEFINITION",
       ]),
     );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("partner data-sharing privacy fallback still cites ECL Article 5 when PDPL is not seeded", async () => {
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We may share customer personal data with selected partners.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data disclosure to partners",
+    );
+    expect(finding).toBeDefined();
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys).toEqual(expect.arrayContaining(["ECL_ARTICLE_5"]));
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("duplicate partner disclosure phrases produce one privacy disclosure finding", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We may share customer personal data, order information, contact details, and customer support history with selected partners. Selected partners may access and use this information.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const disclosureFindings = result.findings.filter(
+      (f) => f.title === "Personal data disclosure to partners",
+    );
+
+    expect(disclosureFindings).toHaveLength(1);
+    expect(disclosureFindings[0].evidence?.toLowerCase()).toContain(
+      "share customer personal data",
+    );
+    expect(disclosureFindings[0].evidence?.toLowerCase()).toContain("selected partners");
     expect(result.review.finalDecision).toBeNull();
   });
 

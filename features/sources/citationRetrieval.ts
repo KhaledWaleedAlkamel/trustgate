@@ -239,6 +239,21 @@ function scoreUnit(
   return { total, breakdown };
 }
 
+function isPartnerDisclosureFinding(input: CitationRetrievalInput): boolean {
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ].join(" ").toLowerCase();
+  const hasDisclosureVerb = /\b(share|sharing|disclose|disclosure|access|use|partner|third[-\s]?part)/.test(
+    text,
+  );
+  const hasPersonalData = /\b(personal data|customer data|customer personal data|this information)\b/.test(
+    text,
+  );
+  return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasDisclosureVerb && hasPersonalData;
+}
+
 async function enrich(
   units: SourceUnitRecord[],
   repo: CitationReadRepository,
@@ -311,7 +326,13 @@ export function makeCitationRetrievalService(
         return a.unit.unitKey.localeCompare(b.unit.unitKey);
       });
 
-      const primaryUnits = scored.slice(0, limit).map((s) => s.unit);
+      let primaryUnits = scored.slice(0, limit).map((s) => s.unit);
+      if (isPartnerDisclosureFinding(input)) {
+        const article15 = primaryUnits.find(
+          (u) => u.unitKey === "PDPL_ARTICLE_15_DISCLOSURE",
+        );
+        if (article15) primaryUnits = [article15];
+      }
 
       // Expand dependencies. Bookkeeping kept linear; only same-org +
       // APPROVED targets are followed.
