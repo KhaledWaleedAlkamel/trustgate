@@ -31,7 +31,7 @@ describe("seedNcaEccDemoSourceUnits", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === NCA_ECC_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("NCA_ECC_"))).toHaveLength(4);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("NCA_ECC_"))).toHaveLength(5);
   });
 
   it("stores official NCA ECC metadata with demo retrieval status and pilot approval pending", async () => {
@@ -57,7 +57,7 @@ describe("seedNcaEccDemoSourceUnits", () => {
     );
   });
 
-  it("seeds exactly the first four selective NCA ECC source units", async () => {
+  it("seeds exactly the first five selective NCA ECC source units", async () => {
     await seedNcaEccDemoSourceUnits({ sources: repo }, ORG);
 
     expect(repo.units.map((u) => u.unitKey).sort()).toEqual(
@@ -65,13 +65,38 @@ describe("seedNcaEccDemoSourceUnits", () => {
         "NCA_ECC_SCOPE_APPLICABILITY",
         "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
         "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+        "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
         "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
       ].sort(),
     );
-    expect(repo.units.map((u) => u.unitKey)).not.toContain(
-      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
+    expect(NCA_ECC_UNITS).toHaveLength(5);
+  });
+
+  it("seeds NCA ECC 2.13 as incident and threat management demo guidance", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: repo }, ORG);
+
+    const unit = repo.units.find(
+      (u) => u.unitKey === "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
     );
-    expect(NCA_ECC_UNITS).toHaveLength(4);
+    expect(unit).toMatchObject({
+      unitLabel: "Control 2.13",
+      title: "Incident and threat management",
+      unitType: "CONTROL",
+      legalWeight: "INTERPRETIVE",
+      approvalStatus: "APPROVED",
+    });
+    expect(unit?.topicTags).toEqual(
+      expect.arrayContaining([
+        "incident_response",
+        "threat_management",
+        "security_incident",
+        "breach_response",
+        "monitoring",
+        "escalation",
+        "reporting",
+      ]),
+    );
+    expect(unit?.text).toMatch(/Arabic governing text verification remains pending/i);
   });
 
   it("marks units APPROVED for retrieval/citation eligibility only", async () => {
@@ -91,6 +116,7 @@ describe("seedNcaEccDemoSourceUnits", () => {
     for (const key of [
       "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
       "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
       "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
     ]) {
       const control = repo.units.find((u) => u.unitKey === key)!;
@@ -182,6 +208,58 @@ describe("NCA ECC demo source retrieval", () => {
     );
   });
 
+  it("incident and threat management claims prefer the NCA ECC 2.13 source unit", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "REGULATORY_COMPLIANCE",
+      findingTitle: "Cybersecurity incident and threat management claim needs review",
+      findingReason:
+        "Cybersecurity incidents are handled informally and escalation is optional.",
+      matchedText:
+        "All cybersecurity incidents will be handled informally by the IT team, and escalation is optional unless management decides otherwise.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toContain(
+      "NCA_ECC_SCOPE_APPLICABILITY",
+    );
+  });
+
+  it("NCA incident and threat compliance claims prefer NCA ECC 2.13", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "REGULATORY_COMPLIANCE",
+      findingTitle: "Cybersecurity incident and threat management claim needs review",
+      findingReason:
+        "Full NCA incident and threat management compliance is claimed without additional monitoring, escalation, or reporting controls.",
+      matchedText:
+        "We are fully compliant with NCA incident and threat management requirements and do not need additional monitoring, escalation, or reporting controls.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
+    );
+  });
+
+  it("access-control wording still prefers NCA ECC 2.2 rather than incident management", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "REGULATORY_COMPLIANCE",
+      findingTitle: "Identity and access management claim needs review",
+      findingReason: "MFA, least privilege, and access reviews are claimed.",
+      matchedText: "We enforce MFA, least privilege, and quarterly access reviews.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+    );
+  });
+
   it("scope/applicability searches can retrieve the NCA ECC applicability source unit", async () => {
     const bundle = await retrieval().retrieveCitationsForFinding({
       organizationId: ORG,
@@ -210,6 +288,22 @@ describe("NCA ECC demo source retrieval", () => {
 
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
       "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+    );
+  });
+
+  it("production retrieval allows official NCA ECC 2.13 source units", async () => {
+    const bundle = await retrieval({ NODE_ENV: "production" }).retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "REGULATORY_COMPLIANCE",
+      findingTitle: "Cybersecurity incident and threat management claim needs review",
+      findingReason: "incident response monitoring escalation reporting controls",
+      matchedText:
+        "Security events are reviewed manually once a month, and incident reporting may be delayed until after business impact is confirmed.",
+    });
+
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
     );
   });
 

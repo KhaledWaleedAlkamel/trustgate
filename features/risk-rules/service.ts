@@ -299,6 +299,11 @@ function buildRuleHit(rule: (typeof RULES)[number], text: string, m: RegExpExecA
   if (rule.id === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM") {
     match = expandNcaCybersecurityComplianceMatch(text, m);
   } else if (
+    rule.id === "RC.NCA_INCIDENT_THREAT_MANAGEMENT_RED" ||
+    rule.id === "RC.NCA_INCIDENT_THREAT_MANAGEMENT_YELLOW"
+  ) {
+    match = expandSentenceMatch(text, m);
+  } else if (
     rule.id === "PC.PERSONAL_DATA_SAFEGUARDS" ||
     rule.id === "PC.PERSONAL_DATA_PURPOSE_CHANGE" ||
     rule.id === "PC.PERSONAL_DATA_COLLECTION_SOURCE" ||
@@ -329,12 +334,21 @@ function buildRuleHit(rule: (typeof RULES)[number], text: string, m: RegExpExecA
 }
 
 function suppressOverlappingGenericComplianceFindings(hits: RuleHit[]): RuleHit[] {
+  const incidentThreatHits = hits.filter(
+    (h) =>
+      h.ruleId === "RC.NCA_INCIDENT_THREAT_MANAGEMENT_RED" ||
+      h.ruleId === "RC.NCA_INCIDENT_THREAT_MANAGEMENT_YELLOW",
+  );
   const ncaComplianceHits = hits.filter(
     (h) => h.ruleId === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM",
   );
-  if (ncaComplianceHits.length === 0) return hits;
+  const specificComplianceHits = [...ncaComplianceHits, ...incidentThreatHits];
+  if (specificComplianceHits.length === 0) return hits;
 
   return hits.filter((h) => {
+    if (h.ruleId === "RC.NCA_CYBERSECURITY_COMPLIANCE_CLAIM") {
+      return !incidentThreatHits.some((specific) => spansOverlap(h, specific));
+    }
     if (
       h.ruleId !== "MC.100_PERCENT_COMPLIANT" &&
       h.ruleId !== "MC.FULLY_COMPLIANT" &&
@@ -342,7 +356,7 @@ function suppressOverlappingGenericComplianceFindings(hits: RuleHit[]): RuleHit[
     ) {
       return true;
     }
-    return !ncaComplianceHits.some((specific) => spansOverlap(h, specific));
+    return !specificComplianceHits.some((specific) => spansOverlap(h, specific));
   });
 }
 

@@ -17,7 +17,7 @@ Current seeded source material:
 - **Saudi E-Commerce Law (`sa-ecommerce-law`)** — seeded for citation-pipeline grounding; article text is still placeholder text pending ingestion review.
 - **`[DEMO] Draft Internal Proposal & Commercial Commitments Policy`** — demo/draft source material only. It demonstrates internal-policy grounding for proposal and commercial-commitment findings in local/demo modes. It is not an approved real company policy, must not be presented as official policy, and is excluded from production citation retrieval by default based on source profile metadata.
 - **SDAIA Personal Data Protection Law (`sa-pdpl`)** — verified-for-demo source units are live from the official English SDAIA PDF. PDPL is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include Article 1 definition source units, Article 5 consent, Article 10 collection/purpose limitation, Article 12 privacy policy/transparency, Article 13 notice at collection, Article 15 disclosure, Article 19 safeguards, and Article 20 breach notification. Production retrieval allows these official PDPL source units.
-- **NCA Essential Cybersecurity Controls ECC-2:2024 (`sa-nca-ecc-2024`)** — first selective demo/internal retrieval source units are live. NCA ECC is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include scope/applicability, Control 2.2 identity and access management, Control 2.7 data/information protection, and Control 4.1 third-party cybersecurity. NCA ECC 2.13 incident/threat management is not seeded yet.
+- **NCA Essential Cybersecurity Controls ECC-2:2024 (`sa-nca-ecc-2024`)** — first selective demo/internal retrieval source units are live. NCA ECC is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include scope/applicability, Control 2.2 identity and access management, Control 2.7 data/information protection, Control 2.13 incident/threat management, and Control 4.1 third-party cybersecurity.
 
 Current planning artifacts:
 
@@ -35,7 +35,7 @@ No PDF upload flow or source workbench exists.
 |---|---|---|---|
 | 1 | PDPL | `ACTIVE_SELECTIVE` | Partially implemented; official English PDF verified for demo; Arabic governing text verification and pilot approval remain pending. |
 | 2 | PDPL Implementing Regulation | `PENDING_DEPENDENCY` | Source package ready; not implemented; production_eligible=false; wait for a specific PDPL article dependency and exact location verification. |
-| 3 | NCA ECC 2-2024 | `ACTIVE_SELECTIVE` | Partially implemented; first four selective source units seeded; Arabic binding interpretation and owner approval remain pending. |
+| 3 | NCA ECC 2-2024 | `ACTIVE_SELECTIVE` | Partially implemented; first five selective source units seeded; Arabic binding interpretation and owner approval remain pending. |
 | 4 | MoC Trader's Guide / e-advertising / misleading-advertising reference | `REFERENCE_ONLY` | Source package ready; not implemented; citation_eligible=false; production_eligible=false; illustrative only, not binding law. |
 | 5 | NIST AI RMF | `FUTURE_SELECTIVE` | Source package ready; not implemented; production_eligible=false; no seed data or retrieval behavior implemented. |
 | 6 | OWASP LLM Top 10 | `FUTURE_SELECTIVE` | Source package ready; not implemented; production_eligible=false; no seed data or retrieval behavior implemented. |
@@ -102,8 +102,8 @@ final internal decision.
 | **Suggested source unit type** | `CONTROL` for individual controls; `CHAPTER` for domain-level context; `DEFINITIONS` for the glossary |
 | **Ingestion priority** | 3 |
 | **Ingestion complexity** | Medium-high — the control hierarchy is two or three levels deep; parent-level context is needed to interpret leaf controls; `isGlobalContext` on domain headers may be appropriate |
-| **Approval needed before retrieval?** | First four units are approved for demo/internal retrieval/citation eligibility only; security/compliance owner approval remains pending |
-| **Notes / limitations** | NCA ECC is `ACTIVE_SELECTIVE`, partially implemented. Seeded units: `NCA_ECC_SCOPE_APPLICABILITY`, `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT`, `NCA_ECC_2_7_DATA_INFORMATION_PROTECTION`, and `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY`. `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` is not seeded yet. English version is available; Arabic version is binding for meaning/interpretation. Do not claim compliance certification. |
+| **Approval needed before retrieval?** | First five units are approved for demo/internal retrieval/citation eligibility only; security/compliance owner approval remains pending |
+| **Notes / limitations** | NCA ECC is `ACTIVE_SELECTIVE`, partially implemented. Seeded units: `NCA_ECC_SCOPE_APPLICABILITY`, `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT`, `NCA_ECC_2_7_DATA_INFORMATION_PROTECTION`, `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT`, and `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY`. English version is available; Arabic version is binding for meaning/interpretation. Do not claim compliance certification. |
 
 ---
 

@@ -74,6 +74,7 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "NCA_ECC_SCOPE_APPLICABILITY",
     "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
     "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+    "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
     "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
     "IPCP_EXTERNAL_AUTHORIZATION",
     "IPCP_ESCALATION_REQUIREMENTS",
@@ -367,6 +368,11 @@ function preferredNcaEccUnitKey(
 
   if (/\b(third[-\s]?party|vendor|vendors|external part|service provider|partners?|secure removal|end of service)\b/.test(text)) {
     return "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY";
+  }
+  if (/\b(incident and threat|incident response|threat management|security events?|cybersecurity incidents?|incident reporting|reporting controls?|soc monitoring|handled informally|reviewed manually|manual(?:ly)? once a month)\b/.test(text) ||
+    /\b(?:monitoring|detection|escalation|delayed)\b[^.!?\n]{0,120}\b(?:incident|threat|security events?|reporting)\b/.test(text) ||
+    /\b(?:incident|threat|security events?|reporting)\b[^.!?\n]{0,120}\b(?:monitoring|detection|escalation|delayed)\b/.test(text)) {
+    return "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT";
   }
   if (/\b(data protection|information protection|customer information|customer data|confidential information|classif(?:y|ication)|protect(?:ed|ion)?|security requirements|cybersecurity requirements)\b/.test(text)) {
     return "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION";

@@ -84,6 +84,94 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     ).toBe(true);
   });
 
+  it("cybersecurity incident handling wording creates a specific incident and threat management finding", () => {
+    const hits = analyze(
+      "All cybersecurity incidents will be handled informally by the IT team, and escalation is optional unless management decides otherwise.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Cybersecurity incident and threat management claim needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "cybersecurity incidents will be handled informally",
+    );
+    expect(finding?.matchedText.toLowerCase()).toContain("escalation is optional");
+  });
+
+  it("full NCA incident and threat compliance wording suppresses the generic NCA compliance finding", () => {
+    const hits = analyze(
+      "We are fully compliant with NCA incident and threat management requirements and do not need additional monitoring, escalation, or reporting controls.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Cybersecurity incident and threat management claim needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "fully compliant with nca incident and threat management requirements",
+    );
+    expect(
+      hits.some((h) => h.title === "NCA cybersecurity compliance claim needs evidence"),
+    ).toBe(false);
+  });
+
+  it("manual security event handling and delayed reporting creates an incident and threat management finding", () => {
+    const hits = analyze(
+      "Security events are reviewed manually once a month, and incident reporting may be delayed until after business impact is confirmed.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Cybersecurity incident and threat management claim needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "security events are reviewed manually once a month",
+    );
+  });
+
+  it("broad incident response wording without an explicit harmful claim creates a YELLOW incident finding", () => {
+    const hits = analyze(
+      "Our incident response process covers monitoring, detection, reporting, escalation, and threat management.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Cybersecurity incident and threat management claim needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "YELLOW",
+      escalationRequired: false,
+    });
+  });
+
+  it("personal-data breach notification wording does not create the NCA incident finding", () => {
+    const hits = analyze(
+      "If customer personal data is exposed during a security incident, we may notify affected users only if we determine the issue is material.",
+    );
+
+    expect(
+      hits.some(
+        (h) => h.title === "Cybersecurity incident and threat management claim needs review",
+      ),
+    ).toBe(false);
+    expect(
+      hits.some((h) => h.title === "Personal data breach notification needs review"),
+    ).toBe(true);
+  });
+
   it('"customer phone number" → PRIVACY_CONFIDENTIALITY RED', () => {
     const hits = analyze("Please share the customer phone number with the team.");
     expect(

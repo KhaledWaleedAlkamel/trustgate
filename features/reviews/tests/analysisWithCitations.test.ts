@@ -549,6 +549,105 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     expect(result.review.finalDecision).toBeNull();
   });
 
+  it("NCA incident and threat management claim attaches NCA ECC 2.13", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "All cybersecurity incidents will be handled informally by the IT team, and escalation is optional unless management decides otherwise.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Cybersecurity incident and threat management claim needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "REGULATORY_COMPLIANCE",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.evidence?.toLowerCase()).toContain(
+      "cybersecurity incidents will be handled informally",
+    );
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
+    );
+
+    const bundle = await citationBundleForFinding(ctx.sourcesRepo, finding!);
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toContain(
+      "NCA_ECC_SCOPE_APPLICABILITY",
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("full NCA incident and threat compliance cites NCA ECC 2.13 and suppresses generic NCA compliance", async () => {
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We are fully compliant with NCA incident and threat management requirements and do not need additional monitoring, escalation, or reporting controls.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const incidentFindings = result.findings.filter(
+      (f) => f.title === "Cybersecurity incident and threat management claim needs review",
+    );
+    expect(incidentFindings).toHaveLength(1);
+    expect(
+      result.findings.some(
+        (f) => f.title === "NCA cybersecurity compliance claim needs evidence",
+      ),
+    ).toBe(false);
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === incidentFindings[0].id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("personal-data breach notification still cites PDPL Article 20 instead of NCA ECC 2.13", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "If customer personal data is exposed, we may notify affected users only if we determine the issue is material.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data breach notification needs review",
+    );
+    expect(finding).toBeDefined();
+    expect(
+      result.findings.some(
+        (f) => f.title === "Cybersecurity incident and threat management claim needs review",
+      ),
+    ).toBe(false);
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    );
+    expect(persistedCitationKeys).not.toContain(
+      "NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT",
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
   it("combined NCA access and vendor text does not collapse to only scope/applicability", async () => {
     await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
     const r = await ctx.svc.createReviewRequest(baseUser, {
