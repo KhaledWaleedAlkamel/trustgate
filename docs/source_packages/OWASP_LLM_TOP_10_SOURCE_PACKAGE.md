@@ -207,7 +207,7 @@ Source custody/version verification pending.
 
 ### 9. Implementation recommendation
 
-* **implement_now:** Core units prioritized for real-AI pilot controls: `OWASP_LLM_01_PROMPT_INJECTION`, `OWASP_LLM_02_SENSITIVE_INFO_DISCLOSURE`, and `OWASP_LLM_09_MISINFORMATION`.
+* **pilot_candidates:** Core units prioritized for future real-AI pilot controls: `OWASP_LLM_01_PROMPT_INJECTION`, `OWASP_LLM_02_SENSITIVE_INFO_DISCLOSURE`, and `OWASP_LLM_09_MISINFORMATION`.
 * **implement_later:** Technical integration and tracking for `OWASP_LLM_05_IMPROPER_OUTPUT_HANDLING`, `OWASP_LLM_06_EXCESSIVE_AGENCY`, and `OWASP_LLM_07_SYSTEM_PROMPT_LEAKAGE` following custody and version checks.
 * **do_not_implement:** Automated runtime code debugging modules.
 * **tests_needed:** Evaluation sequences to confirm that text containing explicit execution commands or data storage paths triggers the appropriate advisory warning pointing to the designated source unit.
