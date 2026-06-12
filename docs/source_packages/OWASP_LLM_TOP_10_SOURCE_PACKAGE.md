@@ -18,14 +18,14 @@ Source custody/version verification pending.
 * **binding_language_status:** not applicable
 * **planned_treatment:** FUTURE_SELECTIVE
 * **should_be_primary_citation_source:** conditional
-* **reason:** It serves as non-binding international technical guidance. While it represents an industry-consensus framework for LLM vulnerabilities, it must only be used as a primary citation source conditional upon the review context involving explicit generative AI runtime application risks, rather than broader corporate cybersecurity or statutory KSA regulatory mandates.
+* **reason:** It serves as non-binding international technical guidance. While it represents an industry-consensus framework for LLM vulnerabilities, it must only be used as a primary citation source conditional upon the review context involving explicit generative AI runtime application risks, rather than broader corporate cybersecurity or statutory KSA regulatory mandates. OWASP LLM Top 10 does not prove KSA legal or regulatory compliance.
 
 ---
 
 ### 2. Executive assessment
 
 * **What this source is useful for in Trust Gate:** Identifying and categorizing unique runtime vulnerabilities specific to Large Language Models, such as malicious instruction injection, over-privileged tool execution loops, and output formatting errors.
-* **What this source should not be used for:** It should not be used as a primary statutory authority, localized legal reference, or a replacement for KSA national cybersecurity frameworks (such as NCA controls).
+* **What this source should not be used for:** It should not be used as a primary statutory authority, localized legal reference, replacement for KSA national cybersecurity frameworks (such as NCA controls), or proof of KSA legal or regulatory compliance.
 * **Whether it should drive review findings now or later:** It will drive review findings later, as its overall planned treatment is designated as `FUTURE_SELECTIVE`, limiting near-term pilot application to core real-AI security guardrails only.
 * **Whether it is binding, reference-only, or dependency material:** It functions as non-binding international guidance material that provides supportive technical context for application review scenarios.
 * **Main verification gaps:** Source custody and version verification remain incomplete; precise technical implementations, cryptographic checks, and localized infrastructure rules are not validated.

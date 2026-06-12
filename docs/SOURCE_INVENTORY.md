@@ -34,11 +34,11 @@ No PDF upload flow or source workbench exists.
 | # | Source | Status | Current implementation state |
 |---|---|---|---|
 | 1 | PDPL | `ACTIVE_SELECTIVE` | Partially implemented; official English PDF verified for demo; Arabic governing text verification and pilot approval remain pending. |
-| 2 | PDPL Implementing Regulation | `PENDING_DEPENDENCY` | Not implemented; wait for a specific PDPL article dependency. |
+| 2 | PDPL Implementing Regulation | `PENDING_DEPENDENCY` | Source package ready; not implemented; production_eligible=false; wait for a specific PDPL article dependency and exact location verification. |
 | 3 | NCA ECC 2-2024 | `ACTIVE_SELECTIVE` | Partially implemented; first four selective source units seeded; Arabic binding interpretation and owner approval remain pending. |
-| 4 | MoC advertising / misleading-advertising enforcement source | `REFERENCE_ONLY` | Not implemented; illustrative only, not binding law. |
-| 5 | NIST AI RMF | `FUTURE_SELECTIVE` | Source package ready; no seed data or retrieval behavior implemented. |
-| 6 | OWASP LLM Top 10 | `FUTURE_SELECTIVE` | Source package ready; no seed data or retrieval behavior implemented. |
+| 4 | MoC Trader's Guide / e-advertising / misleading-advertising reference | `REFERENCE_ONLY` | Source package ready; not implemented; citation_eligible=false; production_eligible=false; illustrative only, not binding law. |
+| 5 | NIST AI RMF | `FUTURE_SELECTIVE` | Source package ready; not implemented; production_eligible=false; no seed data or retrieval behavior implemented. |
+| 6 | OWASP LLM Top 10 | `FUTURE_SELECTIVE` | Source package ready; not implemented; production_eligible=false; no seed data or retrieval behavior implemented. |
 | 7 | ISO/IEC 42001 | `REFERENCE_ONLY` | Metadata/reference only unless licensed-content rights are confirmed. |
 
 OWASP and NIST are non-binding international guidance. They do not prove KSA
