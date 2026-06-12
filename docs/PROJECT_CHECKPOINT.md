@@ -4,6 +4,8 @@ This is a current engineering snapshot of LeenAI Trust Gate after the PDPL Artic
 
 For binding rules see [`TRUST_GATE_SCOPE.md`](../TRUST_GATE_SCOPE.md), [`SOURCE_INGESTION_STRATEGY.md`](./SOURCE_INGESTION_STRATEGY.md), [`SOURCE_INVENTORY.md`](./SOURCE_INVENTORY.md), [`SOURCE_INGESTION_PRIORITY_MATRIX.md`](./SOURCE_INGESTION_PRIORITY_MATRIX.md), [`source_profiles/PDPL_SOURCE_PROFILE.md`](./source_profiles/PDPL_SOURCE_PROFILE.md), [`source_profiles/NCA_ECC_SOURCE_PROFILE.md`](./source_profiles/NCA_ECC_SOURCE_PROFILE.md), [`source_packages/NIST_AI_RMF_SOURCE_PACKAGE.md`](./source_packages/NIST_AI_RMF_SOURCE_PACKAGE.md), and [`source_packages/OWASP_LLM_TOP_10_SOURCE_PACKAGE.md`](./source_packages/OWASP_LLM_TOP_10_SOURCE_PACKAGE.md).
 
+For manager-facing pilot walkthroughs, see [`PILOT_DEMO_SCRIPT.md`](./PILOT_DEMO_SCRIPT.md).
+
 ---
 
 ## 1. Product purpose and boundaries
@@ -185,6 +187,7 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 - **NCA ECC document facts**: Essential Cybersecurity Controls (ECC – 2: 2024), National Cybersecurity Authority, Public / TLP White, English version available, Arabic version binding for meaning/interpretation, 4 main domains, 28 subdomains, 108 main controls, and 92 subcontrols.
 - **NCA ECC rule/citation behavior**: NCA/cybersecurity compliance claims now create the specific finding "NCA cybersecurity compliance claim needs evidence." Access-control claims preserve sentence-level matched text and cite `Essential Cybersecurity Controls (ECC - 2: 2024) · Control 2.2 — Identity and access management`. Third-party/vendor claims preserve sentence-level matched text and cite `Essential Cybersecurity Controls (ECC - 2: 2024) · Control 4.1 — Third-party cybersecurity`. Incident/threat-management claims now create "Cybersecurity incident and threat management claim needs review" and cite `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` first. Personal-data breach notification remains routed to PDPL Article 20. Manual UI verification confirmed both the access-control claim → ECC 2.2 citation and third-party/vendor claim → ECC 4.1 citation paths.
 - **Pilot scenario coverage**: curated end-to-end pilot scenarios now exercise review creation, deterministic advisory findings, citation attachment, and the rule that human review remains separate from `finalDecision`. These tests are regression coverage only, not production validation.
+- **Pilot demo script**: `docs/PILOT_DEMO_SCRIPT.md` provides a manager-ready walkthrough for the six tested pilot scenarios, current source coverage, source inventory status, demo flow, limitations, and next phase.
 
 | Scenario | Expected primary source unit | Status |
 |---|---|---|
