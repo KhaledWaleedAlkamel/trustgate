@@ -33,7 +33,7 @@ describe("seedPdplDemoSourceUnits", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(12);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(13);
   });
 
   it("stores official URL, publisher, hash/version metadata, and verified-for-demo status", async () => {
@@ -75,9 +75,10 @@ describe("seedPdplDemoSourceUnits", () => {
         "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
         "PDPL_ARTICLE_15_DISCLOSURE",
         "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+        "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
       ].sort(),
     );
-    expect(PDPL_UNITS).toHaveLength(12);
+    expect(PDPL_UNITS).toHaveLength(13);
   });
 
   it("marks units APPROVED for retrieval/citation eligibility", async () => {
@@ -129,7 +130,7 @@ describe("seedPdplDemoSourceUnits", () => {
 
     expect(backfill.created).toBe(false);
     expect(repo.policySources.filter((p) => p.sourceKey === PDPL_SOURCE_KEY)).toHaveLength(1);
-    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(12);
+    expect(repo.units.filter((u) => u.unitKey.startsWith("PDPL_"))).toHaveLength(13);
     expect(repo.units.map((u) => u.unitKey)).toEqual(
       expect.arrayContaining([
         "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
@@ -418,6 +419,69 @@ describe("seedPdplDemoSourceUnits", () => {
       );
     }
   });
+
+  it("seeds Article 20 breach notification with official metadata and retrieval eligibility", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+
+    const article20Units = repo.units.filter(
+      (u) => u.unitKey === "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    );
+    expect(article20Units).toHaveLength(1);
+    expect(article20Units[0]).toMatchObject({
+      unitLabel: "Article 20",
+      title: "Personal data breach notification",
+      unitType: "ARTICLE",
+      legalWeight: "BINDING",
+      approvalStatus: "APPROVED",
+    });
+    expect(article20Units[0].text).toContain(
+      "Personal Data is leaked, damaged, or illegally accessed",
+    );
+    expect(article20Units[0].topicTags).toEqual(
+      expect.arrayContaining([
+        "breach notification",
+        "personal data breach",
+        "incident notification",
+        "data leak",
+      ]),
+    );
+
+    const policySource = repo.policySources.find(
+      (p) => p.id === article20Units[0].policySourceId,
+    );
+    expect(policySource).toMatchObject({
+      sourceKey: PDPL_SOURCE_KEY,
+      publisher: "Saudi Data & AI Authority (SDAIA)",
+      sourceUrl:
+        "https://sdaia.gov.sa/en/SDAIA/about/Documents/Personal%20Data%20English%20V2-23April2023-%20Reviewed-.pdf",
+    });
+    expect(policySource?.profile).toMatchObject({
+      sourceType: "EXTERNAL_REGULATION",
+      verificationStatus: "verified for demo",
+      pilotApprover: "pending",
+    });
+  });
+
+  it("creates Article 20 dependencies to definitions and Article 19 safeguards", async () => {
+    await seedPdplDemoSourceUnits({ sources: repo }, ORG);
+    const byKey = (key: string) => repo.units.find((u) => u.unitKey === key)!;
+    const article20 = byKey("PDPL_ARTICLE_20_BREACH_NOTIFICATION");
+    for (const dependencyKey of [
+      "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+      "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+      "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    ]) {
+      const dependency = byKey(dependencyKey);
+      expect(repo.dependencies).toContainEqual(
+        expect.objectContaining({
+          fromUnitId: article20.id,
+          toUnitId: dependency.id,
+          relationType: "DEPENDS_ON",
+        }),
+      );
+    }
+  });
 });
 
 describe("PDPL demo source retrieval", () => {
@@ -605,6 +669,47 @@ describe("PDPL demo source retrieval", () => {
     );
   });
 
+  it("breach notification wording prefers Article 20 with safeguards context", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data breach notification needs review",
+      findingReason:
+        "Customer personal data was exposed during a security incident and notification may be discretionary.",
+      matchedText:
+        "If customer personal data is exposed during a security incident, we may notify affected users only if we determine the issue is material.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+        "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+      ]),
+    );
+  });
+
+  it("unauthorized access wording prefers Article 20", async () => {
+    const bundle = await retrieval().retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data breach notification needs review",
+      findingReason:
+        "A database containing user names, phone numbers, and location data was accessed without authorization and notification will be delayed.",
+      matchedText:
+        "A database containing user names, phone numbers, and location data was accessed without authorization, but notification will be delayed until our internal review is complete.",
+    });
+
+    expect(bundle.primarySourceUnits[0]?.unit.unitKey).toBe(
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    );
+  });
+
   it("privacy-policy availability wording still prefers Article 12 over Article 13", async () => {
     const bundle = await retrieval().retrieveCitationsForFinding({
       organizationId: ORG,
@@ -688,6 +793,20 @@ describe("PDPL demo source retrieval", () => {
     });
     expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
       "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    );
+  });
+
+  it("production retrieval allows official PDPL Article 20", async () => {
+    const bundle = await retrieval({ NODE_ENV: "production" }).retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data breach notification needs review",
+      findingReason: "personal data breach notification may be delayed",
+      matchedText: "customer personal data was exposed and notification may be delayed",
+    });
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
     );
   });
 

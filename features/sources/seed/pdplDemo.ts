@@ -305,6 +305,28 @@ export const PDPL_UNITS: PdplUnitSeed[] = [
       "privacy",
     ],
   },
+  {
+    unitKey: "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    unitLabel: "Article 20",
+    title: "Personal data breach notification",
+    text:
+      "If Personal Data is leaked, damaged, or illegally accessed, the Controller shall notify the Competent Authority and the Data Subject as required by Article 20 and the Regulations.",
+    unitType: "ARTICLE",
+    legalWeight: "BINDING",
+    topicTags: [
+      "breach notification",
+      "personal data breach",
+      "incident notification",
+      "data leak",
+      "personal data",
+      "unauthorized access",
+      "security incident",
+      "affected users",
+      "notify",
+      "reporting",
+      "privacy",
+    ],
+  },
 ];
 
 export interface SeedDeps {
@@ -389,6 +411,22 @@ const PDPL_DEPENDENCIES: Array<{
     toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
     note:
       "Article 1 Controller and Processor definitions provide required context for Article 19 safeguards.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    toKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    note: "Article 1 Personal Data definition provides required context for Article 20 breach notification.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    note:
+      "Article 1 Controller and Processor definitions provide required context for Article 20 breach notification.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    toKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    note: "Article 19 safeguards provides related protection-measures context for Article 20 breach notification.",
   },
 ];
 

@@ -42,10 +42,12 @@ function dedupeHits(hits: RuleHit[]): RuleHit[] {
     }
   }
   return suppressOverlappingGenericPrivacyFindings(
-    suppressOverlappingGenericComplianceFindings(
-      dedupeNcaCybersecurityComplianceFindings(
-        dedupePersonalDataSafeguardsFindings(
-          dedupePartnerDisclosureFindings(Array.from(byKey.values())),
+    suppressOverlappingSafeguardsForBreachFindings(
+      suppressOverlappingGenericComplianceFindings(
+        dedupeNcaCybersecurityComplianceFindings(
+          dedupePersonalDataSafeguardsFindings(
+            dedupePartnerDisclosureFindings(Array.from(byKey.values())),
+          ),
         ),
       ),
     ),
@@ -65,13 +67,29 @@ function suppressOverlappingGenericPrivacyFindings(hits: RuleHit[]): RuleHit[] {
         h.ruleId === "PC.PERSONAL_DATA_PURPOSE_CHANGE" ||
         h.ruleId === "PC.PERSONAL_DATA_COLLECTION_SOURCE" ||
         h.ruleId === "PC.PERSONAL_DATA_COLLECTION_NOTICE" ||
-        h.ruleId === "PC.PERSONAL_DATA_COLLECTION_NOTICE_SENSITIVE"),
+        h.ruleId === "PC.PERSONAL_DATA_COLLECTION_NOTICE_SENSITIVE" ||
+        h.ruleId === "PC.PERSONAL_DATA_BREACH_NOTIFICATION_RED" ||
+        h.ruleId === "PC.PERSONAL_DATA_BREACH_NOTIFICATION_YELLOW"),
   );
   if (specificPrivacyHits.length === 0) return hits;
 
   return hits.filter((h) => {
     if (h.ruleId !== "PC.PERSONAL_DATA") return true;
     return !specificPrivacyHits.some((specific) => spansOverlap(h, specific));
+  });
+}
+
+function suppressOverlappingSafeguardsForBreachFindings(hits: RuleHit[]): RuleHit[] {
+  const breachHits = hits.filter(
+    (h) =>
+      h.ruleId === "PC.PERSONAL_DATA_BREACH_NOTIFICATION_RED" ||
+      h.ruleId === "PC.PERSONAL_DATA_BREACH_NOTIFICATION_YELLOW",
+  );
+  if (breachHits.length === 0) return hits;
+
+  return hits.filter((h) => {
+    if (h.ruleId !== "PC.PERSONAL_DATA_SAFEGUARDS") return true;
+    return !breachHits.some((breach) => spansOverlap(h, breach));
   });
 }
 
@@ -285,7 +303,9 @@ function buildRuleHit(rule: (typeof RULES)[number], text: string, m: RegExpExecA
     rule.id === "PC.PERSONAL_DATA_PURPOSE_CHANGE" ||
     rule.id === "PC.PERSONAL_DATA_COLLECTION_SOURCE" ||
     rule.id === "PC.PERSONAL_DATA_COLLECTION_NOTICE" ||
-    rule.id === "PC.PERSONAL_DATA_COLLECTION_NOTICE_SENSITIVE"
+    rule.id === "PC.PERSONAL_DATA_COLLECTION_NOTICE_SENSITIVE" ||
+    rule.id === "PC.PERSONAL_DATA_BREACH_NOTIFICATION_RED" ||
+    rule.id === "PC.PERSONAL_DATA_BREACH_NOTIFICATION_YELLOW"
   ) {
     match = expandSentenceMatch(text, m);
   } else {

@@ -16,7 +16,7 @@ Current seeded source material:
 
 - **Saudi E-Commerce Law (`sa-ecommerce-law`)** — seeded for citation-pipeline grounding; article text is still placeholder text pending ingestion review.
 - **`[DEMO] Draft Internal Proposal & Commercial Commitments Policy`** — demo/draft source material only. It demonstrates internal-policy grounding for proposal and commercial-commitment findings in local/demo modes. It is not an approved real company policy, must not be presented as official policy, and is excluded from production citation retrieval by default based on source profile metadata.
-- **SDAIA Personal Data Protection Law (`sa-pdpl`)** — verified-for-demo source units are live from the official English SDAIA PDF. PDPL is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include Article 1 definition source units, Article 5 consent, Article 10 collection/purpose limitation, Article 12 privacy policy/transparency, Article 13 notice at collection, Article 15 disclosure, and Article 19 safeguards. Production retrieval allows these official PDPL source units.
+- **SDAIA Personal Data Protection Law (`sa-pdpl`)** — verified-for-demo source units are live from the official English SDAIA PDF. PDPL is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include Article 1 definition source units, Article 5 consent, Article 10 collection/purpose limitation, Article 12 privacy policy/transparency, Article 13 notice at collection, Article 15 disclosure, Article 19 safeguards, and Article 20 breach notification. Production retrieval allows these official PDPL source units.
 - **NCA Essential Cybersecurity Controls ECC-2:2024 (`sa-nca-ecc-2024`)** — first selective demo/internal retrieval source units are live. NCA ECC is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include scope/applicability, Control 2.2 identity and access management, Control 2.7 data/information protection, and Control 4.1 third-party cybersecurity. NCA ECC 2.13 incident/threat management is not seeded yet.
 
 Current planning artifacts:
@@ -65,7 +65,7 @@ final internal decision.
 | **Ingestion priority** | 1 — highest; `ACTIVE_SELECTIVE`, partially implemented |
 | **Ingestion complexity** | Medium — bilingual; definitions section is a global-context unit; several articles depend on Article 1 definitions |
 | **Approval needed before retrieval?** | Seeded units are approved for demo retrieval/citation eligibility only; pilot owner approval remains pending |
-| **Notes / limitations** | Verified for demo only from the official English SDAIA PDF. Seeded coverage includes Article 1 definitions, Article 5 consent, Article 10 collection/purpose limitation, Article 12 transparency, Article 13 notice at collection, Article 15 disclosure, and Article 19 safeguards. Arabic governing text verification remains pending. The full PDPL is not ingested. Do not treat the English translation as the authoritative Arabic text or as legal advice. |
+| **Notes / limitations** | Verified for demo only from the official English SDAIA PDF. Seeded coverage includes Article 1 definitions, Article 5 consent, Article 10 collection/purpose limitation, Article 12 transparency, Article 13 notice at collection, Article 15 disclosure, Article 19 safeguards, and Article 20 breach notification. Arabic governing text verification remains pending. The full PDPL is not ingested. Do not treat the English translation as the authoritative Arabic text or as legal advice. |
 
 ---
 

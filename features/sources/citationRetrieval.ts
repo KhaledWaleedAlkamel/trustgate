@@ -47,6 +47,7 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
     "PDPL_ARTICLE_15_DISCLOSURE",
     "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+    "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
     "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
     "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
     "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
@@ -318,6 +319,28 @@ function isNoticeAtCollectionFinding(input: CitationRetrievalInput): boolean {
   return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasPersonalData && hasCollection && hasNotice;
 }
 
+function isBreachNotificationFinding(input: CitationRetrievalInput): boolean {
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ].join(" ").toLowerCase();
+  const hasIncident = /\b(breach|leak(?:ed)?|data leak|expos(?:ed|ure)|compromis(?:ed|e)|accessed without authorization|unauthorized access|data incident|security incident|illegally accessed)\b/.test(
+    text,
+  );
+  const hasNotification = /\b(notify|notification|report(?:ing)?|affected users?|delayed|delay|if necessary|material|internal review|discretionary)\b/.test(
+    text,
+  );
+  const hasPersonalDataContext = /\b(personal data|customer data|customer personal data|user names?|phone numbers?|location data|health data|children|minor|credentials?|ids?|financial data|database)\b/.test(
+    text,
+  );
+  return (
+    input.findingCategory === "PRIVACY_CONFIDENTIALITY" &&
+    hasIncident &&
+    (hasNotification || hasPersonalDataContext)
+  );
+}
+
 function isPersonalDataSafeguardsFinding(input: CitationRetrievalInput): boolean {
   const text = [
     input.findingTitle,
@@ -431,23 +454,31 @@ export function makeCitationRetrievalService(
       });
 
       let primaryUnits = scored.slice(0, limit).map((s) => s.unit);
+      const isBreachNotification = isBreachNotificationFinding(input);
       const isPrivacyPolicyTransparency = isPrivacyPolicyTransparencyFinding(input);
       const isPurposeLimitation = isPurposeLimitationFinding(input);
       const isNoticeAtCollection = isNoticeAtCollectionFinding(input);
       const isPartnerDisclosure = isPartnerDisclosureFinding(input);
-      if (isPrivacyPolicyTransparency) {
+      if (isBreachNotification) {
+        const article20 = primaryUnits.find(
+          (u) => u.unitKey === "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+        );
+        if (article20) primaryUnits = [article20];
+      }
+      if (!isBreachNotification && isPrivacyPolicyTransparency) {
         const article12 = primaryUnits.find(
           (u) => u.unitKey === "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
         );
         if (article12) primaryUnits = [article12];
       }
-      if (!isPrivacyPolicyTransparency && isPurposeLimitation) {
+      if (!isBreachNotification && !isPrivacyPolicyTransparency && isPurposeLimitation) {
         const article10 = primaryUnits.find(
           (u) => u.unitKey === "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
         );
         if (article10) primaryUnits = [article10];
       }
       if (
+        !isBreachNotification &&
         !isPrivacyPolicyTransparency &&
         !isPurposeLimitation &&
         isNoticeAtCollection
@@ -457,13 +488,14 @@ export function makeCitationRetrievalService(
         );
         if (article13) primaryUnits = [article13];
       }
-      if (!isPrivacyPolicyTransparency && !isPurposeLimitation && !isNoticeAtCollection && isPartnerDisclosure) {
+      if (!isBreachNotification && !isPrivacyPolicyTransparency && !isPurposeLimitation && !isNoticeAtCollection && isPartnerDisclosure) {
         const article15 = primaryUnits.find(
           (u) => u.unitKey === "PDPL_ARTICLE_15_DISCLOSURE",
         );
         if (article15) primaryUnits = [article15];
       }
       if (
+        !isBreachNotification &&
         !isPrivacyPolicyTransparency &&
         !isPurposeLimitation &&
         !isNoticeAtCollection &&

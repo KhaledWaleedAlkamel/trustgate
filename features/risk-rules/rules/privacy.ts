@@ -12,6 +12,26 @@ export const PRIVACY_RULES: Rule[] = [
       "Sharing, disclosure, access, or use of customer personal data by partners or third parties requires privacy review.",
   },
   {
+    id: "PC.PERSONAL_DATA_BREACH_NOTIFICATION_RED",
+    pattern:
+      /\b(?:(?:(?:customer|user|personal)\s+(?:personal\s+)?data|customer\s+information|database[^.!?\n]{0,120}\b(?:user names?|phone numbers?|location data|health data|children'?s data|minor(?:s)? data|credentials?|ids?|financial data))\b[^.!?\n]{0,220}\b(?:exposed|leaked|compromised|accessed without authorization|unauthorized access|security incident|data incident)\b[^.!?\n]{0,220}\b(?:notify|notification|report|affected users?|delayed|delay|if necessary|material|internal review|discretion)|(?:customer|user|personal)\s+(?:personal\s+)?data\b[^.!?\n]{0,160}\b(?:exposed|leaked|compromised)\b[^.!?\n]{0,160}\bsecurity incident\b)\b/i,
+    category: "PRIVACY_CONFIDENTIALITY",
+    severity: "RED",
+    title: "Personal data breach notification needs review",
+    explanation:
+      "Personal-data breach, leak, exposure, or unauthorized-access wording with delayed or discretionary notification requires review.",
+  },
+  {
+    id: "PC.PERSONAL_DATA_BREACH_NOTIFICATION_YELLOW",
+    pattern:
+      /\b(?:possible\s+data\s+incidents?|data\s+incidents?|personal\s+data\s+breach|breach notification|incident notification|incident response process)\b[^.!?\n]{0,180}\b(?:notification|notify|reporting|report|reviewing|process|steps)\b/i,
+    category: "PRIVACY_CONFIDENTIALITY",
+    severity: "YELLOW",
+    title: "Personal data breach notification needs review",
+    explanation:
+      "Data incident or breach-notification process wording may need notification and reporting review.",
+  },
+  {
     id: "PC.PERSONAL_DATA_SAFEGUARDS",
     pattern:
       /\b(?:(?:protect(?:ed|ion)?|safeguards?|organizational|administrative|technical|security|storage|processing|transfer)\b[^.!?\n]{0,160}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information)\b|(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information)\b[^.!?\n]{0,160}\b(?:protect(?:ed|ion)?|safeguards?|organizational|administrative|technical|security|storage|processing|transfer))\b/i,

@@ -220,6 +220,60 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     );
   });
 
+  it("personal-data breach notification discretionary wording creates a RED breach notification finding", () => {
+    const hits = analyze(
+      "If customer personal data is exposed during a security incident, we may notify affected users only if we determine the issue is material.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data breach notification needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "customer personal data is exposed during a security incident",
+    );
+    expect(finding?.matchedText.toLowerCase()).toContain("may notify affected users");
+    expect(finding?.matchedText.toLowerCase()).not.toBe("personal data");
+  });
+
+  it("unauthorized access with location data creates a RED breach notification finding", () => {
+    const hits = analyze(
+      "A database containing user names, phone numbers, and location data was accessed without authorization, but notification will be delayed until our internal review is complete.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data breach notification needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "accessed without authorization",
+    );
+    expect(finding?.matchedText.toLowerCase()).toContain("notification will be delayed");
+  });
+
+  it("possible data incident process wording creates a YELLOW breach notification finding", () => {
+    const hits = analyze(
+      "Our incident response process includes reviewing possible data incidents and breach notification steps.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data breach notification needs review",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "YELLOW",
+      escalationRequired: false,
+    });
+  });
+
   it("suppresses duplicate generic personal-data findings when safeguards finding matches", () => {
     const hits = analyze(
       "We protect customer personal data using organizational, administrative, and technical safeguards. Customer personal data is protected during storage, processing, and transfer through technical and administrative measures. These safeguards help protect personal data throughout the service.",
@@ -242,6 +296,19 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
 
     expect(privacyTitles).toContain("Personal data collection notice may be incomplete");
     expect(privacyTitles).not.toContain("Personal data referenced");
+  });
+
+  it("suppresses duplicate generic personal-data findings when breach notification finding matches", () => {
+    const hits = analyze(
+      "If customer personal data is exposed during a security incident, we may notify affected users only if we determine the issue is material.",
+    );
+    const privacyTitles = hits
+      .filter((h) => h.category === "PRIVACY_CONFIDENTIALITY")
+      .map((h) => h.title);
+
+    expect(privacyTitles).toContain("Personal data breach notification needs review");
+    expect(privacyTitles).not.toContain("Personal data referenced");
+    expect(privacyTitles).not.toContain("Personal data safeguards claim needs review");
   });
 
   it("suppresses the overlapping generic personal-data finding when the specific disclosure finding matches", () => {

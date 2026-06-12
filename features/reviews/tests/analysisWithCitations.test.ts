@@ -364,6 +364,85 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     expect(result.review.finalDecision).toBeNull();
   });
 
+  it("personal-data breach notification finding attaches PDPL Article 20 and suppresses generic personal-data noise", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "If customer personal data is exposed during a security incident, we may notify affected users only if we determine the issue is material.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data breach notification needs review",
+    );
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.evidence?.toLowerCase()).toContain(
+      "customer personal data is exposed during a security incident",
+    );
+    expect(
+      result.findings.some((f) => f.title === "Personal data referenced"),
+    ).toBe(false);
+    expect(
+      result.findings.some(
+        (f) => f.title === "Personal data safeguards claim needs review",
+      ),
+    ).toBe(false);
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    );
+
+    const bundle = await citationBundleForFinding(ctx.sourcesRepo, finding!);
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+        "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+      ]),
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("unauthorized access breach notification finding attaches PDPL Article 20", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "A database containing user names, phone numbers, and location data was accessed without authorization, but notification will be delayed until our internal review is complete.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data breach notification needs review",
+    );
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
   it("NCA cybersecurity compliance claim attaches NCA ECC citations before ECL advertising citations", async () => {
     await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
     const r = await ctx.svc.createReviewRequest(baseUser, {
