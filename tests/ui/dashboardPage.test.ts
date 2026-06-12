@@ -12,6 +12,7 @@ const PAGE = path.resolve(
   "..",
   "app",
   "(dashboard)",
+  "dashboard",
   "page.tsx",
 );
 

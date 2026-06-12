@@ -12,7 +12,6 @@ const PAGE = path.resolve(
   "..",
   "app",
   "(dashboard)",
-  "intro",
   "page.tsx",
 );
 
@@ -109,7 +108,13 @@ describe("intro page — backend boundaries", () => {
 });
 
 describe("sidebar — exposes the intro page", () => {
-  it("links to /intro", () => {
-    expect(read(SIDEBAR)).toMatch(/["']\/intro["']/);
+  it("links to the root intro route and lists Introduction first", () => {
+    const src = read(SIDEBAR);
+    expect(src).toMatch(/href:\s*["']\/["'],\s*label:\s*["']Introduction["']/);
+    const introIdx = src.indexOf("Introduction");
+    const dashIdx = src.indexOf("Dashboard");
+    expect(introIdx).toBeGreaterThan(-1);
+    expect(dashIdx).toBeGreaterThan(-1);
+    expect(introIdx).toBeLessThan(dashIdx);
   });
 });

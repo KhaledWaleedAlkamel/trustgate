@@ -8,6 +8,7 @@ const DASHBOARD = path.resolve(
   "..",
   "app",
   "(dashboard)",
+  "dashboard",
   "page.tsx",
 );
 
