@@ -184,6 +184,17 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 - **NCA ECC first selective seed**: NCA ECC is `SELECTIVE`, not `DEEP`. Planning docs exist for the source profile, acquisition checklist, and control map. The first five NCA ECC demo/internal retrieval source units are seeded: `NCA_ECC_SCOPE_APPLICABILITY`, `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT`, `NCA_ECC_2_7_DATA_INFORMATION_PROTECTION`, `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT`, and `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY`.
 - **NCA ECC document facts**: Essential Cybersecurity Controls (ECC – 2: 2024), National Cybersecurity Authority, Public / TLP White, English version available, Arabic version binding for meaning/interpretation, 4 main domains, 28 subdomains, 108 main controls, and 92 subcontrols.
 - **NCA ECC rule/citation behavior**: NCA/cybersecurity compliance claims now create the specific finding "NCA cybersecurity compliance claim needs evidence." Access-control claims preserve sentence-level matched text and cite `Essential Cybersecurity Controls (ECC - 2: 2024) · Control 2.2 — Identity and access management`. Third-party/vendor claims preserve sentence-level matched text and cite `Essential Cybersecurity Controls (ECC - 2: 2024) · Control 4.1 — Third-party cybersecurity`. Incident/threat-management claims now create "Cybersecurity incident and threat management claim needs review" and cite `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` first. Personal-data breach notification remains routed to PDPL Article 20. Manual UI verification confirmed both the access-control claim → ECC 2.2 citation and third-party/vendor claim → ECC 4.1 citation paths.
+- **Pilot scenario coverage**: curated end-to-end pilot scenarios now exercise review creation, deterministic advisory findings, citation attachment, and the rule that human review remains separate from `finalDecision`. These tests are regression coverage only, not production validation.
+
+| Scenario | Expected primary source unit | Status |
+|---|---|---|
+| PDPL purpose-change | `PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION` | Tested |
+| PDPL notice at collection | `PDPL_ARTICLE_13_NOTICE_AT_COLLECTION` | Tested |
+| PDPL breach notification | `PDPL_ARTICLE_20_BREACH_NOTIFICATION` | Tested |
+| NCA access control | `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT` | Tested |
+| NCA incident/threat management | `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` | Tested |
+| NCA third-party cybersecurity | `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY` | Tested |
+
 - **NIST and OWASP package status**: normalized source packages exist at `docs/source_packages/NIST_AI_RMF_SOURCE_PACKAGE.md` and `docs/source_packages/OWASP_LLM_TOP_10_SOURCE_PACKAGE.md`. They are not implemented, not production eligible, and require source custody/version verification plus owner approval before any retrieval/citation eligibility. Both are non-binding international guidance and do not prove KSA legal or regulatory compliance.
 - **Planning docs**: `docs/SOURCE_INVENTORY.md`, `docs/SOURCE_INGESTION_PRIORITY_MATRIX.md`, `docs/SOURCE_INGESTION_STRATEGY.md`, PDPL profile/plan/map/checklist docs, NCA ECC profile/checklist/control-map docs, and NIST/OWASP source packages track source work. The full PDPL is not ingested; NCA ECC is not fully ingested; NIST and OWASP are not seeded; pilot owner approval, Arabic binding-language verification, source custody/version verification, and broader source-unit expansion remain pending.
 - **Auto-attach**: rule-based and AI findings both auto-attach approved source units via `citations.attachmentService.attachCitationsForFinding`. `quote` and `relevanceNote` are left `null` until a human reviewer enriches them.
@@ -225,8 +236,8 @@ A real provider remains explicitly out of scope until: (a) an approved-provider 
 ## 9. Test status
 
 ```
-Test Files: 55 passed
-Tests:      544 passed
+Test Files: 56 passed
+Tests:      550 passed
 Typecheck:  no errors
 Lint:       no warnings
 ```

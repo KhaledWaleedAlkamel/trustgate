@@ -64,7 +64,7 @@ export const PRIVACY_RULES: Rule[] = [
   {
     id: "PC.PERSONAL_DATA_COLLECTION_NOTICE_SENSITIVE",
     pattern:
-      /\b(?:collect|gather)\b[^.!?\n]{0,180}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information|health\s+data|location\s+data|children'?s\s+data|minor(?:s)?\s+data|sensitive\s+data)\b[^.!?\n]{0,180}\b(?:sensitive|location|health|children|minors?|broad\s+third[-\s]?party\s+sharing|third[-\s]?party\s+sharing)\b|\b(?:collect|gather)\b[^.!?\n]{0,180}\b(?:health\s+data|location\s+data|children'?s\s+data|minor(?:s)?\s+data|sensitive\s+data)\b/i,
+      /\b(?:collect|gather)\b[^.!?\n]{0,180}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information|customer\s+phone\s+numbers?|phone\s+numbers?|delivery\s+locations?|usage\s+history|health\s+data|location\s+data|children'?s\s+data|minor(?:s)?\s+data|sensitive\s+data)\b[^.!?\n]{0,180}\b(?:sensitive|location|delivery\s+locations?|health|children|minors?|broad\s+third[-\s]?party\s+sharing|third[-\s]?party\s+sharing)\b|\b(?:collect|gather)\b[^.!?\n]{0,180}\b(?:health\s+data|location\s+data|delivery\s+locations?|children'?s\s+data|minor(?:s)?\s+data|sensitive\s+data)\b/i,
     category: "PRIVACY_CONFIDENTIALITY",
     severity: "RED",
     title: "Personal data collection notice may be incomplete",
@@ -74,7 +74,7 @@ export const PRIVACY_RULES: Rule[] = [
   {
     id: "PC.PERSONAL_DATA_COLLECTION_NOTICE",
     pattern:
-      /\b(?:collect|gather)\b[^.!?\n]{0,160}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information)\b(?![^.!?\n]{0,120}\b(?:from\s+(?:public sources?|another source|third[-\s]?part(?:y|ies)|partners?|vendors?)|publicly available sources?|collected\s+for|future marketing|analytics|partner recommendations?|product improvement|purpose change|other purposes?|privacy policy|notice|transparent|transparency|consent|share|disclose|provide|protect|safeguards?|security|organizational|administrative|technical)\b)/i,
+      /\b(?:collect|gather)\b[^.!?\n]{0,160}\b(?:personal\s+data|customer\s+(?:personal\s+)?data|customer\s+information|customer\s+phone\s+numbers?|phone\s+numbers?|delivery\s+locations?|usage\s+history)\b(?![^.!?\n]{0,120}\b(?:from\s+(?:public sources?|another source|third[-\s]?part(?:y|ies)|partners?|vendors?)|publicly available sources?|collected\s+for|future marketing|analytics|partner recommendations?|product improvement|purpose change|other purposes?|privacy policy|notice|transparent|transparency|consent|share|disclose|provide|protect|safeguards?|security|organizational|administrative|technical)\b)/i,
     category: "PRIVACY_CONFIDENTIALITY",
     severity: "YELLOW",
     title: "Personal data collection notice may be incomplete",
