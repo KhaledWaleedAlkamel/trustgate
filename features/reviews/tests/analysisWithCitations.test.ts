@@ -290,6 +290,80 @@ describe("rule-based analysis auto-attaches citations from ECL", () => {
     expect(result.review.finalDecision).toBeNull();
   });
 
+  it("personal-data collection notice finding attaches PDPL Article 13 and suppresses generic personal-data noise", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We collect customer personal data during signup.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data collection notice may be incomplete",
+    );
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "YELLOW",
+      escalationRequired: false,
+    });
+    expect(finding?.evidence?.toLowerCase()).toContain(
+      "collect customer personal data during signup",
+    );
+    expect(
+      result.findings.some((f) => f.title === "Personal data referenced"),
+    ).toBe(false);
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    );
+
+    const bundle = await citationBundleForFinding(ctx.sourcesRepo, finding!);
+    expect(bundle.primarySourceUnits.map((r) => r.unit.unitKey)).toContain(
+      "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    );
+    expect(bundle.requiredContextUnits.map((r) => r.unit.unitKey)).toEqual(
+      expect.arrayContaining([
+        "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+        "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+        "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+      ]),
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("sensitive collection notice finding escalates and still attaches PDPL Article 13", async () => {
+    await seedPdplDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
+    const r = await ctx.svc.createReviewRequest(baseUser, {
+      title: "x",
+      mode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      inputText:
+        "We collect customer health data and location data during onboarding.",
+    });
+
+    const result = await ctx.svc.analyzeReviewForUser(baseUser, r.id);
+    const finding = result.findings.find(
+      (f) => f.title === "Personal data collection notice may be incomplete",
+    );
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+
+    const persistedCitationKeys = ctx.citations.records
+      .filter((c) => c.findingId === finding!.id)
+      .map((c) => ctx.sourcesRepo.units.find((u) => u.id === c.sourceUnitId)!.unitKey);
+    expect(persistedCitationKeys[0]).toBe(
+      "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    );
+    expect(result.review.finalDecision).toBeNull();
+  });
+
   it("NCA cybersecurity compliance claim attaches NCA ECC citations before ECL advertising citations", async () => {
     await seedNcaEccDemoSourceUnits({ sources: ctx.sourcesRepo }, ORG);
     const r = await ctx.svc.createReviewRequest(baseUser, {

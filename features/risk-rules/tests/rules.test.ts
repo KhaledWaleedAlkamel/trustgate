@@ -183,6 +183,43 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     );
   });
 
+  it("personal-data collection without notice details creates a notice-at-collection finding", () => {
+    const hits = analyze(
+      "We collect customer personal data during signup.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data collection notice may be incomplete",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "YELLOW",
+      escalationRequired: false,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "collect customer personal data during signup",
+    );
+    expect(finding?.matchedText.toLowerCase()).not.toBe("personal data");
+  });
+
+  it("sensitive personal-data collection notice wording escalates to RED", () => {
+    const hits = analyze(
+      "We collect customer health data and location data during onboarding.",
+    );
+    const finding = hits.find(
+      (h) => h.title === "Personal data collection notice may be incomplete",
+    );
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+      escalationRequired: true,
+    });
+    expect(finding?.matchedText.toLowerCase()).toContain(
+      "collect customer health data and location data",
+    );
+  });
+
   it("suppresses duplicate generic personal-data findings when safeguards finding matches", () => {
     const hits = analyze(
       "We protect customer personal data using organizational, administrative, and technical safeguards. Customer personal data is protected during storage, processing, and transfer through technical and administrative measures. These safeguards help protect personal data throughout the service.",
@@ -192,6 +229,18 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
       .map((h) => h.title);
 
     expect(privacyTitles).toContain("Personal data safeguards claim needs review");
+    expect(privacyTitles).not.toContain("Personal data referenced");
+  });
+
+  it("suppresses duplicate generic personal-data findings when collection notice finding matches", () => {
+    const hits = analyze(
+      "We collect customer personal data during signup.",
+    );
+    const privacyTitles = hits
+      .filter((h) => h.category === "PRIVACY_CONFIDENTIALITY")
+      .map((h) => h.title);
+
+    expect(privacyTitles).toContain("Personal data collection notice may be incomplete");
     expect(privacyTitles).not.toContain("Personal data referenced");
   });
 

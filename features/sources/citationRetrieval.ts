@@ -44,6 +44,7 @@ export const CATEGORY_TO_UNIT_KEYS: Record<string, string[]> = {
     "PDPL_ARTICLE_5_CONSENT",
     "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
     "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+    "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
     "PDPL_ARTICLE_15_DISCLOSURE",
     "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
     "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
@@ -276,7 +277,7 @@ function isPurposeLimitationFinding(input: CitationRetrievalInput): boolean {
   const hasPurposeChange = /\b(collected for|purpose limitation|purpose change|other purposes?|different purposes?|future marketing|analytics|partner recommendations?|product improvement)\b/.test(
     text,
   );
-  const hasCollectionSource = /\b(collect(?:ed|ion)?|from public sources?|another source|third[-\s]?party partners?|publicly available sources?)\b/.test(
+  const hasCollectionSource = /\b(from public sources?|another source|third[-\s]?party partners?|publicly available sources?)\b/.test(
     text,
   );
   return (
@@ -284,6 +285,37 @@ function isPurposeLimitationFinding(input: CitationRetrievalInput): boolean {
     hasPersonalData &&
     (hasPurposeChange || hasCollectionSource)
   );
+}
+
+function isPrivacyPolicyTransparencyFinding(input: CitationRetrievalInput): boolean {
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ].join(" ").toLowerCase();
+  const hasPersonalDataOrCollection = /\b(personal data|customer data|customer personal data|customer information|collection|collecting)\b/.test(
+    text,
+  );
+  const hasPrivacyPolicy = /\b(privacy policy|policy available|available before collecting)\b/.test(
+    text,
+  );
+  return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasPersonalDataOrCollection && hasPrivacyPolicy;
+}
+
+function isNoticeAtCollectionFinding(input: CitationRetrievalInput): boolean {
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ].join(" ").toLowerCase();
+  const hasPersonalData = /\b(personal data|customer data|customer personal data|customer information|health data|location data|sensitive data)\b/.test(
+    text,
+  );
+  const hasCollection = /\b(collect|collecting|collection|gather)\b/.test(text);
+  const hasNotice = /\b(notice at collection|collection notice|notice details|notice may be incomplete|transparency details)\b/.test(
+    text,
+  );
+  return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasPersonalData && hasCollection && hasNotice;
 }
 
 function isPersonalDataSafeguardsFinding(input: CitationRetrievalInput): boolean {
@@ -399,22 +431,43 @@ export function makeCitationRetrievalService(
       });
 
       let primaryUnits = scored.slice(0, limit).map((s) => s.unit);
+      const isPrivacyPolicyTransparency = isPrivacyPolicyTransparencyFinding(input);
       const isPurposeLimitation = isPurposeLimitationFinding(input);
-      if (isPurposeLimitation) {
+      const isNoticeAtCollection = isNoticeAtCollectionFinding(input);
+      const isPartnerDisclosure = isPartnerDisclosureFinding(input);
+      if (isPrivacyPolicyTransparency) {
+        const article12 = primaryUnits.find(
+          (u) => u.unitKey === "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+        );
+        if (article12) primaryUnits = [article12];
+      }
+      if (!isPrivacyPolicyTransparency && isPurposeLimitation) {
         const article10 = primaryUnits.find(
           (u) => u.unitKey === "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
         );
         if (article10) primaryUnits = [article10];
       }
-      if (!isPurposeLimitation && isPartnerDisclosureFinding(input)) {
+      if (
+        !isPrivacyPolicyTransparency &&
+        !isPurposeLimitation &&
+        isNoticeAtCollection
+      ) {
+        const article13 = primaryUnits.find(
+          (u) => u.unitKey === "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+        );
+        if (article13) primaryUnits = [article13];
+      }
+      if (!isPrivacyPolicyTransparency && !isPurposeLimitation && !isNoticeAtCollection && isPartnerDisclosure) {
         const article15 = primaryUnits.find(
           (u) => u.unitKey === "PDPL_ARTICLE_15_DISCLOSURE",
         );
         if (article15) primaryUnits = [article15];
       }
       if (
+        !isPrivacyPolicyTransparency &&
         !isPurposeLimitation &&
-        !isPartnerDisclosureFinding(input) &&
+        !isNoticeAtCollection &&
+        !isPartnerDisclosure &&
         isPersonalDataSafeguardsFinding(input)
       ) {
         const article19 = primaryUnits.find(

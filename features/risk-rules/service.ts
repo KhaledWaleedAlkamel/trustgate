@@ -63,7 +63,9 @@ function suppressOverlappingGenericPrivacyFindings(hits: RuleHit[]): RuleHit[] {
       (h.ruleId === "PC.PARTNER_DATA_DISCLOSURE" ||
         h.ruleId === "PC.PERSONAL_DATA_SAFEGUARDS" ||
         h.ruleId === "PC.PERSONAL_DATA_PURPOSE_CHANGE" ||
-        h.ruleId === "PC.PERSONAL_DATA_COLLECTION_SOURCE"),
+        h.ruleId === "PC.PERSONAL_DATA_COLLECTION_SOURCE" ||
+        h.ruleId === "PC.PERSONAL_DATA_COLLECTION_NOTICE" ||
+        h.ruleId === "PC.PERSONAL_DATA_COLLECTION_NOTICE_SENSITIVE"),
   );
   if (specificPrivacyHits.length === 0) return hits;
 
@@ -281,7 +283,9 @@ function buildRuleHit(rule: (typeof RULES)[number], text: string, m: RegExpExecA
   } else if (
     rule.id === "PC.PERSONAL_DATA_SAFEGUARDS" ||
     rule.id === "PC.PERSONAL_DATA_PURPOSE_CHANGE" ||
-    rule.id === "PC.PERSONAL_DATA_COLLECTION_SOURCE"
+    rule.id === "PC.PERSONAL_DATA_COLLECTION_SOURCE" ||
+    rule.id === "PC.PERSONAL_DATA_COLLECTION_NOTICE" ||
+    rule.id === "PC.PERSONAL_DATA_COLLECTION_NOTICE_SENSITIVE"
   ) {
     match = expandSentenceMatch(text, m);
   } else {

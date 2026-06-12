@@ -240,6 +240,27 @@ export const PDPL_UNITS: PdplUnitSeed[] = [
     ],
   },
   {
+    unitKey: "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    unitLabel: "Article 13",
+    title: "Notice at collection",
+    text:
+      "When collecting Personal Data, the Controller shall inform the Data Subject of notice details including the purpose and legal basis of Collection, whether Collection is required or optional, the Controller identity, and other information stated in Article 13.",
+    unitType: "ARTICLE",
+    legalWeight: "BINDING",
+    topicTags: [
+      "notice at collection",
+      "transparency",
+      "personal data collection",
+      "notice details",
+      "data subject",
+      "controller",
+      "collection purpose",
+      "legal basis",
+      "required or optional",
+      "privacy",
+    ],
+  },
+  {
     unitKey: "PDPL_ARTICLE_15_DISCLOSURE",
     unitLabel: "Article 15",
     title: "Disclosure of personal data",
@@ -331,6 +352,22 @@ const PDPL_DEPENDENCIES: Array<{
     toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
     note:
       "Article 1 Collection, Data Subject, Controller, and Processor definitions provide required context for Article 12 transparency.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    toKey: "PDPL_ARTICLE_1_PERSONAL_DATA_DEFINITION",
+    note: "Article 1 Personal Data definition provides required context for Article 13 notice at collection.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    toKey: "PDPL_ARTICLE_1_CONTROLLER_PROCESSOR_DEFINITIONS",
+    note:
+      "Article 1 Controller, Data Subject, and Collection definitions provide required context for Article 13 notice at collection.",
+  },
+  {
+    fromKey: "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+    toKey: "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+    note: "Article 12 privacy policy and transparency provides related notice context for Article 13 notice at collection.",
   },
   {
     fromKey: "PDPL_ARTICLE_15_DISCLOSURE",
