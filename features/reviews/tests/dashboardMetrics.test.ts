@@ -214,6 +214,7 @@ describe("dashboard page — layering", () => {
       "..",
       "app",
       "(dashboard)",
+      "dashboard",
       "page.tsx",
     );
     const text = fs.readFileSync(file, "utf8");
@@ -231,6 +232,7 @@ describe("dashboard page — layering", () => {
       "..",
       "app",
       "(dashboard)",
+      "dashboard",
       "page.tsx",
     );
     const text = fs.readFileSync(file, "utf8");

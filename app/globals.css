@@ -8,4 +8,265 @@
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* ─── Trust Gate — premium dark glass cockpit (homepage) ──────────── */
+
+@layer utilities {
+  .tg-page-dark {
+    background: radial-gradient(
+        120% 80% at 50% -10%,
+        rgba(56, 189, 248, 0.18),
+        transparent 55%
+      ),
+      radial-gradient(
+        80% 60% at 90% 30%,
+        rgba(99, 102, 241, 0.18),
+        transparent 60%
+      ),
+      radial-gradient(
+        80% 60% at 10% 70%,
+        rgba(16, 185, 129, 0.12),
+        transparent 60%
+      ),
+      linear-gradient(180deg, #050914 0%, #0b1326 50%, #050914 100%);
+    color: rgb(226 232 240);
+  }
+  .tg-grid {
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(
+        90deg,
+        rgba(148, 163, 184, 0.06) 1px,
+        transparent 1px
+      );
+    background-size: 40px 40px;
+    background-position: -1px -1px;
+    mask-image: radial-gradient(
+      ellipse at top,
+      black 35%,
+      transparent 85%
+    );
+    -webkit-mask-image: radial-gradient(
+      ellipse at top,
+      black 35%,
+      transparent 85%
+    );
+  }
+  .tg-glass {
+    background-color: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: saturate(140%) blur(16px);
+    -webkit-backdrop-filter: saturate(140%) blur(16px);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.06) inset,
+      0 0 0 1px rgba(15, 23, 42, 0.5),
+      0 30px 60px -30px rgba(2, 6, 23, 0.8);
+  }
+  .tg-glass-soft {
+    background-color: rgba(15, 23, 42, 0.38);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    backdrop-filter: saturate(140%) blur(14px);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.05) inset,
+      0 12px 32px -16px rgba(2, 6, 23, 0.6);
+  }
+  .tg-edge-top {
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      rgba(148, 163, 184, 0.35),
+      transparent
+    );
+  }
+  .tg-edge-bottom {
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      rgba(148, 163, 184, 0.2),
+      transparent
+    );
+  }
+  .tg-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .tg-hover-lift {
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 220ms ease;
+  }
+  .tg-hover-lift:hover {
+    transform: translateY(-2px);
+    border-color: rgba(148, 163, 184, 0.28);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.08) inset,
+      0 0 0 1px rgba(15, 23, 42, 0.6),
+      0 36px 80px -30px rgba(2, 6, 23, 0.95);
+  }
+  .tg-btn-primary {
+    background-image: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+    color: rgb(2 6 23);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.6) inset,
+      0 1px 1px rgba(2, 6, 23, 0.4),
+      0 12px 30px -8px rgba(148, 163, 184, 0.35);
+    transition:
+      transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 200ms;
+  }
+  .tg-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.7) inset,
+      0 1px 1px rgba(2, 6, 23, 0.4),
+      0 18px 40px -10px rgba(148, 163, 184, 0.45);
+  }
+  .tg-btn-ghost {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: rgb(226 232 240);
+    backdrop-filter: blur(8px);
+    transition:
+      transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      background-color 200ms,
+      border-color 200ms;
+  }
+  .tg-btn-ghost:hover {
+    transform: translateY(-1px);
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(148, 163, 184, 0.4);
+  }
+  .tg-chip-active {
+    background-color: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    color: rgb(110 231 183);
+  }
+  .tg-chip-pending {
+    background-color: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    color: rgb(252 211 77);
+  }
+  .tg-chip-planned {
+    background-color: rgba(148, 163, 184, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: rgb(203 213 225);
+  }
+  .tg-chip-ref {
+    background-color: rgba(167, 139, 250, 0.1);
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    color: rgb(196 181 253);
+  }
+  .tg-sev-red {
+    background-color: rgba(244, 63, 94, 0.12);
+    border: 1px solid rgba(244, 63, 94, 0.32);
+    color: rgb(253 164 175);
+  }
+  .tg-sev-yellow {
+    background-color: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    color: rgb(252 211 77);
+  }
+  .tg-sev-green {
+    background-color: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    color: rgb(110 231 183);
+  }
+}
+
+/* Motion */
+@keyframes tg-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes tg-pulse-soft {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+@keyframes tg-beam-drift {
+  0%, 100% {
+    transform: translate3d(-3%, -1%, 0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(3%, 1%, 0);
+    opacity: 1;
+  }
+}
+@keyframes tg-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes tg-rail-draw {
+  from {
+    stroke-dashoffset: 360;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@layer utilities {
+  .tg-fade-up {
+    animation: tg-fade-up 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .tg-delay-1 { animation-delay: 70ms; }
+  .tg-delay-2 { animation-delay: 140ms; }
+  .tg-delay-3 { animation-delay: 220ms; }
+  .tg-delay-4 { animation-delay: 300ms; }
+  .tg-delay-5 { animation-delay: 380ms; }
+  .tg-delay-6 { animation-delay: 460ms; }
+  .tg-pulse-soft { animation: tg-pulse-soft 2.4s ease-in-out infinite; }
+  .tg-beam-drift { animation: tg-beam-drift 18s ease-in-out infinite; }
+  .tg-shimmer {
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(148, 163, 184, 0.22) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: tg-shimmer 5.5s ease-in-out infinite;
+  }
+  .tg-rail-draw {
+    stroke-dasharray: 360;
+    animation: tg-rail-draw 1600ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-fade-up,
+  .tg-pulse-soft,
+  .tg-beam-drift,
+  .tg-shimmer,
+  .tg-rail-draw,
+  .tg-hover-lift,
+  .tg-btn-primary,
+  .tg-btn-ghost {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tg-hover-lift:hover,
+  .tg-btn-primary:hover,
+  .tg-btn-ghost:hover {
+    transform: none !important;
+  }
 }
