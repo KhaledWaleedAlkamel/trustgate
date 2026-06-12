@@ -16,14 +16,37 @@ Current seeded source material:
 
 - **Saudi E-Commerce Law (`sa-ecommerce-law`)** — seeded for citation-pipeline grounding; article text is still placeholder text pending ingestion review.
 - **`[DEMO] Draft Internal Proposal & Commercial Commitments Policy`** — demo/draft source material only. It demonstrates internal-policy grounding for proposal and commercial-commitment findings in local/demo modes. It is not an approved real company policy, must not be presented as official policy, and is excluded from production citation retrieval by default based on source profile metadata.
-- **SDAIA Personal Data Protection Law (`sa-pdpl`)** — first verified-for-demo source seed is live from the official English SDAIA PDF. Exactly three source units are seeded: `PDPL_ARTICLE_1_DEFINITIONS`, `PDPL_ARTICLE_5_CONSENT`, and `PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY`. Article 1 is global definitions/context; Articles 5 and 12 depend on Article 1. Production retrieval allows these official PDPL source units.
+- **SDAIA Personal Data Protection Law (`sa-pdpl`)** — verified-for-demo source units are live from the official English SDAIA PDF. PDPL is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include Article 1 definition source units, Article 5 consent, Article 10 collection/purpose limitation, Article 12 privacy policy/transparency, Article 15 disclosure, and Article 19 safeguards. Production retrieval allows these official PDPL source units.
+- **NCA Essential Cybersecurity Controls ECC-2:2024 (`sa-nca-ecc-2024`)** — first selective demo/internal retrieval source units are live. NCA ECC is `ACTIVE_SELECTIVE` and partially implemented. Seeded units include scope/applicability, Control 2.2 identity and access management, Control 2.7 data/information protection, and Control 4.1 third-party cybersecurity. NCA ECC 2.13 incident/threat management is not seeded yet.
 
 Current planning artifacts:
 
 - **PDPL source profile and article map** — [`source_profiles/PDPL_SOURCE_PROFILE.md`](source_profiles/PDPL_SOURCE_PROFILE.md), [`source_profiles/PDPL_SOURCE_UNITS_PLAN.md`](source_profiles/PDPL_SOURCE_UNITS_PLAN.md), and [`source_profiles/PDPL_ARTICLE_MAP.md`](source_profiles/PDPL_ARTICLE_MAP.md) track the verified-for-demo seed and remaining planned PDPL work.
+- **NCA ECC profile and control map** — [`source_profiles/NCA_ECC_SOURCE_PROFILE.md`](source_profiles/NCA_ECC_SOURCE_PROFILE.md), [`source_profiles/NCA_ECC_SOURCE_ACQUISITION_CHECKLIST.md`](source_profiles/NCA_ECC_SOURCE_ACQUISITION_CHECKLIST.md), and [`source_profiles/NCA_ECC_CONTROL_MAP.md`](source_profiles/NCA_ECC_CONTROL_MAP.md) track selective KSA cybersecurity-control work.
+- **NIST AI RMF source package** — [`source_packages/NIST_AI_RMF_SOURCE_PACKAGE.md`](source_packages/NIST_AI_RMF_SOURCE_PACKAGE.md) is ready as a future selective planning package. It is not implemented and is not production eligible.
+- **OWASP LLM Top 10 source package** — [`source_packages/OWASP_LLM_TOP_10_SOURCE_PACKAGE.md`](source_packages/OWASP_LLM_TOP_10_SOURCE_PACKAGE.md) is ready as a future selective planning package. It is not implemented and is not production eligible.
 - **This inventory** — catalogs planned sources and ingestion order. It does not mean the listed sources are already available for retrieval.
 
 No PDF upload flow or source workbench exists.
+
+## Seven-source status plan
+
+| # | Source | Status | Current implementation state |
+|---|---|---|---|
+| 1 | PDPL | `ACTIVE_SELECTIVE` | Partially implemented; official English PDF verified for demo; Arabic governing text verification and pilot approval remain pending. |
+| 2 | PDPL Implementing Regulation | `PENDING_DEPENDENCY` | Not implemented; wait for a specific PDPL article dependency. |
+| 3 | NCA ECC 2-2024 | `ACTIVE_SELECTIVE` | Partially implemented; first four selective source units seeded; Arabic binding interpretation and owner approval remain pending. |
+| 4 | MoC advertising / misleading-advertising enforcement source | `REFERENCE_ONLY` | Not implemented; illustrative only, not binding law. |
+| 5 | NIST AI RMF | `FUTURE_SELECTIVE` | Source package ready; no seed data or retrieval behavior implemented. |
+| 6 | OWASP LLM Top 10 | `FUTURE_SELECTIVE` | Source package ready; no seed data or retrieval behavior implemented. |
+| 7 | ISO/IEC 42001 | `REFERENCE_ONLY` | Metadata/reference only unless licensed-content rights are confirmed. |
+
+OWASP and NIST are non-binding international guidance. They do not prove KSA
+legal or regulatory compliance, and they are not production eligible until
+source custody/version verification and owner approval are complete. Source
+approval means retrieval/citation eligibility only. Trust Gate does not provide
+legal advice or compliance certification, and the human reviewer records the
+final internal decision.
 
 ---
 
@@ -39,10 +62,10 @@ No PDF upload flow or source workbench exists.
 | **Relevant review modes** | `PROPOSAL_CUSTOMER_MESSAGE_REVIEW`, `PUBLIC_CLAIMS_REVIEW`, `LEGAL_PRE_REVIEW` |
 | **Expected document structure** | Chapter-based with numbered articles; Arabic text governs; official English translation available |
 | **Suggested source unit type** | `ARTICLE` (main body); `DEFINITIONS` (Chapter 1 terms); `CROSS_LAW_CONTEXT` (SDAIA implementing regulation references) |
-| **Ingestion priority** | 1 — highest; first three demo source units are seeded |
+| **Ingestion priority** | 1 — highest; `ACTIVE_SELECTIVE`, partially implemented |
 | **Ingestion complexity** | Medium — bilingual; definitions section is a global-context unit; several articles depend on Article 1 definitions |
-| **Approval needed before retrieval?** | First three units are approved for demo retrieval/citation eligibility only; pilot owner approval remains pending |
-| **Notes / limitations** | Verified for demo only from the official English SDAIA PDF. Arabic governing text verification remains pending. The full PDPL is not ingested. Do not treat the English translation as the authoritative Arabic text or as legal advice. |
+| **Approval needed before retrieval?** | Seeded units are approved for demo retrieval/citation eligibility only; pilot owner approval remains pending |
+| **Notes / limitations** | Verified for demo only from the official English SDAIA PDF. Seeded coverage includes Article 1 definitions, Article 5 consent, Article 10 collection/purpose limitation, Article 12 transparency, Article 15 disclosure, and Article 19 safeguards. Arabic governing text verification remains pending. The full PDPL is not ingested. Do not treat the English translation as the authoritative Arabic text or as legal advice. |
 
 ---
 
@@ -79,8 +102,8 @@ No PDF upload flow or source workbench exists.
 | **Suggested source unit type** | `CONTROL` for individual controls; `CHAPTER` for domain-level context; `DEFINITIONS` for the glossary |
 | **Ingestion priority** | 3 |
 | **Ingestion complexity** | Medium-high — the control hierarchy is two or three levels deep; parent-level context is needed to interpret leaf controls; `isGlobalContext` on domain headers may be appropriate |
-| **Approval needed before retrieval?** | Yes |
-| **Notes / limitations** | NCA publishes official Arabic and English versions. Verify which language version is being cited. Controls that apply to specific sectors (government, CNI) should carry `profileNotes` scoping them appropriately so reviewers are not misled about applicability. |
+| **Approval needed before retrieval?** | First four units are approved for demo/internal retrieval/citation eligibility only; security/compliance owner approval remains pending |
+| **Notes / limitations** | NCA ECC is `ACTIVE_SELECTIVE`, partially implemented. Seeded units: `NCA_ECC_SCOPE_APPLICABILITY`, `NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT`, `NCA_ECC_2_7_DATA_INFORMATION_PROTECTION`, and `NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY`. `NCA_ECC_2_13_INCIDENT_THREAT_MANAGEMENT` is not seeded yet. English version is available; Arabic version is binding for meaning/interpretation. Do not claim compliance certification. |
 
 ---
 
@@ -115,10 +138,10 @@ No PDF upload flow or source workbench exists.
 | **Relevant review modes** | `AI_OUTPUT_SOURCE_REVIEW`, `LEGAL_PRE_REVIEW` |
 | **Expected document structure** | Part-based (Framing, Core, Profiles, Roadmap); Core has four functions (Govern, Map, Measure, Manage) each with categories and subcategories |
 | **Suggested source unit type** | `SECTION` for Core functions/categories; `DEFINITIONS` for the glossary; `EXAMPLE` for worked examples |
-| **Ingestion priority** | 5 |
+| **Ingestion priority** | 5 — `FUTURE_SELECTIVE`; source package ready |
 | **Ingestion complexity** | Medium — the Core structure is well-defined but cross-references between functions are numerous; scope-limiting by relevant function (Map, Measure, Manage) may be more practical than ingesting the full framework |
-| **Approval needed before retrieval?** | Yes |
-| **Notes / limitations** | **This is US-origin voluntary guidance, not KSA law or regulation.** Must not be cited as if it imposes legal obligations in Saudi Arabia. Citation surfaces must carry `governingTextNote: "NIST AI RMF is international voluntary guidance. It does not impose legal obligations in Saudi Arabia."` The document is a NIST publication and is in the public domain for use; however, confirm licensing conditions for the specific edition used. |
+| **Approval needed before retrieval?** | Yes; source custody/version verification and owner approval are pending |
+| **Notes / limitations** | Source package exists at `docs/source_packages/NIST_AI_RMF_SOURCE_PACKAGE.md`, but no NIST seed data or retrieval behavior is implemented. **This is voluntary international guidance, not KSA law or regulation.** It must not be cited as if it imposes legal obligations in Saudi Arabia or proves KSA legal/regulatory compliance. Confirm custody, version, and edition-specific terms before any source unit becomes production eligible. |
 
 ---
 
@@ -134,10 +157,10 @@ No PDF upload flow or source workbench exists.
 | **Relevant review modes** | `AI_OUTPUT_SOURCE_REVIEW`, `LEGAL_PRE_REVIEW` |
 | **Expected document structure** | Numbered list of 10 risk categories; each entry contains description, examples, prevention guidance, and references |
 | **Suggested source unit type** | `SECTION` per risk entry; `CROSS_LAW_CONTEXT` for preamble/scope; `EXAMPLE` for illustrative examples within each entry |
-| **Ingestion priority** | 4 |
+| **Ingestion priority** | 4 — `FUTURE_SELECTIVE`; source package ready |
 | **Ingestion complexity** | Low — well-structured, numbered entries, no complex dependency tree; the 10 entries can each be one source unit |
-| **Approval needed before retrieval?** | Yes |
-| **Notes / limitations** | OWASP publishes this under an open license (confirm edition-specific license). The list is updated frequently — source units must be version-tagged (e.g., "OWASP LLM Top 10 — 2025 edition") so that retrieval citations are not confused across versions. This is security guidance, not law; citation surfaces must not imply legal obligation. |
+| **Approval needed before retrieval?** | Yes; source custody/version verification and owner approval are pending |
+| **Notes / limitations** | Source package exists at `docs/source_packages/OWASP_LLM_TOP_10_SOURCE_PACKAGE.md`, but no OWASP seed data or retrieval behavior is implemented. OWASP is non-binding international security guidance, not law, and does not prove KSA legal/regulatory compliance. Confirm custody, version, edition, and license before any source unit becomes production eligible. |
 
 ---
 

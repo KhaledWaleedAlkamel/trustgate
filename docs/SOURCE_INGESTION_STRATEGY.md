@@ -66,14 +66,30 @@ A one-size-fits-all chunker would silently destroy legal meaning. So we do **not
 Not every source document deserves the same ingestion depth. Use
 [`SOURCE_INGESTION_PRIORITY_MATRIX.md`](SOURCE_INGESTION_PRIORITY_MATRIX.md) to
 classify sources as `DEEP`, `SELECTIVE`, `REFERENCE_ONLY`, or `DEFERRED` before
-writing any seed data. Current strategy: PDPL remains the only `DEEP` source and
-must still expand slowly; NCA ECC is `SELECTIVE` for KSA compliance-oriented
-cybersecurity controls and should not be fully ingested. After the first NCA ECC
-selective source units, return to PDPL MVP completion before expanding more NCA
-controls; keep NCA incident management deferred until explicitly selected.
-After PDPL Article 19 safeguards, continue with Article 10 collection/purpose
-limitation, then Article 13 notice details, then Article 25/26 marketing
-communications/marketing consent. Do not start Article 29 yet.
+writing any seed data.
+
+Current seven-source library plan:
+
+| Source | Status | Strategy |
+|---|---|---|
+| PDPL | `ACTIVE_SELECTIVE` | Partially implemented. PDPL is the only current `DEEP` source, but it must still expand slowly through verified source units, dependencies, and retrieval tests. |
+| PDPL Implementing Regulation | `PENDING_DEPENDENCY` | Wait until a specific seeded PDPL article requires regulation context. |
+| NCA ECC 2-2024 | `ACTIVE_SELECTIVE` | Partially implemented. Keep selective for KSA cybersecurity controls; do not ingest the full ECC catalog. |
+| Ministry of Commerce advertising / misleading-advertising enforcement source | `REFERENCE_ONLY` | Illustrative context only, not binding authority. |
+| NIST AI RMF | `FUTURE_SELECTIVE` | Source package is ready, but no source units are implemented. Non-binding international guidance; does not prove KSA legal or regulatory compliance. |
+| OWASP LLM Top 10 | `FUTURE_SELECTIVE` | Source package is ready, but no source units are implemented. Non-binding international guidance; useful for future AI/security review only after custody/version verification and owner approval. |
+| ISO/IEC 42001 | `REFERENCE_ONLY` | Licensed-content caution. Do not copy standard text without rights clearance. |
+
+After PDPL Article 10 collection/purpose limitation, continue with Article 13
+notice details, then Article 25/26 marketing communications/marketing consent.
+Do not start Article 29 yet because cross-border transfer needs careful
+dependency handling with the Implementing Regulation.
+
+OWASP and NIST source packages are planning artifacts only. They are not
+production eligible until source custody/version verification and owner approval
+are complete. Source approval means retrieval/citation eligibility only. Human
+reviewers still record the final internal decision. Trust Gate does not provide
+legal advice or compliance certification.
 
 ## How a new document is ingested
 
