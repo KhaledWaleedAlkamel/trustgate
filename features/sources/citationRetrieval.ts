@@ -357,6 +357,69 @@ function isPersonalDataSafeguardsFinding(input: CitationRetrievalInput): boolean
   return input.findingCategory === "PRIVACY_CONFIDENTIALITY" && hasPersonalData && hasSafeguards;
 }
 
+// Signal-based primary pruning for PRIVACY_CONFIDENTIALITY findings.
+//
+// Why: the privacy seed map carries 11 keys (PDPL Articles 5/10/12/13/15/19/20,
+// ECL Article 5, NCA ECC 2.2/2.7/4.1). When none of the collapse-to-single
+// locks above fire on a privacy finding, the top-DEFAULT_LIMIT scored list
+// survives, which can drag in disclosure / safeguards / cybersecurity /
+// consent / e-commerce units that the matched text gives no support for.
+// This pass keeps a unit only when its required signal is present in the
+// combined finding text. The category seed map, ranking, locks, NCA ECC
+// override, and dependency expansion are all unchanged.
+//
+// Universal anchors: PDPL Articles 12 (privacy policy transparency) and 13
+// (notice at collection) are not gated — they are the natural anchors for
+// privacy collection rules even when the matched span is brief.
+//
+// Defensive floor: if pruning would empty primaryUnits, the original list is
+// returned unchanged. The pruner is allowed to narrow the surface but never
+// to leave a privacy finding source-less.
+const PRIVACY_PRIMARY_SIGNAL_REGEX: Record<string, RegExp> = {
+  PDPL_ARTICLE_5_CONSENT:
+    /\b(?:consent|opt[-\s]?in|opt[-\s]?out|withdraw(?:al)?|authoriz(?:e|ed|ation))\b/,
+  PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION:
+    /\b(?:purpose|future|other purposes?|different purposes?|new purposes?|additional purposes?|marketing|analytics|recommendations?|product improvement|repurpose|collected for)\b/,
+  PDPL_ARTICLE_15_DISCLOSURE:
+    /\b(?:share|sharing|shared|disclos(?:e|ed|ure)|provide to|transferred to|partners?|third[-\s]?part(?:y|ies)|vendors?)\b/,
+  PDPL_ARTICLE_19_SECURITY_SAFEGUARDS:
+    /\b(?:safeguards?|protect(?:ion|ed)?|encrypt(?:ion|ed)?|security measures?|access controls?|technical measures?|organizational|administrative|monitoring|storage|transfer)\b/,
+  PDPL_ARTICLE_20_BREACH_NOTIFICATION:
+    /\b(?:breach|leak(?:ed)?|expos(?:e|ed|ure)|incident|compromis(?:e|ed))\b/,
+  NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT:
+    /\b(?:identity|access|privileged|authentication|access reviews?)\b/,
+  NCA_ECC_2_7_DATA_INFORMATION_PROTECTION:
+    /\b(?:data protection|information protection|confidential information|classif(?:y|ication)|cybersecurity requirements|security requirements)\b/,
+  NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY:
+    /\b(?:third[-\s]?part(?:y|ies)|vendors?|external part|service providers?|partners?)\b/,
+  ECL_ARTICLE_5:
+    /\b(?:consumer|e[-\s]?commerce|electronic commerce|online (?:store|merchant)|merchant)\b/,
+};
+
+function prunePrivacyPrimariesBySignal(
+  primaryUnits: SourceUnitRecord[],
+  input: CitationRetrievalInput,
+): SourceUnitRecord[] {
+  if (input.findingCategory !== "PRIVACY_CONFIDENTIALITY") return primaryUnits;
+  if (primaryUnits.length <= 1) return primaryUnits;
+
+  const text = [
+    input.findingTitle,
+    input.findingReason,
+    input.matchedText,
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const kept = primaryUnits.filter((unit) => {
+    const requiredSignal = PRIVACY_PRIMARY_SIGNAL_REGEX[unit.unitKey];
+    if (!requiredSignal) return true; // unmapped keys (Article 12, 13) are universal anchors
+    return requiredSignal.test(text);
+  });
+
+  return kept.length > 0 ? kept : primaryUnits;
+}
+
 function preferredNcaEccUnitKey(
   input: CitationRetrievalInput,
 ): string | null {
@@ -520,6 +583,11 @@ export function makeCitationRetrievalService(
         );
         if (preferred) primaryUnits = [preferred];
       }
+
+      // Signal-based pruning. Narrows the survivors of the seed-by-category
+      // ranker when no collapse-to-single lock has fired. Scoped to
+      // PRIVACY_CONFIDENTIALITY; other categories pass through untouched.
+      primaryUnits = prunePrivacyPrimariesBySignal(primaryUnits, input);
 
       // Expand dependencies. Bookkeeping kept linear; only same-org +
       // APPROVED targets are followed.

@@ -82,6 +82,37 @@ Phase 1 and beyond MUST reuse the following rather than introducing parallel con
 
 ---
 
+## Update — Privacy primary signal pruning (implemented)
+
+Manual testing surfaced source dumping on plain privacy collection statements
+(e.g. "We collect customer personal data during account setup to create and
+manage the customer account."). The seed map for
+`PRIVACY_CONFIDENTIALITY` carries 11 unit keys; when none of the
+collapse-to-single lock heuristics fire, the top-`DEFAULT_LIMIT` ranked list
+survives unfiltered, pulling in disclosure, safeguards, consent,
+cybersecurity, and e-commerce units irrespective of signal support.
+
+Fix: a deterministic signal-based pruner in
+[features/sources/citationRetrieval.ts](../features/sources/citationRetrieval.ts),
+scoped to `PRIVACY_CONFIDENTIALITY`, applied after the existing locks and
+NCA ECC override. Each gateable unit declares the regex it needs in the
+combined finding text to remain primary. Articles 12 and 13 stay exempt as
+universal notice/transparency anchors. A defensive floor keeps the original
+list if pruning would empty it.
+
+- `CATEGORY_TO_UNIT_KEYS` is unchanged — sources remain retrievable and
+  dependency-expandable.
+- Lock heuristics for Article 10 / 13 / 15 / 19 / 20 are unchanged.
+- Other categories pass through untouched.
+
+Tests landed in
+[features/sources/tests/citationRetrieval.test.ts](../features/sources/tests/citationRetrieval.test.ts)
+cover: account-setup collection, plain personal-data reference (no lock),
+purpose-change, partner disclosure, safeguards, non-privacy passthrough, and
+the defensive empty-floor case.
+
+---
+
 ## Update — PDPL Article 10 deterministic metadata v1 (implemented)
 
 Phase 0 §5 defined a small English-only deterministic tag set for PDPL

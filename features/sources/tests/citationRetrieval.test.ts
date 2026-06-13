@@ -480,6 +480,188 @@ describe("retrieveCitationsForFinding — org isolation", () => {
   });
 });
 
+describe("retrieveCitationsForFinding — privacy primary signal pruning", () => {
+  let ctx: ReturnType<typeof build>;
+  beforeEach(() => {
+    ctx = build();
+  });
+
+  // Helper: seed the full PRIVACY_CONFIDENTIALITY map so the ranker has
+  // every keyed candidate. The pruner is what we're really testing.
+  function seedAllPrivacyUnits() {
+    const policy = ps(ORG);
+    ctx.repo.policySources.push(policy);
+    const keys = [
+      "ECL_ARTICLE_5",
+      "PDPL_ARTICLE_5_CONSENT",
+      "PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION",
+      "PDPL_ARTICLE_12_PRIVACY_POLICY_TRANSPARENCY",
+      "PDPL_ARTICLE_13_NOTICE_AT_COLLECTION",
+      "PDPL_ARTICLE_15_DISCLOSURE",
+      "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+      "PDPL_ARTICLE_20_BREACH_NOTIFICATION",
+      "NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT",
+      "NCA_ECC_2_7_DATA_INFORMATION_PROTECTION",
+      "NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY",
+    ];
+    for (const unitKey of keys) {
+      ctx.repo.units.push(
+        unit(policy.id, { unitKey, title: unitKey, topicTags: [unitKey] }),
+      );
+    }
+  }
+
+  it("simple account-setup collection: locks to Article 13 and never drags in Article 15/19, NCA ECC, or ECL 5", async () => {
+    seedAllPrivacyUnits();
+    const bundle = await ctx.svc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data collection notice may be incomplete",
+      findingReason:
+        "Personal data collection statements may need clearer notice-at-collection and transparency details.",
+      matchedText:
+        "collect customer personal data during account setup to create and manage the customer account",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    // The notice-at-collection lock fires on "notice may be incomplete" in
+    // the title, so we expect a tight single-source result.
+    expect(keys).toEqual(["PDPL_ARTICLE_13_NOTICE_AT_COLLECTION"]);
+    // Explicit anti-dumping assertions — the manual-test offenders.
+    expect(keys).not.toContain("PDPL_ARTICLE_15_DISCLOSURE");
+    expect(keys).not.toContain("PDPL_ARTICLE_19_SECURITY_SAFEGUARDS");
+    expect(keys).not.toContain("PDPL_ARTICLE_5_CONSENT");
+    expect(keys).not.toContain("NCA_ECC_2_7_DATA_INFORMATION_PROTECTION");
+    expect(keys).not.toContain("NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY");
+    expect(keys).not.toContain("ECL_ARTICLE_5");
+  });
+
+  it("when no lock fires, prunes Article 15/19/5 and NCA ECC units that have no signal in the text", async () => {
+    seedAllPrivacyUnits();
+    // Construct a privacy finding whose title/reason/matchedText avoid every
+    // collapse-to-single lock phrase ("notice may be incomplete", "privacy
+    // policy", "future marketing", "share with partners", "safeguards", etc.)
+    // so the top-8 list reaches the pruner intact.
+    const bundle = await ctx.svc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data referenced",
+      findingReason: "Statements about personal data trigger privacy-law review.",
+      matchedText: "personal data",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    // Universal anchors stay; gated keys without signals are pruned.
+    expect(keys).not.toContain("PDPL_ARTICLE_15_DISCLOSURE");
+    expect(keys).not.toContain("PDPL_ARTICLE_19_SECURITY_SAFEGUARDS");
+    expect(keys).not.toContain("PDPL_ARTICLE_5_CONSENT");
+    expect(keys).not.toContain("NCA_ECC_2_2_IDENTITY_ACCESS_MANAGEMENT");
+    expect(keys).not.toContain("NCA_ECC_2_7_DATA_INFORMATION_PROTECTION");
+    expect(keys).not.toContain("NCA_ECC_4_1_THIRD_PARTY_CYBERSECURITY");
+    expect(keys).not.toContain("ECL_ARTICLE_5");
+    // Pruner never empties the list — at least one anchor survives.
+    expect(keys.length).toBeGreaterThan(0);
+  });
+
+  it("purpose-change wording still locks to PDPL Article 10 as primary", async () => {
+    seedAllPrivacyUnits();
+    const bundle = await ctx.svc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data purpose change needs review",
+      findingReason:
+        "Using or processing personal data for purposes beyond the collection context requires purpose-limitation review.",
+      matchedText:
+        "use customer personal data collected during account setup for future marketing and analytics",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    expect(keys).toEqual(["PDPL_ARTICLE_10_COLLECTION_PURPOSE_LIMITATION"]);
+  });
+
+  it("partner/disclosure wording still locks to PDPL Article 15 as primary", async () => {
+    seedAllPrivacyUnits();
+    const bundle = await ctx.svc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data disclosure to partners",
+      findingReason:
+        "Sharing, disclosure, access, or use of customer personal data by partners or third parties requires privacy review.",
+      matchedText: "share customer personal data with selected partners",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    expect(keys).toEqual(["PDPL_ARTICLE_15_DISCLOSURE"]);
+  });
+
+  it("safeguards wording still locks to PDPL Article 19 as primary", async () => {
+    seedAllPrivacyUnits();
+    // Text must avoid the partner-disclosure verb set (use/access/share/
+    // disclose/partner/third-part) so the safeguards lock can fire ahead of
+    // partner-disclosure in the lock chain.
+    const bundle = await ctx.svc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data safeguards claim needs review",
+      findingReason:
+        "Claims about safeguards or protection measures for personal data require review against the applicable personal-data safeguards source unit.",
+      matchedText:
+        "protect customer personal data with organizational, administrative, and technical safeguards",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey);
+    expect(keys).toEqual(["PDPL_ARTICLE_19_SECURITY_SAFEGUARDS"]);
+  });
+
+  it("non-privacy categories are not touched by privacy pruning", async () => {
+    // A misleading-claim finding with the full ECL seed list must still
+    // return its category-matched primaries unchanged.
+    const policy = ps(ORG);
+    ctx.repo.policySources.push(policy);
+    ctx.repo.units.push(
+      unit(policy.id, { unitKey: "ECL_ARTICLE_10", title: "Advertising compliance" }),
+      unit(policy.id, { unitKey: "ECL_ARTICLE_11", title: "Disclosures" }),
+      unit(policy.id, { unitKey: "ECL_ARTICLE_12", title: "Transparency" }),
+      unit(policy.id, { unitKey: "ECL_ARTICLE_18", title: "Penalties" }),
+    );
+    const bundle = await ctx.svc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PUBLIC_CLAIMS_REVIEW",
+      findingCategory: "MISLEADING_CLAIM",
+      findingTitle: "Unsupported claim",
+      findingReason: "x",
+      matchedText: "x",
+    });
+    const keys = bundle.primarySourceUnits.map((r) => r.unit.unitKey).sort();
+    expect(keys).toEqual([
+      "ECL_ARTICLE_10",
+      "ECL_ARTICLE_11",
+      "ECL_ARTICLE_12",
+      "ECL_ARTICLE_18",
+    ]);
+  });
+
+  it("defensive floor: if pruning would empty primaries, the original list is preserved", async () => {
+    // Seed only gated units (no Article 12 / 13 anchor) with no signals
+    // present in the finding text. The pruner would otherwise return [].
+    const policy = ps(ORG);
+    ctx.repo.policySources.push(policy);
+    ctx.repo.units.push(
+      unit(policy.id, { unitKey: "PDPL_ARTICLE_15_DISCLOSURE" }),
+      unit(policy.id, { unitKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS" }),
+    );
+    const bundle = await ctx.svc.retrieveCitationsForFinding({
+      organizationId: ORG,
+      reviewMode: "PROPOSAL_CUSTOMER_MESSAGE_REVIEW",
+      findingCategory: "PRIVACY_CONFIDENTIALITY",
+      findingTitle: "Personal data referenced",
+      findingReason: "x",
+      matchedText: "personal data",
+    });
+    expect(bundle.primarySourceUnits.length).toBeGreaterThan(0);
+  });
+});
+
 describe("retrieveCitationsForFinding — structural & side-effect-free", () => {
   it("retrieval module does not import an AI provider or reach external code paths", async () => {
     const fs = await import("node:fs");
