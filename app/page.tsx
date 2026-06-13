@@ -76,9 +76,8 @@ function TGLogo({ size = 28 }: { size?: number }) {
     >
       <defs>
         <linearGradient id="tgGate" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7dd3fc" />
-          <stop offset="0.5" stopColor="#a5b4fc" />
-          <stop offset="1" stopColor="#6ee7b7" />
+          <stop offset="0" stopColor="#cbd5e1" />
+          <stop offset="1" stopColor="#94a3b8" />
         </linearGradient>
       </defs>
       <rect
@@ -157,7 +156,7 @@ export default function IntroPage() {
       {/* Background grid + drifting beams */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
         <div className="absolute inset-0 tg-grid" />
-        <div className="absolute -top-40 left-1/2 h-[640px] w-[110%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(56,189,248,0.25),rgba(99,102,241,0.18)_40%,transparent_70%)] blur-3xl tg-beam-drift" />
+        <div className="absolute -top-40 left-1/2 h-[420px] w-[80%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(120,140,170,0.10),transparent_70%)] blur-3xl" />
         <div className="absolute inset-x-0 top-0 h-px tg-edge-top" />
       </div>
 
@@ -211,8 +210,8 @@ export default function IntroPage() {
             <div className="tg-fade-up flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-300">
                 <span aria-hidden="true" className="relative inline-flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/60 tg-pulse-soft" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-slate-300/40 tg-pulse-soft" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-slate-300" />
                 </span>
                 Advisory · pending human review
               </span>
@@ -275,7 +274,7 @@ export default function IntroPage() {
             <div className="tg-fade-up tg-delay-2 relative">
               <div
                 aria-hidden="true"
-                className="absolute -inset-6 rounded-[32px] bg-[radial-gradient(60%_60%_at_20%_20%,rgba(56,189,248,0.28),transparent_60%),radial-gradient(60%_60%_at_80%_80%,rgba(167,139,250,0.24),transparent_60%)] blur-2xl"
+                className="absolute -inset-2 rounded-[28px] bg-[radial-gradient(70%_60%_at_50%_0%,rgba(120,140,170,0.10),transparent_70%)] blur-2xl"
               />
               <div className="tg-glass relative overflow-hidden rounded-3xl p-5">
                 {/* Window header */}
@@ -286,7 +285,7 @@ export default function IntroPage() {
                     <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 tg-tabular">REV-4821</span>
                   </div>
                   <span className="tg-chip-pending inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-400 tg-pulse-soft" />
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
                     Pending human
                   </span>
                 </div>
@@ -348,17 +347,17 @@ export default function IntroPage() {
                   </div>
                   <ol className="mt-2 space-y-1.5 text-[11.5px] text-slate-400">
                     <li className="flex items-center gap-2">
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                       <span className="text-slate-200">Review submitted</span>
                       <span className="ml-auto tg-tabular">14:28</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                       <span className="text-slate-200">Findings generated · 2 advisory</span>
                       <span className="ml-auto tg-tabular">14:29</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-400 tg-pulse-soft" />
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300 tg-pulse-soft" />
                       <span className="text-slate-200">Awaiting reviewer</span>
                       <span className="ml-auto tg-tabular">14:32</span>
                     </li>
@@ -407,9 +406,9 @@ export default function IntroPage() {
               <line x1="0" y1="6" x2="1000" y2="6" stroke="url(#tgRail)" strokeWidth="1.5" className="tg-rail-draw" />
               <defs>
                 <linearGradient id="tgRail" x1="0" x2="1" y1="0" y2="0">
-                  <stop offset="0" stopColor="#7dd3fc" stopOpacity="0" />
-                  <stop offset="0.5" stopColor="#7dd3fc" stopOpacity="0.7" />
-                  <stop offset="1" stopColor="#a5b4fc" stopOpacity="0" />
+                  <stop offset="0" stopColor="#cbd5e1" stopOpacity="0" />
+                  <stop offset="0.5" stopColor="#cbd5e1" stopOpacity="0.45" />
+                  <stop offset="1" stopColor="#cbd5e1" stopOpacity="0" />
                 </linearGradient>
               </defs>
             </svg>
@@ -546,7 +545,7 @@ export default function IntroPage() {
       {/* ─── FINAL CTA ───────────────────────────────────────────── */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-20 sm:py-24 lg:px-10">
         <div className="tg-glass tg-fade-up relative overflow-hidden rounded-3xl p-8 sm:p-12">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_15%_20%,rgba(56,189,248,0.22),transparent_60%),radial-gradient(60%_60%_at_85%_80%,rgba(167,139,250,0.18),transparent_60%)] tg-beam-drift" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_0%,rgba(148,163,184,0.08),transparent_70%)]" />
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px tg-edge-top" />
           <div className="relative flex flex-wrap items-start justify-between gap-8">
             <div className="max-w-xl">

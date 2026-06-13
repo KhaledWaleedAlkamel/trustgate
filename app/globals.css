@@ -90,12 +90,12 @@ body {
       border-color 220ms ease;
   }
   .tg-hover-lift:hover {
-    transform: translateY(-2px);
-    border-color: rgba(148, 163, 184, 0.28);
+    transform: translateY(-1px);
+    border-color: rgba(148, 163, 184, 0.22);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.08) inset,
-      0 0 0 1px rgba(15, 23, 42, 0.6),
-      0 36px 80px -30px rgba(2, 6, 23, 0.95);
+      0 1px 0 rgba(255, 255, 255, 0.05) inset,
+      0 0 0 1px rgba(15, 23, 42, 0.55),
+      0 18px 36px -24px rgba(2, 6, 23, 0.7);
   }
   .tg-btn-primary {
     background-image: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
@@ -131,39 +131,39 @@ body {
     border-color: rgba(148, 163, 184, 0.4);
   }
   .tg-chip-active {
-    background-color: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.32);
-    color: rgb(110 231 183);
+    background-color: rgba(45, 91, 86, 0.18);
+    border: 1px solid rgba(94, 145, 138, 0.28);
+    color: rgb(167 213 200);
   }
   .tg-chip-pending {
-    background-color: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.32);
-    color: rgb(252 211 77);
+    background-color: rgba(94, 80, 53, 0.22);
+    border: 1px solid rgba(146, 124, 84, 0.3);
+    color: rgb(218 200 162);
   }
   .tg-chip-planned {
-    background-color: rgba(148, 163, 184, 0.1);
-    border: 1px solid rgba(148, 163, 184, 0.24);
+    background-color: rgba(148, 163, 184, 0.08);
+    border: 1px solid rgba(148, 163, 184, 0.2);
     color: rgb(203 213 225);
   }
   .tg-chip-ref {
-    background-color: rgba(167, 139, 250, 0.1);
-    border: 1px solid rgba(167, 139, 250, 0.3);
-    color: rgb(196 181 253);
+    background-color: rgba(120, 130, 158, 0.14);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: rgb(199 209 226);
   }
   .tg-sev-red {
-    background-color: rgba(244, 63, 94, 0.12);
-    border: 1px solid rgba(244, 63, 94, 0.32);
-    color: rgb(253 164 175);
+    background-color: rgba(110, 65, 76, 0.22);
+    border: 1px solid rgba(170, 110, 124, 0.3);
+    color: rgb(220 180 188);
   }
   .tg-sev-yellow {
-    background-color: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.32);
-    color: rgb(252 211 77);
+    background-color: rgba(94, 80, 53, 0.22);
+    border: 1px solid rgba(146, 124, 84, 0.3);
+    color: rgb(218 200 162);
   }
   .tg-sev-green {
-    background-color: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.32);
-    color: rgb(110 231 183);
+    background-color: rgba(45, 91, 86, 0.18);
+    border: 1px solid rgba(94, 145, 138, 0.28);
+    color: rgb(167 213 200);
   }
 }
 
