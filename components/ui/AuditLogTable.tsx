@@ -70,6 +70,25 @@ export function actionLabel(action: string): string {
   return ACTION_LABEL[action] ?? humanizeEnum(action);
 }
 
+function actionTone(action: string): string {
+  if (action === "REVIEW_REQUEST_CREATED") {
+    return "border-emerald-200 bg-emerald-50 text-emerald-800";
+  }
+  if (action === "REVIEW_REQUEST_ANALYZED") {
+    return "border-blue-200 bg-blue-50 text-blue-800";
+  }
+  if (action === "AI_REVIEW_COMPLETED" || action === "PROMPT_RUN_RECORDED") {
+    return "border-amber-200 bg-amber-50 text-amber-800";
+  }
+  if (action === "REVIEW_DECISION_RECORDED" || action === "APPROVAL_RECORDED") {
+    return "border-violet-200 bg-violet-50 text-violet-800";
+  }
+  if (action === "SOURCE_UNIT_APPROVED" || action === "SOURCE_UNIT_DEPRECATED") {
+    return "border-slate-200 bg-slate-50 text-slate-700";
+  }
+  return "border-slate-200 bg-white text-slate-700";
+}
+
 export function reviewModeLabel(value: unknown): string | null {
   if (typeof value !== "string") return null;
   return REVIEW_MODE_LABEL[value] ?? humanizeEnum(value);
@@ -162,23 +181,33 @@ export function AuditEventRow({ event }: { event: AuditViewEvent }) {
   const summary = summarize(event);
   const actorDisplay = event.actorEmail ?? event.actorId ?? "—";
   return (
-    <tr className="border-t border-slate-100">
-      <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">
-        {new Date(event.createdAt).toLocaleString()}
+    <tr className="group border-t border-slate-100 transition-colors hover:bg-slate-50/80">
+      <td className="px-4 py-3 align-top">
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-semibold text-slate-950">
+            {actionLabel(event.action)}
+          </span>
+          <span
+            className={`w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${actionTone(event.action)}`}
+          >
+            {event.entityType}
+          </span>
+        </div>
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-xs font-medium text-slate-800">
-        {actionLabel(event.action)}
+      <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-600">
+        <div className="font-medium text-slate-800">{actorDisplay}</div>
+        <div className="mt-1 text-[11px] text-slate-500">
+          {new Date(event.createdAt).toLocaleString()}
+        </div>
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-700">
-        {actorDisplay}
+      <td className="px-4 py-3 align-top">
+        <div className="max-w-[16rem] truncate font-mono text-[11px] text-slate-400">
+          {event.entityId}
+        </div>
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-700">
-        {event.entityType}
+      <td className="px-4 py-3 align-top text-xs leading-5 text-slate-700">
+        {summary}
       </td>
-      <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-slate-400">
-        {event.entityId}
-      </td>
-      <td className="px-3 py-2 text-xs text-slate-700">{summary}</td>
     </tr>
   );
 }
@@ -189,12 +218,10 @@ export function AuditLogTable({ events }: { events: AuditViewEvent[] }) {
       <table className="w-full border-collapse text-left">
         <thead>
           <tr className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-            <th className="px-3 py-2">Time</th>
-            <th className="px-3 py-2">Action</th>
-            <th className="px-3 py-2">Actor</th>
-            <th className="px-3 py-2">Entity type</th>
-            <th className="px-3 py-2">Entity id</th>
-            <th className="px-3 py-2">Details</th>
+            <th className="px-4 py-2.5">Action</th>
+            <th className="px-4 py-2.5">Actor / time</th>
+            <th className="px-4 py-2.5">Entity id</th>
+            <th className="px-4 py-2.5">Details</th>
           </tr>
         </thead>
         <tbody>

@@ -51,6 +51,23 @@ describe("audit page — copy boundaries", () => {
     expect(read()).toMatch(/No audit events recorded yet\./);
   });
 
+  it("contains the read-only activity workspace copy", () => {
+    const src = read();
+    expect(src).toMatch(/Read-only audit trail/i);
+    expect(src).toMatch(/Activity overview/i);
+    expect(src).toMatch(/Read-only activity record/i);
+    expect(src).toMatch(/Audit events support traceability/i);
+    expect(src).toMatch(/Not a regulatory attestation/i);
+  });
+
+  it("computes summary indicators from the loaded events", () => {
+    const src = read();
+    expect(src).toMatch(/events\.length/);
+    expect(src).toMatch(/countAction\(events, "REVIEW_REQUEST_ANALYZED"\)/);
+    expect(src).toMatch(/countAction\(events, "REVIEW_REQUEST_CREATED"\)/);
+    expect(src).toMatch(/countAction\(events, "AI_REVIEW_COMPLETED"\)/);
+  });
+
   it("avoids banned wording", () => {
     const src = read();
     expect(src).not.toMatch(/legally approved/i);
