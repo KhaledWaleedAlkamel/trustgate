@@ -1,41 +1,278 @@
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Card, CardHeader } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
+
+const statusStrip = [
+  { label: "Active selective", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+  { label: "Pending dependency", tone: "border-amber-200 bg-amber-50 text-amber-800" },
+  { label: "Future selective", tone: "border-sky-200 bg-sky-50 text-sky-800" },
+  { label: "Reference only", tone: "border-slate-200 bg-slate-50 text-slate-700" },
+  { label: "Excluded / licensed", tone: "border-rose-200 bg-rose-50 text-rose-800" },
+];
+
+const sources = [
+  {
+    name: "PDPL",
+    treatment: "ACTIVE_SELECTIVE",
+    status: "partially implemented",
+    eligibility: "Approved source units are eligible for retrieval/citation.",
+    production: "Pilot owner approval and Arabic verification remain pending.",
+    limitation: "Selective PDPL coverage only; not full legal coverage.",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  },
+  {
+    name: "PDPL Implementing Regulation",
+    treatment: "PENDING_DEPENDENCY",
+    status: "package ready, not implemented",
+    eligibility: "Not active retrieval until a PDPL dependency needs it.",
+    production: "production_eligible=false",
+    limitation:
+      "Requires exact regulation location verification; Arabic binding verification pending.",
+    tone: "border-amber-200 bg-amber-50 text-amber-800",
+  },
+  {
+    name: "NCA ECC 2-2024",
+    treatment: "ACTIVE_SELECTIVE",
+    status: "partially implemented",
+    eligibility: "Approved source units are eligible for retrieval/citation.",
+    production: "Owner approval and Arabic interpretation review remain pending.",
+    limitation: "Selective cybersecurity-control coverage only.",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  },
+  {
+    name: "MoC Trader's Guide / advertising reference",
+    treatment: "REFERENCE_ONLY",
+    status: "package ready / context only",
+    eligibility: "citation_eligible=false",
+    production: "production_eligible=false",
+    limitation: "Illustrative context only; not primary authority.",
+    tone: "border-slate-200 bg-slate-50 text-slate-700",
+  },
+  {
+    name: "NIST AI RMF",
+    treatment: "FUTURE_SELECTIVE",
+    status: "package ready, not implemented",
+    eligibility: "Not active retrieval.",
+    production: "production_eligible=false",
+    limitation: "International guidance; does not prove KSA legal or regulatory compliance.",
+    tone: "border-sky-200 bg-sky-50 text-sky-800",
+  },
+  {
+    name: "OWASP LLM Top 10",
+    treatment: "FUTURE_SELECTIVE",
+    status: "package ready, not implemented",
+    eligibility: "Not active retrieval.",
+    production: "production_eligible=false",
+    limitation: "International guidance; does not prove KSA legal or regulatory compliance.",
+    tone: "border-sky-200 bg-sky-50 text-sky-800",
+  },
+  {
+    name: "ISO/IEC 42001",
+    treatment: "EXCLUDED",
+    status: "licensed standard, not ingested unless access rights are obtained",
+    eligibility: "no source units; citation_eligible=false",
+    production: "production_eligible=false",
+    limitation: "Excluded from ingestion unless licensed access is obtained.",
+    tone: "border-rose-200 bg-rose-50 text-rose-800",
+  },
+];
+
+const principles = [
+  {
+    title: "Document profile before ingestion",
+    copy: "Each source needs a document-specific profile before any source unit becomes eligible.",
+  },
+  {
+    title: "No universal source splitting",
+    copy: "Source units follow articles, controls, definitions, or other meaningful document boundaries.",
+  },
+  {
+    title: "Dependencies preserved",
+    copy: "Definitions, scope, and related provisions stay linked so retrieval can show required context.",
+  },
+  {
+    title: "Eligibility only",
+    copy: "Approval controls retrieval/citation eligibility only; it is not content approval.",
+  },
+];
+
+const pdplCoverage = [
+  "Article 5 — Consent",
+  "Article 10 — Collection source / purpose limitation",
+  "Article 12 — Privacy policy transparency",
+  "Article 13 — Notice at collection",
+  "Article 15 — Disclosure",
+  "Article 19 — Security safeguards",
+  "Article 20 — Breach notification",
+];
+
+const ncaCoverage = [
+  "Scope applicability",
+  "2.2 — Identity and access management",
+  "2.7 — Data/information protection",
+  "2.13 — Incident and threat management",
+  "4.1 — Third-party cybersecurity",
+];
+
+function TreatmentChip({ label, tone }: { label: string; tone: string }) {
+  return (
+    <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${tone}`}>
+      {label}
+    </span>
+  );
+}
 
 export default function SourcesPage() {
   return (
-    <section>
+    <section className="space-y-6">
       <PageHeader
         title="Source units"
-        subtitle="Document-profile based ingestion. Each unit is approved for retrieval and citation eligibility — not legal approval, not compliance certification."
+        subtitle="Controlled source governance for advisory findings. Approved source units are eligible for retrieval/citation only."
+        actions={
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
+            Pending human review
+          </span>
+        }
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="No universal chunking"
-            subtitle="Every document has a profile before ingestion."
-          />
-          <p className="text-sm text-slate-700">
-            A source unit is the smallest unit that can be cited without misleading the
-            reviewer &mdash; an article, section, definitions block, example block, or
-            an explicit combined-article group. Dependencies between units are
-            recorded explicitly so retrieval can attach required context.
+      <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-sky-50 p-4 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-950">
+              Governance status
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Static source statuses; no live approval workflow is implemented here.
+            </p>
+          </div>
+          <p className="text-xs font-medium text-slate-500">
+            Active coverage is selective.
           </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {statusStrip.map((status) => (
+            <div
+              key={status.label}
+              className={`rounded-xl border px-3 py-2 text-xs font-semibold ${status.tone}`}
+            >
+              {status.label}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-3">
+          <h2 className="text-base font-semibold text-slate-950">
+            Source inventory
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            These statuses preserve which sources are active, pending, future,
+            reference-only, or excluded.
+          </p>
+        </div>
+        <div className="grid gap-3">
+          {sources.map((source) => (
+            <Card
+              key={source.name}
+              className="border-slate-200/80 bg-white/85 p-0 shadow-sm backdrop-blur"
+            >
+              <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)] lg:items-start">
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-semibold text-slate-950">
+                      {source.name}
+                    </h3>
+                    <TreatmentChip label={source.treatment} tone={source.tone} />
+                  </div>
+                  <p className="text-sm text-slate-700">{source.status}</p>
+                </div>
+
+                <div className="grid gap-2 text-xs text-slate-600 md:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                    <p className="font-semibold text-slate-900">Eligibility</p>
+                    <p className="mt-1">{source.eligibility}</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                    <p className="font-semibold text-slate-900">Production</p>
+                    <p className="mt-1">{source.production}</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                    <p className="font-semibold text-slate-900">Limitation</p>
+                    <p className="mt-1">{source.limitation}</p>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+        <Card className="bg-white/90 backdrop-blur">
+          <div className="mb-3">
+            <h2 className="text-base font-semibold text-slate-950">
+              Source unit principles
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Retrieval quality depends on source governance before ingestion.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {principles.map((principle) => (
+              <div
+                key={principle.title}
+                className="rounded-xl border border-slate-200 bg-slate-50/80 p-3"
+              >
+                <h3 className="text-sm font-semibold text-slate-950">
+                  {principle.title}
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-slate-600">
+                  {principle.copy}
+                </p>
+              </div>
+            ))}
+          </div>
         </Card>
 
-        <Card>
-          <CardHeader
-            title="What appears here later"
-            subtitle="Source-unit admin lands after the approval workflow."
-          />
-          <ul className="space-y-1.5 text-sm text-slate-700">
-            <li>Approved source units, grouped by policy source.</li>
-            <li>Document profile, citation style, governing-text note.</li>
-            <li>Dependency relations (Defines · Depends on · Related to).</li>
-            <li>Approval state changes are recorded in the audit log.</li>
-          </ul>
+        <Card className="bg-white/90 backdrop-blur">
+          <div className="mb-3">
+            <h2 className="text-base font-semibold text-slate-950">
+              Active selective coverage
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Implemented coverage is selective and source-backed; it is not
+              full legal or compliance coverage.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+              <h3 className="text-sm font-semibold text-emerald-950">PDPL</h3>
+              <ul className="mt-2 space-y-1 text-xs leading-5 text-emerald-950/80">
+                {pdplCoverage.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+              <h3 className="text-sm font-semibold text-sky-950">NCA ECC</h3>
+              <ul className="mt-2 space-y-1 text-xs leading-5 text-sky-950/80">
+                {ncaCoverage.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </Card>
-      </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-300 bg-slate-950 p-4 text-white shadow-sm">
+        <div className="grid gap-3 text-sm md:grid-cols-4">
+          <p>Source approval controls retrieval and citation eligibility only.</p>
+          <p>It is not legal approval.</p>
+          <p>It is not compliance certification.</p>
+          <p>Human reviewer records the final internal decision.</p>
+        </div>
+      </section>
     </section>
   );
 }
