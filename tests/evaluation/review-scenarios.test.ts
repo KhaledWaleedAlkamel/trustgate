@@ -113,6 +113,7 @@ async function buildPipeline(organizationId = ORG) {
     recommendations,
     promptRuns,
     provider: mockAIProvider,
+    citationRetrieval: retrieval,
     attachCitations,
   });
   const approvalsSvc = makeApprovalsService({
