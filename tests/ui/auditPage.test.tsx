@@ -193,6 +193,7 @@ describe("AuditEventRow — safe summary formatter", () => {
       row({
         action: "AI_REVIEW_COMPLETED",
         metadata: {
+          provider: "mock",
           model: "mock-trust-gate-v1",
           promptVersion: "p1.0",
           tokenInput: 42,
@@ -201,6 +202,7 @@ describe("AuditEventRow — safe summary formatter", () => {
       }),
     );
     expect(screen.getByText(/mock-trust-gate-v1/)).toBeInTheDocument();
+    expect(screen.getByText(/provider: mock/)).toBeInTheDocument();
     expect(screen.getByText(/p1\.0/)).toBeInTheDocument();
     expect(screen.getByText(/42/)).toBeInTheDocument();
     expect(screen.getByText(/240/)).toBeInTheDocument();
