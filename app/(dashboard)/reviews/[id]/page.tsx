@@ -8,6 +8,10 @@ import { runAIReviewAction } from "@/features/ai-review/actions";
 import { aiReviewService } from "@/features/ai-review/service";
 import { aiProviderDisplayName } from "@/features/ai-review/provider";
 import { citationsService } from "@/features/citations/service";
+import {
+  parseFindingMetadata,
+  TAG_LABELS,
+} from "@/features/findings/metadata";
 import { approvalsService } from "@/features/approvals/service";
 import { FINAL_DECISION_LABEL } from "@/features/approvals/types";
 import { ApprovalDecisionForm } from "@/components/ui/ApprovalDecisionForm";
@@ -598,6 +602,10 @@ export default async function ReviewDetailPage({
                 {findings.map((f) => {
                   const cites = citationsByFinding.get(f.id) ?? [];
                   const rail = f.severity ? SEV_RAIL[f.severity] : "bg-slate-200";
+                  const metadata = parseFindingMetadata(f.metadata);
+                  const activeTags = metadata
+                    ? TAG_LABELS.filter(({ key }) => metadata.tags[key])
+                    : [];
                   return (
                     <li key={f.id} className="relative px-5 py-5 sm:px-6">
                       <span aria-hidden="true" className={`absolute left-0 top-5 bottom-5 w-[3px] rounded-full ${rail}`} />
@@ -635,6 +643,65 @@ export default async function ReviewDetailPage({
                             “{f.evidence}”
                           </blockquote>
                         </figure>
+                      ) : null}
+
+                      {metadata ? (
+                        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-3">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                            Why this was flagged
+                          </div>
+                          {metadata.detectedSignals.length > 0 ? (
+                            <div className="mt-2">
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                Detected signals
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                {metadata.detectedSignals.map((s, i) => (
+                                  <span
+                                    key={`${s}-${i}`}
+                                    className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-700 ring-1 ring-inset ring-slate-200"
+                                  >
+                                    {s}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
+                          {activeTags.length > 0 ? (
+                            <div className="mt-3">
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                Rule-derived tags
+                              </div>
+                              <ul className="mt-1.5 grid gap-x-3 gap-y-1 text-[12px] leading-relaxed text-slate-700 sm:grid-cols-2">
+                                {activeTags.map(({ key, label }) => (
+                                  <li key={key} className="flex items-start gap-1.5">
+                                    <span
+                                      aria-hidden="true"
+                                      className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400"
+                                    />
+                                    <span>{label}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null}
+                          {metadata.reviewerFocus.length > 0 ? (
+                            <div className="mt-3">
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                Reviewer focus
+                              </div>
+                              <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[12px] leading-relaxed text-slate-700 marker:text-slate-400">
+                                {metadata.reviewerFocus.map((item, i) => (
+                                  <li key={`${item}-${i}`}>{item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null}
+                          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                            Rule-derived tags only. Not a risk score and not a
+                            compliance attestation.
+                          </p>
+                        </div>
                       ) : null}
 
                       {cites.length > 0 ? (

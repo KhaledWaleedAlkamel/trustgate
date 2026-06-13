@@ -10,6 +10,7 @@ import type {
 } from "@/features/findings/repository";
 import type { RiskAnalyzer, RuleHit } from "@/features/risk-rules/types";
 import type { AttachCitations } from "@/features/citations/attachmentService";
+import { extractPdplArticle10PurposeChangeMetadata } from "@/features/findings/metadata";
 import type { ReviewRequestRecord, ReviewsRepository } from "./repository";
 import type { RiskSeverity } from "./types";
 
@@ -70,6 +71,13 @@ export async function analyzeReview(
       confidence: null,
     });
     createdClaims.push(claim);
+    // v1 deterministic metadata is scoped to a single rule
+    // (PC.PERSONAL_DATA_PURPOSE_CHANGE). The extractor returns null for
+    // every other rule, so unrelated findings stay metadata-free.
+    const metadata = extractPdplArticle10PurposeChangeMetadata(
+      hit.ruleId,
+      hit.matchedText,
+    );
     const finding = await findings.createForReview({
       reviewRequestId: review.id,
       claimId: claim.id,
@@ -79,6 +87,7 @@ export async function analyzeReview(
       explanation: hit.explanation,
       evidence: hit.matchedText,
       escalationRequired: hit.escalationRequired,
+      metadata,
     });
     createdFindings.push(finding);
     await deps.attachCitations({

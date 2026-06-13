@@ -12,6 +12,10 @@ export interface RiskFindingRecord {
   explanation: string;
   evidence: string | null;
   escalationRequired: boolean;
+  // Deterministic rule-derived metadata. v1 only set by the PDPL Article 10
+  // purpose-change rule. Always re-parsed via Zod before rendering. Typed
+  // as `unknown` here to force a parse at the boundary.
+  metadata: unknown | null;
   createdAt: Date;
 }
 
@@ -24,4 +28,5 @@ export interface CreateFindingInput {
   explanation: string;
   evidence?: string | null;
   escalationRequired: boolean;
+  metadata?: unknown | null;
 }

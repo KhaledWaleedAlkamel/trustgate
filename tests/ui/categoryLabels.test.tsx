@@ -85,6 +85,7 @@ function buildReport(category: string): ReviewReportType {
           explanation: "Claim without comparative evidence.",
           evidence: "the best",
           escalationRequired: false,
+          metadata: null,
           createdAt: now,
         },
         citations: [

@@ -148,6 +148,7 @@ export class FakeFindingsRepository implements FindingsRepository {
       explanation: input.explanation,
       evidence: input.evidence ?? null,
       escalationRequired: input.escalationRequired,
+      metadata: input.metadata ?? null,
       createdAt: new Date(),
     };
     this.records.push(r);

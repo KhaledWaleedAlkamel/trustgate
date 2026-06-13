@@ -175,6 +175,11 @@ model RiskFinding {
   explanation        String       @db.Text
   evidence           String?      @db.Text
   escalationRequired Boolean      @default(false)
+  // Deterministic rule-derived metadata. Profile-keyed Zod-validated JSON.
+  // v1 only set by the PDPL Article 10 purpose-change rule. Other rules and
+  // AI-persisted findings leave this null. Render layer must guard on
+  // truthy + Zod re-parse — never trust the column blind.
+  metadata           Json?
   createdAt          DateTime     @default(now())
 
   reviewRequest   ReviewRequest           @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)

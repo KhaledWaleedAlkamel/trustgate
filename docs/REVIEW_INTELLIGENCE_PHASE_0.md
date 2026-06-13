@@ -82,6 +82,49 @@ Phase 1 and beyond MUST reuse the following rather than introducing parallel con
 
 ---
 
+## Update — PDPL Article 10 deterministic metadata v1 (implemented)
+
+Phase 0 §5 defined a small English-only deterministic tag set for PDPL
+Article 10 purpose-change findings. A follow-up decision gate approved
+implementing v1.
+
+**Scope shipped:**
+
+- Storage: `RiskFinding.metadata Json?` (Option A from Phase 0 §4), Zod-validated
+  in `features/findings/metadata.ts`. Migration:
+  `20260613140000_add_risk_finding_metadata` — additive, nullable.
+- Extractor: pure function keyed on rule id
+  `PC.PERSONAL_DATA_PURPOSE_CHANGE`. Other rules return null; AI-persisted
+  findings stay null.
+- Eight rule-derived boolean tags as listed in §5.
+- A short `detectedSignals` array (substrings actually present in the
+  matched evidence) and a fixed `reviewerFocus` list (with the
+  partner-related item appearing only when partner wording is detected).
+- Render: a "Why this was flagged" panel inside the deterministic finding
+  card, disclaiming the tags as rule-derived (not a risk score, not a
+  compliance attestation).
+
+**Why this was deliberately small:**
+
+- All tags map to substring tests over the rule's already-captured
+  evidence. No free-text semantic inference.
+- v1 covers one rule. Other PDPL articles (13, 15, 19, 20) and NCA ECC
+  items are deferred until this layer has shown its weight in pilot use.
+- Render-side `parseFindingMetadata` re-validates the stored JSON, so
+  tampered or stale rows render nothing rather than guessing.
+
+**Why the risk matrix is still deferred:**
+
+- Phase 0 §6 framed the matrix as *rule-attributed risk dimensions*, not
+  measured scoring. With one rule shipped, there is no signal to justify
+  rule-attributed dimensions beyond what severity / escalation already
+  encode. Revisit when at least 3–4 rules carry metadata.
+
+**Scope confirmed English-only.** Arabic binding work remains deferred
+per Phase 0 §8.
+
+---
+
 ## Update — AI-run advisory artifacts persistence (decision recorded)
 
 After Phase 0 was first written, a follow-up decision gate evaluated persisting

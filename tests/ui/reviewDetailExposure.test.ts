@@ -138,4 +138,29 @@ describe("review detail page — hidden intelligence exposure", () => {
     expect(t).toMatch(/aiAdvisory\.promptRun\.boundaryNotice \?/);
     expect(t).toMatch(/Boundary notice/);
   });
+
+  it("renders the 'Why this was flagged' block only when finding metadata is present", () => {
+    const t = pageText();
+    // The whole panel sits behind a truthy guard on the Zod-parsed metadata.
+    expect(t).toMatch(/parseFindingMetadata\(f\.metadata\)/);
+    expect(t).toMatch(/\{metadata \? \(/);
+    expect(t).toMatch(/Why this was flagged/);
+  });
+
+  it("renders detected signals, rule-derived tags, and reviewer focus inside the panel", () => {
+    const t = pageText();
+    expect(t).toMatch(/Detected signals/);
+    expect(t).toMatch(/metadata\.detectedSignals\.map/);
+    expect(t).toMatch(/Rule-derived tags/);
+    expect(t).toMatch(/activeTags\.map/);
+    expect(t).toMatch(/Reviewer focus/);
+    expect(t).toMatch(/metadata\.reviewerFocus\.map/);
+  });
+
+  it("disclaims the metadata as rule-derived, not measured scoring or compliance attestation", () => {
+    const t = pageText();
+    expect(t).toMatch(
+      /Rule-derived tags only\. Not a risk score and not a\s+compliance attestation\./,
+    );
+  });
 });
