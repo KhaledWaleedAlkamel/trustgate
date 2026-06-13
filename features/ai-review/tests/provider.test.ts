@@ -171,6 +171,23 @@ describe("OpenAIAdvisoryProvider", () => {
     expect(OPENAI_SYSTEM_PROMPT).toMatch(/Human reviewer records the final internal decision/i);
   });
 
+  it("forbids legal-conclusion wording and prefers advisory wording", () => {
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/Wording boundaries/i);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/legal opinion/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/legal basis/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/non-compliance/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/violates/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/full compliance/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/auto-approval/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/applicable processing basis|applicable basis/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(/review concern|requires reviewer attention|may require review/);
+    // Reviewer questions about notice/consent/purpose limitation/disclosure
+    // remain explicitly allowed.
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(
+      /reviewer questions about notice, consent or applicable basis, purpose limitation, disclosure/i,
+    );
+  });
+
   it("does not call OpenAI for empty review text", async () => {
     let called = false;
     const provider = new OpenAIAdvisoryProvider({
@@ -287,6 +304,11 @@ describe("DeepSeekAdvisoryProvider", () => {
     expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/Do not approve or reject/i);
     expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/Use only the provided approved source units/i);
     expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/Human reviewer records the final internal decision/i);
+    // Same wording-boundary constraints as the OpenAI prompt — both providers
+    // share the same AI_ADVISORY_SYSTEM_PROMPT under the hood.
+    expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/Wording boundaries/i);
+    expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/applicable processing basis|applicable basis/);
+    expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/review concern|requires reviewer attention/);
   });
 
   it("does not call DeepSeek for empty review text", async () => {

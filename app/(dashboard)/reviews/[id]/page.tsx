@@ -707,8 +707,13 @@ export default async function ReviewDetailPage({
                       {cites.length > 0 ? (
                         <div className="mt-4">
                           <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                            Source units
+                            Primary source units
                           </div>
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                            Directly supporting this finding. Required context
+                            and related source units are not rendered
+                            separately yet.
+                          </p>
                           <ul className="mt-2 space-y-2">
                             {cites.map((c) => {
                               const sourceName = shortPolicySourceName(

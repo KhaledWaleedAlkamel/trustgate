@@ -163,4 +163,16 @@ describe("review detail page — hidden intelligence exposure", () => {
       /Rule-derived tags only\. Not a risk score and not a\s+compliance attestation\./,
     );
   });
+
+  it("renders the deterministic source-unit panel as 'Primary source units'", () => {
+    const t = pageText();
+    // Honest microcopy: attachmentService only persists primarySourceUnits,
+    // so the heading must say so. Plain 'Source units' is gone.
+    expect(t).toMatch(/Primary source units/);
+    expect(t).not.toMatch(/>\s*Source units\s*</);
+    // Acknowledge the deferred hierarchy in-page rather than implying parity.
+    expect(t).toMatch(
+      /Required context\s+and related source units are not rendered\s+separately yet\./,
+    );
+  });
 });
