@@ -25,12 +25,21 @@ import {
   type AttachCitations,
 } from "@/features/citations/attachmentService";
 import { prismaCitationsRepository } from "@/features/citations/repository";
-import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
+import {
+  makeCitationRetrievalService,
+  type CitationRetrievalService,
+  type RetrievedUnit,
+} from "@/features/sources/citationRetrieval";
 import { prismaCitationReadRepository } from "@/features/sources/repository";
 import { AIReviewOutputSchema, type AIReviewOutput } from "./schemas";
-import type { AIProvider, AIProviderInput } from "./types";
+import type {
+  AIProvider,
+  AIProviderInput,
+  AIProviderSourceUnit,
+} from "./types";
 import { defaultAIProvider } from "./provider";
 import { persistAIRun } from "./persist";
+import { sanitizeAIOutputSourceReferences } from "./openaiProvider";
 
 const ALLOWED_ROLES: UserRole[] = ["CONTRIBUTOR", "REVIEWER", "ADMIN"];
 
@@ -43,12 +52,24 @@ export interface AIReviewDeps {
   promptRuns: PromptRunsRepository;
   provider: AIProvider;
   attachCitations: AttachCitations;
+  citationRetrieval: CitationRetrievalService;
 }
 
 export interface AIReviewResult {
   review: ReviewRequestRecord;
   promptRun: PromptRunRecord;
   aiOutput: AIReviewOutput;
+}
+
+function toProviderSourceUnit(unit: RetrievedUnit): AIProviderSourceUnit {
+  return {
+    sourceUnitId: unit.unit.id,
+    unitKey: unit.unit.unitKey,
+    title: unit.unit.title,
+    sourceName: unit.policySource.name,
+    citationLabel: `${unit.policySource.name} · ${unit.unit.unitLabel} — ${unit.unit.title}`,
+    text: unit.unit.text,
+  };
 }
 
 export function makeAIReviewService(deps: AIReviewDeps) {
@@ -70,24 +91,50 @@ export function makeAIReviewService(deps: AIReviewDeps) {
       }
 
       const ruleFindings = await deps.findings.listByReview(review.id);
+      const approvedSourceUnitsById = new Map<string, AIProviderSourceUnit>();
+      const providerRuleFindings = [];
+      for (const f of ruleFindings) {
+        const bundle = await deps.citationRetrieval.retrieveCitationsForFinding({
+          organizationId: review.organizationId,
+          reviewMode: review.mode,
+          findingCategory: f.category,
+          findingTitle: f.title,
+          findingReason: f.explanation,
+          matchedText: f.evidence ?? "",
+        });
+        const findingSourceUnits = [
+          ...bundle.primarySourceUnits,
+          ...bundle.requiredContextUnits,
+        ].map(toProviderSourceUnit);
+        for (const unit of findingSourceUnits) {
+          approvedSourceUnitsById.set(unit.sourceUnitId, unit);
+        }
+        providerRuleFindings.push({
+          category: f.category,
+          severity: f.severity,
+          title: f.title,
+          explanation: f.explanation,
+          evidence: f.evidence,
+          approvedSourceUnits: findingSourceUnits,
+        });
+      }
       const providerInput: AIProviderInput = {
         reviewRequestId: review.id,
         inputText: review.inputText,
         mode: review.mode,
         audience: review.audience,
-        ruleFindings: ruleFindings.map((f) => ({
-          category: f.category,
-          severity: f.severity,
-          title: f.title,
-          explanation: f.explanation,
-        })),
+        ruleFindings: providerRuleFindings,
+        approvedSourceUnits: Array.from(approvedSourceUnitsById.values()),
       };
 
       const providerResult = await deps.provider.run(providerInput);
 
       const parsed = AIReviewOutputSchema.safeParse(providerResult.output);
       if (!parsed.success) throw new Error("AI_OUTPUT_INVALID");
-      const output = parsed.data;
+      const output = sanitizeAIOutputSourceReferences(
+        parsed.data,
+        new Set(providerInput.approvedSourceUnits.map((unit) => unit.sourceUnitId)),
+      );
 
       const { review: updated, promptRun } = await persistAIRun(deps, {
         user,
@@ -102,6 +149,10 @@ export function makeAIReviewService(deps: AIReviewDeps) {
   };
 }
 
+const aiCitationRetrieval = makeCitationRetrievalService({
+  repo: prismaCitationReadRepository,
+});
+
 export const aiReviewService = makeAIReviewService({
   reviews: prismaReviewsRepository,
   audit: prismaAuditLogger,
@@ -110,10 +161,9 @@ export const aiReviewService = makeAIReviewService({
   recommendations: prismaRecommendationsRepository,
   promptRuns: prismaPromptRunsRepository,
   provider: defaultAIProvider,
+  citationRetrieval: aiCitationRetrieval,
   attachCitations: makeAttachCitations({
     citations: prismaCitationsRepository,
-    retrieval: makeCitationRetrievalService({
-      repo: prismaCitationReadRepository,
-    }),
+    retrieval: aiCitationRetrieval,
   }),
 });

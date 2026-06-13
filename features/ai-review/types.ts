@@ -7,6 +7,17 @@ export interface AIProviderRuleFinding {
   severity: string;
   title: string;
   explanation: string;
+  evidence?: string | null;
+  approvedSourceUnits?: AIProviderSourceUnit[];
+}
+
+export interface AIProviderSourceUnit {
+  sourceUnitId: string;
+  unitKey: string;
+  title: string;
+  sourceName: string;
+  citationLabel: string;
+  text: string;
 }
 
 export interface AIProviderInput {
@@ -15,6 +26,7 @@ export interface AIProviderInput {
   mode: string;
   audience?: string | null;
   ruleFindings: AIProviderRuleFinding[];
+  approvedSourceUnits: AIProviderSourceUnit[];
 }
 
 export interface AIProviderResult {

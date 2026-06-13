@@ -40,6 +40,17 @@ describe("AIReviewOutputSchema", () => {
     expect(r.success).toBe(true);
   });
 
+  it("accepts supplied source unit references on findings", () => {
+    const o = validOutput();
+    (
+      o.findings[0] as typeof o.findings[number] & {
+        sourceReferences: Array<{ source_unit_id: string }>;
+      }
+    ).sourceReferences = [{ source_unit_id: "PDPL_ARTICLE_19" }];
+    const r = AIReviewOutputSchema.safeParse(o);
+    expect(r.success).toBe(true);
+  });
+
   it("rejects missing boundaryNotice", () => {
     const o = validOutput() as Record<string, unknown>;
     delete o.boundaryNotice;
@@ -61,6 +72,21 @@ describe("AIReviewOutputSchema", () => {
   it("rejects an unknown sourceStatus", () => {
     const o = validOutput();
     (o.claims[0] as { sourceStatus: string }).sourceStatus = "MAGIC_OK";
+    expect(AIReviewOutputSchema.safeParse(o).success).toBe(false);
+  });
+
+  it("rejects output that tries to include finalDecision", () => {
+    const o = {
+      ...validOutput(),
+      finalDecision: "APPROVED_FOR_USE",
+    };
+    expect(AIReviewOutputSchema.safeParse(o).success).toBe(false);
+  });
+
+  it("rejects finding-level approval state fields", () => {
+    const o = validOutput();
+    (o.findings[0] as typeof o.findings[number] & { approvalState: string }).approvalState =
+      "APPROVED";
     expect(AIReviewOutputSchema.safeParse(o).success).toBe(false);
   });
 });

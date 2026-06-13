@@ -27,6 +27,7 @@ import type {
   RecommendationRecord,
   RecommendationsRepository,
 } from "@/features/recommendations/repository";
+import type { CitationRetrievalService } from "@/features/sources/citationRetrieval";
 
 // ── Fakes ───────────────────────────────────────────────────────────────────
 
@@ -243,6 +244,21 @@ class FakeProvider implements AIProvider {
   }
 }
 
+class CaptureProvider implements AIProvider {
+  input: AIProviderInput | null = null;
+  constructor(private result: unknown = validAIOutput()) {}
+  async run(input: AIProviderInput): Promise<AIProviderResult> {
+    this.input = input;
+    return {
+      output: this.result,
+      model: "mock-trust-gate-v1",
+      promptVersion: "p1.0",
+      tokenInput: input.inputText.length,
+      tokenOutput: JSON.stringify(this.result).length,
+    };
+  }
+}
+
 const base: SessionUser = {
   id: "u_1",
   email: "u@e.com",
@@ -250,7 +266,76 @@ const base: SessionUser = {
   role: "CONTRIBUTOR",
 };
 
-function build(provider: AIProvider = new FakeProvider(validAIOutput())) {
+const emptyCitationRetrieval: CitationRetrievalService = {
+  async retrieveCitationsForFinding() {
+    return {
+      primarySourceUnits: [],
+      requiredContextUnits: [],
+      relatedUnits: [],
+      debug: {
+        seedKeysFromCategory: [],
+        rankingScores: [],
+        expansionPath: [],
+      },
+    };
+  },
+};
+
+function citationRetrievalWithOneApprovedUnit(): CitationRetrievalService {
+  return {
+    async retrieveCitationsForFinding() {
+      return {
+        primarySourceUnits: [
+          {
+            unit: {
+              id: "su_allowed",
+              policySourceId: "ps_1",
+              unitKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+              unitLabel: "Article 19",
+              title: "Security safeguards",
+              text: "Approved source unit text.",
+              unitType: "OBLIGATION",
+              legalWeight: "BINDING",
+              pageStart: 1,
+              pageEnd: 1,
+              topicTags: ["personal_data", "safeguards"],
+              isGlobalContext: false,
+              approvalStatus: "APPROVED",
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+            policySource: {
+              id: "ps_1",
+              organizationId: "org_A",
+              sourceKey: "KSA_PDPL",
+              name: "Personal Data Protection Law",
+              jurisdiction: "KSA",
+              publisher: "SDAIA",
+              version: "English PDF",
+              effectiveDate: null,
+              sourceUrl: "https://example.test/pdpl.pdf",
+              profile: null,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          },
+        ],
+        requiredContextUnits: [],
+        relatedUnits: [],
+        debug: {
+          seedKeysFromCategory: ["PDPL_ARTICLE_19_SECURITY_SAFEGUARDS"],
+          rankingScores: [],
+          expansionPath: [],
+        },
+      };
+    },
+  };
+}
+
+function build(
+  provider: AIProvider = new FakeProvider(validAIOutput()),
+  citationRetrieval: CitationRetrievalService = emptyCitationRetrieval,
+) {
   const reviews = new FakeReviewsRepository();
   const claims = new FakeClaimsRepository();
   const findings = new FakeFindingsRepository();
@@ -265,6 +350,7 @@ function build(provider: AIProvider = new FakeProvider(validAIOutput())) {
     recommendations,
     promptRuns,
     provider,
+    citationRetrieval,
     attachCitations: async () => 0,
   });
   return { svc, reviews, claims, findings, promptRuns, recommendations, audit };
@@ -346,6 +432,91 @@ describe("aiReviewService.runAIReviewForUser (mock provider)", () => {
     const result = await ctx.svc.runAIReviewForUser(base, r.id);
     expect(result.review.status).toBe("READY_FOR_REVIEW");
     expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("passes only review text, deterministic findings, and approved source units to the provider", async () => {
+    const provider = new CaptureProvider();
+    const scoped = build(provider, citationRetrievalWithOneApprovedUnit());
+    const r = await seedReview(scoped.reviews, base);
+    await scoped.findings.createForReview({
+      reviewRequestId: r.id,
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "YELLOW",
+      title: "Personal data safeguards claim needs review",
+      explanation: "Safeguards wording needs review.",
+      evidence: "We protect customer personal data.",
+      escalationRequired: false,
+    });
+
+    await scoped.svc.runAIReviewForUser(base, r.id);
+
+    expect(provider.input).toBeTruthy();
+    expect(Object.keys(provider.input!)).toEqual([
+      "reviewRequestId",
+      "inputText",
+      "mode",
+      "audience",
+      "ruleFindings",
+      "approvedSourceUnits",
+    ]);
+    expect(provider.input!.inputText).toBe(r.inputText);
+    expect(provider.input!.approvedSourceUnits).toHaveLength(1);
+    expect(provider.input!.approvedSourceUnits[0]).toMatchObject({
+      sourceUnitId: "su_allowed",
+      unitKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
+      sourceName: "Personal Data Protection Law",
+    });
+    expect(provider.input!.ruleFindings[0].approvedSourceUnits).toHaveLength(1);
+  });
+
+  it("strips invented AI source references before returning output", async () => {
+    const resultWithReferences = validAIOutput();
+    (
+      resultWithReferences.findings[0] as typeof resultWithReferences.findings[number] & {
+        sourceReferences: Array<{ source_unit_id: string }>;
+      }
+    ).sourceReferences = [
+      { source_unit_id: "su_allowed" },
+      { source_unit_id: "su_invented" },
+    ];
+    const scoped = build(
+      new FakeProvider(resultWithReferences),
+      citationRetrievalWithOneApprovedUnit(),
+    );
+    const r = await seedReview(scoped.reviews, base);
+    await scoped.findings.createForReview({
+      reviewRequestId: r.id,
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "YELLOW",
+      title: "Personal data safeguards claim needs review",
+      explanation: "Safeguards wording needs review.",
+      evidence: "We protect customer personal data.",
+      escalationRequired: false,
+    });
+
+    const result = await scoped.svc.runAIReviewForUser(base, r.id);
+
+    expect(result.aiOutput.findings[0].sourceReferences).toEqual([
+      { source_unit_id: "su_allowed" },
+    ]);
+  });
+
+  it("rejects AI output that tries to set finalDecision", async () => {
+    const bad = build(
+      new FakeProvider({
+        ...validAIOutput(),
+        finalDecision: "APPROVED_FOR_USE",
+      }),
+    );
+    const r = await seedReview(bad.reviews, base);
+
+    await expect(bad.svc.runAIReviewForUser(base, r.id)).rejects.toThrow(
+      "AI_OUTPUT_INVALID",
+    );
+    expect(
+      (await bad.reviews.findByIdInOrg(r.id, base.organizationId))?.finalDecision,
+    ).toBeNull();
+    expect(bad.promptRuns.records).toEqual([]);
   });
 
   it("rejects cross-organization run with NOT_FOUND", async () => {

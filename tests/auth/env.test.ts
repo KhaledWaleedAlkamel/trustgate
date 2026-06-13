@@ -66,3 +66,65 @@ describe("env validation — DEMO_AUTH_ENABLED policy", () => {
     expect(result.success).toBe(true);
   });
 });
+
+describe("env validation — AI provider mode", () => {
+  it("defaults AI_MODE to mock and does not require OPENAI_API_KEY", () => {
+    const result = parseEnv(baseEnv());
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.AI_MODE).toBe("mock");
+      expect(result.data.OPENAI_MODEL).toBe("gpt-4o-mini");
+    }
+  });
+
+  it("accepts explicit mock mode without OPENAI_API_KEY", () => {
+    const result = parseEnv(baseEnv({ AI_MODE: "mock" }));
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects openai mode without OPENAI_API_KEY", () => {
+    const result = parseEnv(baseEnv({ AI_MODE: "openai" }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) =>
+        i.path.includes("OPENAI_API_KEY"),
+      );
+      expect(issue).toBeDefined();
+      expect(issue!.message).toMatch(/OPENAI_API_KEY is required/i);
+    }
+  });
+
+  it("accepts openai mode with server-side key and default model", () => {
+    const result = parseEnv(
+      baseEnv({ AI_MODE: "openai", OPENAI_API_KEY: "sk-test" }),
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.AI_MODE).toBe("openai");
+      expect(result.data.OPENAI_MODEL).toBe("gpt-4o-mini");
+    }
+  });
+
+  it("accepts OPENAI_MODEL override in openai mode", () => {
+    const result = parseEnv(
+      baseEnv({
+        AI_MODE: "openai",
+        OPENAI_API_KEY: "sk-test",
+        OPENAI_MODEL: "gpt-test",
+      }),
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.OPENAI_MODEL).toBe("gpt-test");
+    }
+  });
+
+  it("rejects unknown AI_MODE", () => {
+    const result = parseEnv(baseEnv({ AI_MODE: "deepseek" }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path.includes("AI_MODE"));
+      expect(issue).toBeDefined();
+    }
+  });
+});

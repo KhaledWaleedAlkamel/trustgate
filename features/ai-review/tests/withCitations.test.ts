@@ -82,6 +82,7 @@ async function buildAI(provider: AIProvider) {
     recommendations,
     promptRuns,
     provider,
+    citationRetrieval: retrieval,
     attachCitations,
   });
 

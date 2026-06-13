@@ -5,6 +5,7 @@ import { hasRole } from "@/lib/security/roles";
 import { reviewsService } from "@/features/reviews/service";
 import { analyzeReviewAction } from "@/features/reviews/actions";
 import { runAIReviewAction } from "@/features/ai-review/actions";
+import { aiProviderDisplayName } from "@/features/ai-review/provider";
 import { citationsService } from "@/features/citations/service";
 import { approvalsService } from "@/features/approvals/service";
 import { FINAL_DECISION_LABEL } from "@/features/approvals/types";
@@ -132,6 +133,7 @@ export default async function ReviewDetailPage({
   const canDecide =
     review.status === "READY_FOR_REVIEW" &&
     hasRole(user, [...DECISION_ROLES]);
+  const aiProviderLabel = aiProviderDisplayName();
 
   const groundedCount = findings.filter(
     (f) => (citationsByFinding.get(f.id) ?? []).length > 0,
@@ -277,7 +279,7 @@ export default async function ReviewDetailPage({
                   Supplemental analysis
                 </div>
                 <div className="mt-0.5 text-[12.5px] text-slate-500">
-                  Mock provider · advisory output · human final decision required.
+                  {aiProviderLabel} · advisory output · human final decision required.
                 </div>
               </div>
             </div>

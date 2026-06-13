@@ -14,14 +14,14 @@ export const MOCK_PROMPT_VERSION = "p1.0";
 
 const BOUNDARY_NOTICE =
   "This output is advisory and requires human review before publication or commitment. " +
-  "Trust Gate does not approve, send, file, publish, or certify compliance on its own.";
+  "Trust Gate does not approve, send, file, publish, or make the final internal decision on its own.";
 
 export class MockAIProvider implements AIProvider {
   async run(input: AIProviderInput): Promise<AIProviderResult> {
     const output: AIReviewOutput = {
       executiveSummary:
         `Mock AI review for mode ${input.mode}. ` +
-        `${input.ruleFindings.length} rule-based finding(s) considered as context.`,
+        `${input.ruleFindings.length} rule-based finding(s) and ${input.approvedSourceUnits.length} approved source unit(s) considered as context.`,
       claims: input.ruleFindings.map((rf) => ({
         text: rf.title,
         claimType: "AI_EXTRACTED",
@@ -37,7 +37,7 @@ export class MockAIProvider implements AIProvider {
       })),
       recommendations: input.ruleFindings.map((rf) => ({
         findingTitle: `AI: ${rf.title}`,
-        action: "Review the flagged span and consider safer wording before publishing.",
+        action: "Review the flagged span and consider safer wording before external use.",
         ownerRole: "REVIEWER",
       })),
       questionsForReviewer: [

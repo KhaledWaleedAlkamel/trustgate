@@ -110,6 +110,7 @@ function providerInput(reviewId: string): AIProviderInput {
     mode: "PUBLIC_CLAIMS_REVIEW",
     audience: null,
     ruleFindings: [],
+    approvedSourceUnits: [],
   };
 }
 

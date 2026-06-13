@@ -18,7 +18,7 @@ For manager-facing pilot walkthroughs, see [`PILOT_DEMO_SCRIPT.md`](./PILOT_DEMO
 
 **Final decision values (recorded by humans only):** `APPROVED_FOR_USE` · `NEEDS_REVISION` · `ESCALATE_TO_LEGAL` · `REJECTED`. Safe UI labels in this order: "Approved for internal use" · "Needs revision" · "Escalate for expert review" · "Do not use". AI, rule-based analysis, and source retrieval must never set `finalDecision`.
 
-**Explicitly NOT in MVP:** client portal, court tracking, Najiz integration, billing, full case management, automatic email/publishing/filing, contract approval, legal advice, compliance certification, real confidential client data with external AI.
+**Explicitly NOT in MVP:** client portal, court tracking, Najiz integration, billing, full case management, automatic email/publishing/filing, contract approval, legal advice, compliance certification, or real confidential client data with an external AI provider.
 
 ---
 
@@ -31,7 +31,7 @@ For manager-facing pilot walkthroughs, see [`PILOT_DEMO_SCRIPT.md`](./PILOT_DEMO
 | 3 | Next.js skeleton + lib (auth/security/audit/env) + base tests | ✅ |
 | 4 | Review workflow without AI (`createReviewRequest`, list, detail, audit) | ✅ |
 | 5 | Rule-based deterministic risk detector + Claim/RiskFinding writes + DRAFT-only guard | ✅ |
-| 6 | Mock AI review with Zod-validated structured output + PromptRun + `READY_FOR_REVIEW`-only + once-per-review guards | ✅ |
+| 6 | Gated AI advisory review (`AI_MODE=mock` default, optional server-side OpenAI mode) with Zod-validated structured output + PromptRun + `READY_FOR_REVIEW`-only + once-per-review guards | ✅ |
 | 7 | Source/citation foundation (PolicySource, SourceUnit, SourceDependency, FindingSourceCitation) + ECL seed + ingestion strategy doc | ✅ |
 | 7B | Auto-attach citations to rule-based and AI findings (cross-document dependency-safe) | ✅ |
 | 7C | UI shell upgrade (sidebar / header / dashboard / cards / advisory copy) | ✅ |
@@ -112,7 +112,7 @@ tests/                          Cross-cutting tests + tests/helpers/fakes.ts
 | `risk-rules/` | Deterministic rule pack split by category (misleading, privacy, legal, commercial, ai-hallucination) | live |
 | `claims/` | `Claim` writes from analyzer | live |
 | `findings/` | `RiskFinding` writes + `listByReview` | live |
-| `ai-review/` | Mock AI provider + Zod validation + persist | live |
+| `ai-review/` | Gated AI advisory provider + Zod validation + persist | live |
 | `prompt-runs/` | `PromptRun` (hashes + tokens; no raw text) | live |
 | `recommendations/` | `Recommendation` writes from AI | live |
 | `sources/` | `PolicySource` + `SourceUnit` + `SourceDependency` + retrieval | live |
@@ -206,16 +206,21 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 
 ## 7. AI provider status
 
-- **Default provider: `MockAIProvider`** (`features/ai-review/mockProvider.ts`). Deterministic, synchronous, no API key, no SDK, no network.
-- `provider.ts` re-exports the mock as `defaultAIProvider`. The real provider path is intentionally absent.
-- Structural test forbids `openai | anthropic | deepseek | @ai-sdk | @google/generative` and `fetch(` anywhere in `features/ai-review/`.
+- **Default provider: `MockAIProvider`** (`AI_MODE=mock`). Deterministic, no API key, no SDK, no network.
+- **Optional real provider: `AI_MODE=openai`**. Server-side only, requires `OPENAI_API_KEY`, and defaults `OPENAI_MODEL` to `gpt-4o-mini` when unset.
+- `provider.ts` lazily resolves the configured provider at run time. Missing `OPENAI_API_KEY` in OpenAI mode and unknown `AI_MODE` values fail clearly during server-side env validation.
+- `openaiProvider.ts` uses only review text, deterministic findings, and approved retrieved source units supplied by the app. It does not expose the API key to client code and tests mock all OpenAI calls.
+- **Citation safety**: AI source references are filtered to supplied `source_unit_id` values. Invented source IDs are ignored.
+- **Prompt safety**: the OpenAI system prompt states advisory review support only, no legal advice, no compliance certification, no approve/reject action, no publish/send/file/submit/authorize action, use only provided approved source units, and human reviewer records the final internal decision.
+- **Local setup for OpenAI mode**: use `.env.local`, set `AI_MODE=openai`, set `OPENAI_API_KEY=...`, optionally set `OPENAI_MODEL=...`, never commit API keys, and test only with safe demo text first.
+- Structural tests forbid model SDK imports in the AI review service/provider layer, allow `fetch` only in the dedicated OpenAI adapter, and scan app/component code for `OPENAI_API_KEY`.
 - **Validation**: `AIReviewOutputSchema` (Zod) runs *before* any DB write. Invalid output → throw `AI_OUTPUT_INVALID`, no claims/findings/recommendations/promptRun/audit written.
 - **AI Review Dedup v1**: AI findings that duplicate existing rule findings by category, normalized title, and evidence overlap are skipped. Existing rule findings are not mutated.
 - **PromptRun stores hashes only** (`inputHash`, `resultHash` are SHA-256) + `tokenInput`, `tokenOutput`, `model`, `promptVersion`. No raw prompt or completion is persisted.
-- AI cannot set `finalDecision` (no code path; verified by tests).
+- AI cannot set `finalDecision` (strict schema, no code path; verified by tests).
 - AI cannot reach external action routes (none exist; verified by `tests/no-external-action.test.ts`).
 
-A real provider remains explicitly out of scope until: (a) an approved-provider policy exists, and (b) the confidential-data policy is decided.
+A real provider is now gated and opt-in only. Use of confidential or company-sensitive text with any external provider remains out of scope until an approved-provider policy and confidential-data policy are decided.
 
 ---
 
@@ -229,7 +234,7 @@ A real provider remains explicitly out of scope until: (a) an approved-provider 
 6. **CSRF strategy** = Next.js server actions' built-in origin checks (`next.config.mjs` `allowedOrigins`). No public mutation routes exist.
 7. **Session/auth**: dev-only `getCurrentUser()` returns a hardcoded user when `NODE_ENV !== "production"`. **Replace before pilot.**
 8. **No real confidential data in development.** Seeds are synthetic.
-9. **No external AI provider** for confidential data without approval. Default provider is mock.
+9. **No external AI provider for confidential data without approval.** Default provider is mock; OpenAI mode is explicit, server-side, and requires `OPENAI_API_KEY`.
 10. **Audit log** is the system of record. `AuditAction` union includes `REVIEW_REQUEST_CREATED`, `REVIEW_REQUEST_ANALYZED`, `AI_REVIEW_COMPLETED`, `SOURCE_UNIT_APPROVED`, `SOURCE_UNIT_DEPRECATED`, `APPROVAL_RECORDED`, `REVIEW_DECISION_RECORDED`, `PROMPT_RUN_RECORDED`, `REVIEW_REQUEST_UPDATED`.
 11. **No external action routes.** `tests/no-external-action.test.ts` scans `app/` for forbidden segments (`send/publish/submit/commit/email/filing/deliver`) and fails the suite on any match.
 12. **Banned models absent.** `Matter`, `Case`, `LegalCase` are forbidden as model/class/interface/type names anywhere in `app/`, `components/`, `lib/`, `prisma/`. Enforced by `tests/banned-terms.test.ts`.
@@ -424,7 +429,7 @@ The rule is implemented in `features/reports/service.ts` as `canAccessReport(use
 Pilot blockers and deferred features:
 
 - **Real auth is still a pilot blocker.** Dev session (`getCurrentUser()`) is hardcoded as ADMIN of `dev-org-1`.
-- **Real AI provider is disabled / mock-only.** `MockAIProvider` is the default; the real provider path is intentionally absent.
+- **Real AI provider is gated, not generally enabled.** `MockAIProvider` remains the default. OpenAI mode requires explicit server-side env configuration and is not approved for confidential data until provider and data policies are decided.
 - **Document upload / source workbench is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF upload, PDF parsing, embeddings, or vector search (deliberate per the source ingestion strategy).
 - **Prisma enum migration / backfill against the real dev DB is not yet applied.** The schema and generated client are updated, but `prisma migrate dev` and any backfill from the old `SAFE / NEEDS_EDITS / NEEDS_EXPERT_REVIEW / DO_NOT_USE` values still need to be run by the operator.
 - **PDPL MVP coverage remains incomplete.** The current PDPL seed is verified for demo retrieval/citation eligibility only. Articles 10, 13, 15, 19, and 20 are seeded and covered by targeted retrieval/rule tests, but the full PDPL is not ingested, pilot approval remains pending, and Arabic governing text verification remains pending. English PDPL is used for demo/internal planning support; Arabic remains governing for interpretation.
@@ -448,7 +453,7 @@ Recommended next source task:
 Evaluation harness scope (Step 10):
 
 - **Evaluation harness covers behavior only, not regression-quality scoring.** There is no precision/recall metric, no LLM judge, no golden-output snapshot. By design — adding any of those before a real AI provider is wired would create a false signal.
-- **Evaluation runs against the mock AI provider.** Hallucination assertions describe the deterministic rule pack's behavior on hallucination-shaped phrases, not a real model's behavior.
+- **Evaluation runs against the mock AI provider unless explicitly mocked for provider tests.** Hallucination assertions describe the deterministic rule pack's behavior on hallucination-shaped phrases, not a real model's behavior.
 
 ---
 
