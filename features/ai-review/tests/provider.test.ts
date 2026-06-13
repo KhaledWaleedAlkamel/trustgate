@@ -17,6 +17,7 @@ import {
   OpenAIAdvisoryProvider,
 } from "../openaiProvider";
 import type { AIProviderInput } from "../types";
+import type { AIProviderDiagnostic } from "../diagnostics";
 
 const VALID_DB = "postgresql://u:p@localhost:5432/db?schema=public";
 const VALID_SECRET = "a".repeat(40);
@@ -88,6 +89,17 @@ const input: AIProviderInput = {
       citationLabel:
         "Personal Data Protection Law · Article 19 — Security safeguards",
       text: "Approved source unit text.",
+    },
+  ],
+};
+
+const sensitiveInput: AIProviderInput = {
+  ...input,
+  inputText: "RAW SUBMITTED REVIEW TEXT SHOULD NOT BE LOGGED",
+  approvedSourceUnits: [
+    {
+      ...input.approvedSourceUnits[0],
+      text: "RAW SOURCE TEXT SHOULD NOT BE LOGGED",
     },
   ],
 };
@@ -229,6 +241,42 @@ describe("OpenAIAdvisoryProvider", () => {
       { source_unit_id: "su_allowed" },
     ]);
   });
+
+  it("logs sanitized HTTP failure diagnostics", async () => {
+    const diagnostics: AIProviderDiagnostic[] = [];
+    const provider = new OpenAIAdvisoryProvider({
+      apiKey: "sk-secret",
+      model: "gpt-test",
+      diagnosticLogger: (diagnostic) => diagnostics.push(diagnostic),
+      fetcher: (async () =>
+        ({
+          ok: false,
+          status: 401,
+          json: async () => ({
+            error: { message: "raw provider response should not be logged" },
+          }),
+        }) as Response) as typeof fetch,
+    });
+
+    await expect(provider.run(sensitiveInput)).rejects.toThrow(
+      "OPENAI_PROVIDER_REQUEST_FAILED",
+    );
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      provider: "openai",
+      model: "gpt-test",
+      host: "api.openai.com",
+      statusCode: 401,
+      category: "http_error",
+    });
+    const serialized = JSON.stringify(diagnostics);
+    expect(serialized).not.toContain("sk-secret");
+    expect(serialized).not.toContain("Authorization");
+    expect(serialized).not.toContain("RAW SUBMITTED REVIEW TEXT");
+    expect(serialized).not.toContain("RAW SOURCE TEXT");
+    expect(serialized).not.toContain("raw provider response");
+  });
 });
 
 describe("DeepSeekAdvisoryProvider", () => {
@@ -332,6 +380,81 @@ describe("DeepSeekAdvisoryProvider", () => {
     await expect(provider.run(input)).rejects.toThrow(
       "DEEPSEEK_PROVIDER_INVALID_JSON",
     );
+  });
+
+  it("logs malformed JSON diagnostics without raw content", async () => {
+    const diagnostics: AIProviderDiagnostic[] = [];
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-secret",
+      model: "deepseek-test",
+      baseUrl: "https://deepseek.example.test/v1",
+      diagnosticLogger: (diagnostic) => diagnostics.push(diagnostic),
+      fetcher: (async () =>
+        ({
+          ok: true,
+          json: async () => ({
+            choices: [
+              {
+                message: {
+                  content:
+                    "{malformed json with RAW SUBMITTED REVIEW TEXT SHOULD NOT BE LOGGED",
+                },
+              },
+            ],
+          }),
+        }) as Response) as typeof fetch,
+    });
+
+    await expect(provider.run(sensitiveInput)).rejects.toThrow(
+      "DEEPSEEK_PROVIDER_INVALID_JSON",
+    );
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      provider: "deepseek",
+      model: "deepseek-test",
+      host: "deepseek.example.test",
+      category: "malformed_json",
+    });
+    const serialized = JSON.stringify(diagnostics);
+    expect(serialized).not.toContain("ds-secret");
+    expect(serialized).not.toContain("Authorization");
+    expect(serialized).not.toContain("RAW SUBMITTED REVIEW TEXT");
+    expect(serialized).not.toContain("RAW SOURCE TEXT");
+  });
+
+  it("logs schema validation issue summaries without raw review or source text", async () => {
+    const diagnostics: AIProviderDiagnostic[] = [];
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-secret",
+      model: "deepseek-test",
+      diagnosticLogger: (diagnostic) => diagnostics.push(diagnostic),
+      fetcher: (async () =>
+        responseFor({
+          executiveSummary: 123,
+          claims: [],
+          findings: [],
+          recommendations: [],
+          questionsForReviewer: [],
+          boundaryNotice: "Advisory only.",
+        })) as typeof fetch,
+    });
+
+    await expect(provider.run(sensitiveInput)).rejects.toThrow(
+      "AI_OUTPUT_INVALID",
+    );
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      provider: "deepseek",
+      model: "deepseek-test",
+      category: "schema_validation",
+    });
+    expect(diagnostics[0].schemaIssues?.[0]).toMatch(/executiveSummary/i);
+    const serialized = JSON.stringify(diagnostics);
+    expect(serialized).not.toContain("ds-secret");
+    expect(serialized).not.toContain("RAW SUBMITTED REVIEW TEXT");
+    expect(serialized).not.toContain("RAW SOURCE TEXT");
   });
 
   it("converts provider/network errors to a safe configuration error", async () => {

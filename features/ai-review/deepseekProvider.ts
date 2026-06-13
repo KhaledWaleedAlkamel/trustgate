@@ -1,4 +1,5 @@
 import type { AIProvider, AIProviderInput, AIProviderResult } from "./types";
+import type { AIProviderDiagnosticLogger } from "./diagnostics";
 import {
   AI_ADVISORY_SYSTEM_PROMPT,
   runChatCompletionAdvisoryProvider,
@@ -12,6 +13,7 @@ interface DeepSeekProviderOptions {
   model?: string;
   baseUrl?: string;
   fetcher?: typeof fetch;
+  diagnosticLogger?: AIProviderDiagnosticLogger;
 }
 
 function chatCompletionsEndpoint(baseUrl: string): string {
@@ -23,6 +25,7 @@ export class DeepSeekAdvisoryProvider implements AIProvider {
   private readonly model: string;
   private readonly baseUrl: string;
   private readonly fetcher: typeof fetch;
+  private readonly diagnosticLogger?: AIProviderDiagnosticLogger;
 
   constructor(options: DeepSeekProviderOptions) {
     if (!options.apiKey) {
@@ -32,6 +35,7 @@ export class DeepSeekAdvisoryProvider implements AIProvider {
     this.model = options.model ?? "deepseek-chat";
     this.baseUrl = options.baseUrl ?? "https://api.deepseek.com";
     this.fetcher = options.fetcher ?? fetch;
+    this.diagnosticLogger = options.diagnosticLogger;
   }
 
   async run(input: AIProviderInput): Promise<AIProviderResult> {
@@ -45,6 +49,7 @@ export class DeepSeekAdvisoryProvider implements AIProvider {
       emptyResponseError: "DEEPSEEK_PROVIDER_EMPTY_RESPONSE",
       invalidJsonError: "DEEPSEEK_PROVIDER_INVALID_JSON",
       fetcher: this.fetcher,
+      diagnosticLogger: this.diagnosticLogger,
     });
   }
 }

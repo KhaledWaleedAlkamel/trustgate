@@ -1,5 +1,11 @@
 import { AIReviewOutputSchema, type AIReviewOutput } from "./schemas";
 import type { AIProviderInput, AIProviderResult } from "./types";
+import {
+  defaultAIProviderDiagnosticLogger,
+  endpointHost,
+  summarizeZodIssues,
+  type AIProviderDiagnosticLogger,
+} from "./diagnostics";
 
 export const AI_ADVISORY_SYSTEM_PROMPT = [
   "You are providing advisory review support only.",
@@ -37,6 +43,7 @@ export interface ChatCompletionProviderOptions {
   emptyResponseError: string;
   invalidJsonError: string;
   fetcher?: typeof fetch;
+  diagnosticLogger?: AIProviderDiagnosticLogger;
 }
 
 interface ChatCompletionResponse {
@@ -102,6 +109,13 @@ export async function runChatCompletionAdvisoryProvider(
   }
 
   const fetcher = options.fetcher ?? fetch;
+  const diagnosticLogger =
+    options.diagnosticLogger ?? defaultAIProviderDiagnosticLogger;
+  const startedAt = Date.now();
+  const host = endpointHost(options.endpoint);
+  const logFailure = (
+    diagnostic: Parameters<AIProviderDiagnosticLogger>[0],
+  ) => diagnosticLogger(diagnostic);
   const allowedSourceUnitIds = new Set(
     input.approvedSourceUnits.map((unit) => unit.sourceUnitId),
   );
@@ -127,16 +141,41 @@ export async function runChatCompletionAdvisoryProvider(
       body: JSON.stringify(body),
     });
   } catch {
+    logFailure({
+      provider: options.provider,
+      model: options.model,
+      host,
+      category: "network_error",
+      durationMs: Date.now() - startedAt,
+      message: "Provider request failed before an HTTP response was received.",
+    });
     throw new Error(options.requestFailedError);
   }
 
   if (!response.ok) {
+    logFailure({
+      provider: options.provider,
+      model: options.model,
+      host,
+      statusCode: response.status,
+      category: "http_error",
+      durationMs: Date.now() - startedAt,
+      message: "Provider returned a non-success HTTP status.",
+    });
     throw new Error(options.requestFailedError);
   }
 
   const json = (await response.json()) as ChatCompletionResponse;
   const content = json.choices?.[0]?.message?.content;
   if (!content) {
+    logFailure({
+      provider: options.provider,
+      model: options.model,
+      host,
+      category: "empty_response",
+      durationMs: Date.now() - startedAt,
+      message: "Provider response did not include advisory content.",
+    });
     throw new Error(options.emptyResponseError);
   }
 
@@ -144,12 +183,29 @@ export async function runChatCompletionAdvisoryProvider(
   try {
     parsedJson = JSON.parse(content);
   } catch {
+    logFailure({
+      provider: options.provider,
+      model: options.model,
+      host,
+      category: "malformed_json",
+      durationMs: Date.now() - startedAt,
+      message: "Provider response content was not valid JSON.",
+    });
     throw new Error(options.invalidJsonError);
   }
 
   const stripped = stripForbiddenKeys(parsedJson);
   const parsed = AIReviewOutputSchema.safeParse(stripped);
   if (!parsed.success) {
+    logFailure({
+      provider: options.provider,
+      model: options.model,
+      host,
+      category: "schema_validation",
+      durationMs: Date.now() - startedAt,
+      message: "Provider JSON did not match AI advisory output schema.",
+      schemaIssues: summarizeZodIssues(parsed.error.issues),
+    });
     throw new Error("AI_OUTPUT_INVALID");
   }
   const output = sanitizeAIOutputSourceReferences(

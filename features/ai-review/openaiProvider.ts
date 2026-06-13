@@ -1,4 +1,5 @@
 import type { AIProvider, AIProviderInput, AIProviderResult } from "./types";
+import type { AIProviderDiagnosticLogger } from "./diagnostics";
 import {
   AI_ADVISORY_SYSTEM_PROMPT,
   runChatCompletionAdvisoryProvider,
@@ -12,12 +13,14 @@ interface OpenAIProviderOptions {
   apiKey?: string;
   model?: string;
   fetcher?: typeof fetch;
+  diagnosticLogger?: AIProviderDiagnosticLogger;
 }
 
 export class OpenAIAdvisoryProvider implements AIProvider {
   private readonly apiKey: string;
   private readonly model: string;
   private readonly fetcher: typeof fetch;
+  private readonly diagnosticLogger?: AIProviderDiagnosticLogger;
 
   constructor(options: OpenAIProviderOptions) {
     if (!options.apiKey) {
@@ -26,6 +29,7 @@ export class OpenAIAdvisoryProvider implements AIProvider {
     this.apiKey = options.apiKey;
     this.model = options.model ?? "gpt-4o-mini";
     this.fetcher = options.fetcher ?? fetch;
+    this.diagnosticLogger = options.diagnosticLogger;
   }
 
   async run(input: AIProviderInput): Promise<AIProviderResult> {
@@ -39,6 +43,7 @@ export class OpenAIAdvisoryProvider implements AIProvider {
       emptyResponseError: "OPENAI_PROVIDER_EMPTY_RESPONSE",
       invalidJsonError: "OPENAI_PROVIDER_INVALID_JSON",
       fetcher: this.fetcher,
+      diagnosticLogger: this.diagnosticLogger,
     });
   }
 }
