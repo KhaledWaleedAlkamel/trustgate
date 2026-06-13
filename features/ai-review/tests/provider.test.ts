@@ -470,3 +470,139 @@ describe("DeepSeekAdvisoryProvider", () => {
     );
   });
 });
+
+describe("AI advisory chat-completion contract", () => {
+  it("system prompt names every required top-level schema key", () => {
+    for (const key of [
+      "executiveSummary",
+      "claims",
+      "findings",
+      "recommendations",
+      "questionsForReviewer",
+      "boundaryNotice",
+    ]) {
+      expect(DEEPSEEK_SYSTEM_PROMPT).toContain(key);
+      expect(OPENAI_SYSTEM_PROMPT).toContain(key);
+    }
+  });
+
+  it("system prompt forbids markdown wrapping and external-action / decision fields", () => {
+    expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/no markdown/i);
+    expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/no code fences/i);
+    expect(DEEPSEEK_SYSTEM_PROMPT).toContain("finalDecision");
+    expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/use \[\]/i);
+    expect(DEEPSEEK_SYSTEM_PROMPT).toMatch(/do not invent/i);
+  });
+
+  it("requests JSON-object response format on every call", async () => {
+    let requestBody: any = null;
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async (_url, init) => {
+        requestBody = JSON.parse(String(init?.body));
+        return responseFor(validOutput());
+      }) as typeof fetch,
+    });
+
+    await provider.run(input);
+
+    expect(requestBody.response_format).toEqual({ type: "json_object" });
+  });
+
+  it("unwraps a harmless { result: { ... } } envelope", async () => {
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async () =>
+        responseFor({ result: validOutput() })) as typeof fetch,
+    });
+
+    const result = await provider.run(input);
+    const output = result.output as ReturnType<typeof validOutput>;
+    expect(output.executiveSummary).toBe("Advisory summary.");
+    expect(output.findings).toHaveLength(1);
+  });
+
+  it("unwraps { output: { ... } } and { advisory: { ... } } envelopes", async () => {
+    for (const wrapperKey of ["output", "advisory"] as const) {
+      const provider = new DeepSeekAdvisoryProvider({
+        apiKey: "ds-test",
+        fetcher: (async () =>
+          responseFor({ [wrapperKey]: validOutput() })) as typeof fetch,
+      });
+      const result = await provider.run(input);
+      const output = result.output as ReturnType<typeof validOutput>;
+      expect(output.executiveSummary).toBe("Advisory summary.");
+    }
+  });
+
+  it("leaves correctly-shaped top-level output alone (no double unwrap)", async () => {
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async () => responseFor(validOutput())) as typeof fetch,
+    });
+    const result = await provider.run(input);
+    const output = result.output as ReturnType<typeof validOutput>;
+    expect(output.executiveSummary).toBe("Advisory summary.");
+  });
+
+  it("does not unwrap unknown wrapper keys", async () => {
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async () =>
+        responseFor({ data: validOutput() })) as typeof fetch,
+    });
+
+    // `data` is not a recognized harmless envelope, so the response stays
+    // wrapped and strict schema validation rejects it.
+    await expect(provider.run(input)).rejects.toThrow("AI_OUTPUT_INVALID");
+  });
+
+  it("still strips finalDecision after unwrapping an envelope", async () => {
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async () =>
+        responseFor({
+          result: {
+            ...validOutput(),
+            finalDecision: "APPROVED_FOR_USE",
+          },
+        })) as typeof fetch,
+    });
+
+    const result = await provider.run(input);
+    const output = result.output as ReturnType<typeof validOutput>;
+    expect(JSON.stringify(output)).not.toContain("finalDecision");
+    expect(JSON.stringify(output)).not.toContain("APPROVED_FOR_USE");
+  });
+
+  it("still filters invented source_unit_id values after unwrapping", async () => {
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async () =>
+        responseFor({ advisory: validOutput() })) as typeof fetch,
+    });
+
+    const result = await provider.run(input);
+    const output = result.output as ReturnType<typeof validOutput>;
+    expect(output.findings[0].sourceReferences).toEqual([
+      { source_unit_id: "su_allowed" },
+    ]);
+  });
+
+  it("rejects malformed JSON wrapped in an envelope without surfacing raw content", async () => {
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async () =>
+        ({
+          ok: true,
+          json: async () => ({
+            choices: [{ message: { content: "{result: not-json" } }],
+          }),
+        }) as Response) as typeof fetch,
+    });
+
+    await expect(provider.run(input)).rejects.toThrow(
+      "DEEPSEEK_PROVIDER_INVALID_JSON",
+    );
+  });
+});

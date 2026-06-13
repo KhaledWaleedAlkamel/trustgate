@@ -16,8 +16,68 @@ export const AI_ADVISORY_SYSTEM_PROMPT = [
   "Use only the provided approved source units.",
   "If the provided sources are insufficient, say source support is insufficient.",
   "Human reviewer records the final internal decision.",
-  "Return only JSON matching the requested structured advisory output.",
+  "",
+  "Output requirements:",
+  "- Return only a JSON object. No markdown, no code fences, no prose outside the JSON.",
+  "- The JSON object MUST have exactly these top-level keys:",
+  '  "executiveSummary": string (1 to 5000 characters),',
+  '  "claims": array (use [] when no items),',
+  '  "findings": array (use [] when no items),',
+  '  "recommendations": array (use [] when no items),',
+  '  "questionsForReviewer": array of strings (use [] when no items),',
+  '  "boundaryNotice": string (1 to 1000 characters).',
+  "- Never omit a required top-level key. Use empty arrays when no items exist.",
+  '- Do not include "finalDecision", "approvalState", "approvalStatus", "approved", "rejected", or any external-action fields.',
+  '- Each finding\'s "sourceReferences" entry must use only "source_unit_id" values supplied in approvedSourceUnits. Do not invent ids.',
+  "",
+  "Item shapes:",
+  '- Claim: { "text": string, "claimType": string, "sourceStatus": "SUPPORTED" | "UNSUPPORTED" | "PARTIALLY_SUPPORTED" | "SOURCE_REQUIRED" | "NOT_APPLICABLE", "confidence": number between 0 and 1 }.',
+  '- Finding: { "category": "LEGAL" | "REGULATORY_COMPLIANCE" | "MISLEADING_CLAIM" | "PRIVACY_CONFIDENTIALITY" | "COMMERCIAL" | "REPUTATION_CULTURAL" | "AI_HALLUCINATION", "severity": "GREEN" | "YELLOW" | "RED" | "BLACK", "title": string, "explanation": string, "evidence": string (optional), "escalationRequired": boolean, "sourceReferences": [{ "source_unit_id": string }] (optional) }.',
+  '- Recommendation: { "findingTitle": string, "action": string, "saferWording": string (optional), "ownerRole": string }.',
+  "",
+  "Return the JSON object directly at the top level. Do not wrap it inside another object.",
 ].join("\n");
+
+// Top-level keys the AI advisory output schema expects. Used both to detect
+// when a wrapper envelope should be unwrapped and to leave correctly-shaped
+// output alone.
+const EXPECTED_TOP_KEYS = new Set([
+  "executiveSummary",
+  "claims",
+  "findings",
+  "recommendations",
+  "questionsForReviewer",
+  "boundaryNotice",
+]);
+
+// Harmless single-key envelopes some chat-completion providers wrap structured
+// output in. We unwrap only when the wrapper is the sole top-level key AND its
+// value already looks like the expected advisory shape. We never accept output
+// nested deeper than one level — anything else falls through to strict schema
+// validation, which will reject malformed responses.
+const HARMLESS_WRAPPER_KEYS = new Set(["result", "output", "advisory"]);
+
+function looksLikeAdvisoryShape(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (EXPECTED_TOP_KEYS.has(key)) return true;
+  }
+  return false;
+}
+
+export function unwrapAdvisoryEnvelope(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  // Already shaped correctly — leave alone.
+  if (looksLikeAdvisoryShape(value)) return value;
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj);
+  if (keys.length !== 1) return value;
+  const wrapperKey = keys[0];
+  if (!HARMLESS_WRAPPER_KEYS.has(wrapperKey)) return value;
+  const inner = obj[wrapperKey];
+  if (looksLikeAdvisoryShape(inner)) return inner;
+  return value;
+}
 
 const FORBIDDEN_OUTPUT_KEYS = new Set([
   "finalDecision",
@@ -194,7 +254,8 @@ export async function runChatCompletionAdvisoryProvider(
     throw new Error(options.invalidJsonError);
   }
 
-  const stripped = stripForbiddenKeys(parsedJson);
+  const unwrapped = unwrapAdvisoryEnvelope(parsedJson);
+  const stripped = stripForbiddenKeys(unwrapped);
   const parsed = AIReviewOutputSchema.safeParse(stripped);
   if (!parsed.success) {
     logFailure({
