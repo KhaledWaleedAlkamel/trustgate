@@ -306,15 +306,22 @@ model FindingSourceCitation {
 // ─────────────────────────────────────────────────────────────
 
 model PromptRun {
-  id              String   @id @default(cuid())
-  reviewRequestId String
-  model           String
-  promptVersion   String
-  inputHash       String
-  resultHash      String
-  tokenInput      Int
-  tokenOutput     Int
-  createdAt       DateTime @default(now())
+  id                   String   @id @default(cuid())
+  reviewRequestId      String
+  model                String
+  promptVersion        String
+  inputHash            String
+  resultHash           String
+  tokenInput           Int
+  tokenOutput          Int
+  // Advisory artifacts produced by AI_REVIEW_OUTPUT schema and persisted
+  // after Zod validation + source-id sanitisation. Per-AI-run, never per
+  // finding. They are display-only supplemental text and never set
+  // finalDecision or any source citation.
+  executiveSummary     String?  @db.Text
+  boundaryNotice       String?  @db.Text
+  questionsForReviewer String[] @default([])
+  createdAt            DateTime @default(now())
 
   reviewRequest ReviewRequest @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
 

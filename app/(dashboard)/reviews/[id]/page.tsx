@@ -376,6 +376,30 @@ export default async function ReviewDetailPage({
               </div>
 
               <div className="space-y-4 px-5 py-4 sm:px-6">
+                {aiAdvisory.promptRun.executiveSummary ? (
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      Executive summary
+                    </div>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700">
+                      {aiAdvisory.promptRun.executiveSummary}
+                    </p>
+                  </div>
+                ) : null}
+
+                {aiAdvisory.promptRun.questionsForReviewer.length > 0 ? (
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      Reviewer questions
+                    </div>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-slate-700 marker:text-slate-400">
+                      {aiAdvisory.promptRun.questionsForReviewer.map((q, i) => (
+                        <li key={i}>{q}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
                 {aiAdvisory.claims.length > 0 ? (
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
@@ -476,6 +500,17 @@ export default async function ReviewDetailPage({
                   <p className="text-[13px] leading-relaxed text-slate-600">
                     AI advisory provider completed. No additional persisted advisory items were returned.
                   </p>
+                ) : null}
+
+                {aiAdvisory.promptRun.boundaryNotice ? (
+                  <div className="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-800">
+                      Boundary notice
+                    </div>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-amber-900">
+                      {aiAdvisory.promptRun.boundaryNotice}
+                    </p>
+                  </div>
                 ) : null}
               </div>
             </section>

@@ -96,6 +96,12 @@ export async function persistAIRun(
   const inputHash = sha256(JSON.stringify(providerInput));
   const resultHash = sha256(JSON.stringify(output));
 
+  // Advisory artifacts come from the *already-validated and sanitised*
+  // output: AIReviewOutputSchema parsed in service.ts, then
+  // sanitizeAIOutputSourceReferences applied. Persisting from `output` here
+  // means we never store unvalidated provider text. If the provider run
+  // throws or schema validation fails, persistAIRun is not reached, so no
+  // partial advisory artifacts are written.
   const promptRun = await deps.promptRuns.create({
     reviewRequestId: review.id,
     model: providerResult.model,
@@ -104,6 +110,9 @@ export async function persistAIRun(
     resultHash,
     tokenInput: providerResult.tokenInput,
     tokenOutput: providerResult.tokenOutput,
+    executiveSummary: output.executiveSummary,
+    boundaryNotice: output.boundaryNotice,
+    questionsForReviewer: output.questionsForReviewer,
   });
 
   for (const c of output.claims) {

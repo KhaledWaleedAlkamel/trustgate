@@ -90,4 +90,25 @@ describe("review detail page — hidden intelligence exposure", () => {
     expect(t).toMatch(/clamped >= 0\.75/);
     expect(t).toMatch(/clamped >= 0\.4/);
   });
+
+  it("renders AI executiveSummary when present and guards it for legacy rows", () => {
+    const t = pageText();
+    expect(t).toMatch(/aiAdvisory\.promptRun\.executiveSummary \?/);
+    expect(t).toMatch(/Executive summary/);
+  });
+
+  it("renders reviewer questions list when present and guards it for legacy rows", () => {
+    const t = pageText();
+    expect(t).toMatch(
+      /aiAdvisory\.promptRun\.questionsForReviewer\.length > 0 \?/,
+    );
+    expect(t).toMatch(/Reviewer questions/);
+    expect(t).toMatch(/questionsForReviewer\.map/);
+  });
+
+  it("renders boundary notice when present and guards it for legacy rows", () => {
+    const t = pageText();
+    expect(t).toMatch(/aiAdvisory\.promptRun\.boundaryNotice \?/);
+    expect(t).toMatch(/Boundary notice/);
+  });
 });

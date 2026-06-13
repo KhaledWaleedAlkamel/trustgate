@@ -165,6 +165,9 @@ class FakePromptRunsRepository implements PromptRunsRepository {
       resultHash: input.resultHash,
       tokenInput: input.tokenInput,
       tokenOutput: input.tokenOutput,
+      executiveSummary: input.executiveSummary ?? null,
+      boundaryNotice: input.boundaryNotice ?? null,
+      questionsForReviewer: input.questionsForReviewer ?? [],
       createdAt: new Date(),
     };
     this.records.push(r);
@@ -439,6 +442,37 @@ describe("aiReviewService.runAIReviewForUser (mock provider)", () => {
     const result = await ctx.svc.runAIReviewForUser(base, r.id);
     expect(result.review.status).toBe("READY_FOR_REVIEW");
     expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("persists executiveSummary, questionsForReviewer, and boundaryNotice on PromptRun", async () => {
+    const r = await seedReview(ctx.reviews, base);
+    await ctx.svc.runAIReviewForUser(base, r.id);
+    const pr = ctx.promptRuns.records[0];
+    expect(pr.executiveSummary).toBe("Short summary");
+    expect(pr.questionsForReviewer).toEqual([
+      "Is the audience appropriate?",
+    ]);
+    expect(pr.boundaryNotice).toMatch(/advisory/i);
+  });
+
+  it("does not persist advisory artifacts when AI output is invalid", async () => {
+    const bad = build(new FakeProvider({ executiveSummary: 123 }));
+    const r = await seedReview(bad.reviews, base);
+    await expect(bad.svc.runAIReviewForUser(base, r.id)).rejects.toThrow(
+      "AI_OUTPUT_INVALID",
+    );
+    // No PromptRun at all → therefore no partial advisory artifacts.
+    expect(bad.promptRuns.records).toEqual([]);
+  });
+
+  it("AI advisory view surfaces executiveSummary, questionsForReviewer, and boundaryNotice", async () => {
+    const r = await seedReview(ctx.reviews, base);
+    await ctx.svc.runAIReviewForUser(base, r.id);
+    const advisory = await ctx.svc.getAIAdvisoryForUser(base, r.id);
+    expect(advisory).not.toBeNull();
+    expect(advisory!.promptRun.executiveSummary).toBe("Short summary");
+    expect(advisory!.promptRun.questionsForReviewer.length).toBeGreaterThan(0);
+    expect(advisory!.promptRun.boundaryNotice).toMatch(/advisory/i);
   });
 
   it("surfaces a separate AI advisory view from the prompt run and AI-created rows", async () => {

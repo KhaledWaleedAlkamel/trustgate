@@ -82,6 +82,53 @@ Phase 1 and beyond MUST reuse the following rather than introducing parallel con
 
 ---
 
+## Update — AI-run advisory artifacts persistence (decision recorded)
+
+After Phase 0 was first written, a follow-up decision gate evaluated persisting
+`executiveSummary`, `questionsForReviewer`, and `boundaryNotice` — fields
+produced by `AIReviewOutputSchema` but previously dropped at the persist step.
+
+**Decision: implemented.** Justification:
+
+- All three are required, Zod-validated fields on `AIReviewOutputSchema`, so
+  they arrive on every successful run.
+- They are AI-run-level artifacts (one per run), not per-finding or per-claim.
+  PromptRun already holds AI-run-level provenance (`model`, `promptVersion`,
+  `inputHash`, `resultHash`, `tokenInput`, `tokenOutput`); these three fields
+  belong on the same row.
+- No duplication with `Claim` / `RiskFinding` / `Recommendation`, which are
+  per-item structures.
+- Persisting them does not change `finalDecision`, retrieval, citation
+  allowlist filtering, or AI safety constraints. The render layer keeps them
+  in the supplemental AI advisory section behind the "Advisory only" framing.
+
+**Storage shape chosen: Option A (typed columns on `PromptRun`).** Not the
+JSON `advisoryMetadata` option, because:
+
+- The three fields are stable schema contracts, not evolving metadata.
+- `PromptRun`'s existing columns are all typed and queryable; consistency.
+- `questionsForReviewer` maps cleanly to `String[]`, matching the existing
+  `SourceUnit.topicTags` pattern.
+- A typed JSON column was reserved (in Section 4) for the *evolving*
+  rule-attributed risk dimensions on `RiskFinding`, which is a different
+  use case.
+
+Migration: `20260613130000_add_prompt_run_advisory_artifacts` — additive,
+nullable for the two text fields, `DEFAULT ARRAY[]::TEXT[]` for the array
+field. Existing `PromptRun` rows render safely because the UI guards each
+field with a truthy / length check.
+
+**What remains deferred:**
+
+- Persisting any provider request/response payload beyond the validated
+  output (out of scope and out of safety appetite).
+- Persisting the citation retrieval bundle's group labels
+  (`primarySourceUnits` / `requiredContextUnits` / `relatedUnits`); current
+  `FindingSourceCitation` rows are still flat.
+- Re-run policy changes: still one AI run per review (`AI_REVIEW_ALREADY_RUN`).
+
+---
+
 ## 4. Storage decision options
 
 The future Review Intelligence Layer will need somewhere to persist deterministic tags (Section 5) and rule-attributed risk dimensions (Section 6). Two options:

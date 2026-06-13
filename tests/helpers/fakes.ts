@@ -189,6 +189,9 @@ export class FakePromptRunsRepository implements PromptRunsRepository {
       resultHash: input.resultHash,
       tokenInput: input.tokenInput,
       tokenOutput: input.tokenOutput,
+      executiveSummary: input.executiveSummary ?? null,
+      boundaryNotice: input.boundaryNotice ?? null,
+      questionsForReviewer: input.questionsForReviewer ?? [],
       createdAt: new Date(),
     };
     this.records.push(r);
