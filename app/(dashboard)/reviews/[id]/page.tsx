@@ -75,6 +75,21 @@ function shortPolicySourceName(name: string): string {
   return s.trim();
 }
 
+// AI claim confidence (0–1 float) → coarse band for display. The underlying
+// numeric value remains in the data; the band keeps the UI calm and avoids
+// implying measured certainty beyond what the provider supplied.
+function confidenceBand(value: number | null | undefined): {
+  label: string;
+  numeric: string;
+} | null {
+  if (typeof value !== "number" || Number.isNaN(value)) return null;
+  const clamped = Math.max(0, Math.min(1, value));
+  const numeric = clamped.toFixed(2);
+  if (clamped >= 0.75) return { label: "High", numeric };
+  if (clamped >= 0.4) return { label: "Medium", numeric };
+  return { label: "Low", numeric };
+}
+
 // ── Icons (unified 1.75 stroke) ──────────────────────────────────────
 
 function IconArrow() {
@@ -367,21 +382,35 @@ export default async function ReviewDetailPage({
                       Advisory summary
                     </div>
                     <ul className="mt-2 space-y-2">
-                      {aiAdvisory.claims.map((claim) => (
-                        <li
-                          key={claim.id}
-                          className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
-                        >
-                          <div className="text-[13px] leading-relaxed text-slate-800">
-                            {claim.text}
-                          </div>
-                          <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                            <span>{humanizeEnum(claim.claimType)}</span>
-                            <span>·</span>
-                            <span>Source support: {humanizeEnum(claim.sourceStatus)}</span>
-                          </div>
-                        </li>
-                      ))}
+                      {aiAdvisory.claims.map((claim) => {
+                        const band = confidenceBand(claim.confidence);
+                        return (
+                          <li
+                            key={claim.id}
+                            className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
+                          >
+                            <div className="text-[13px] leading-relaxed text-slate-800">
+                              {claim.text}
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              <span>{humanizeEnum(claim.claimType)}</span>
+                              <span>·</span>
+                              <span>Source support: {humanizeEnum(claim.sourceStatus)}</span>
+                              {band ? (
+                                <>
+                                  <span>·</span>
+                                  <span
+                                    title={`Provider-reported confidence ${band.numeric}`}
+                                    className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-600 ring-1 ring-inset ring-slate-200"
+                                  >
+                                    Confidence {band.label}
+                                  </span>
+                                </>
+                              ) : null}
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ) : null}
@@ -406,9 +435,21 @@ export default async function ReviewDetailPage({
                               {finding.explanation}
                             </p>
                             {recommendations.length > 0 ? (
-                              <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-slate-600">
+                              <ul className="mt-2 space-y-2 text-[12.5px] leading-relaxed text-slate-600">
                                 {recommendations.map((rec) => (
-                                  <li key={rec.id}>{rec.action}</li>
+                                  <li key={rec.id}>
+                                    <div>{rec.action}</div>
+                                    {rec.saferWording ? (
+                                      <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2">
+                                        <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                                          Suggested wording for reviewer consideration
+                                        </div>
+                                        <p className="mt-1 text-[12.5px] italic leading-relaxed text-slate-700">
+                                          “{rec.saferWording}”
+                                        </p>
+                                      </div>
+                                    ) : null}
+                                  </li>
                                 ))}
                               </ul>
                             ) : null}
@@ -565,10 +606,26 @@ export default async function ReviewDetailPage({
                                         </span>
                                       ) : null}
                                     </div>
-                                    <span className="hidden shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200 sm:inline-flex">
+                                    <span
+                                      title="Retrieval/citation eligibility only"
+                                      className="hidden shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200 sm:inline-flex"
+                                    >
                                       Approved
                                     </span>
                                   </div>
+                                  {c.quote ? (
+                                    <blockquote className="mt-2 rounded-md border-l-2 border-slate-300 bg-slate-50/70 px-3 py-1.5 text-[12.5px] italic leading-relaxed text-slate-700">
+                                      “{c.quote}”
+                                    </blockquote>
+                                  ) : null}
+                                  {c.relevanceNote ? (
+                                    <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
+                                      <span className="font-semibold text-slate-700">
+                                        Why this source unit:
+                                      </span>{" "}
+                                      {c.relevanceNote}
+                                    </p>
+                                  ) : null}
                                 </li>
                               );
                             })}
