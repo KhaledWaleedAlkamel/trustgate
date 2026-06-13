@@ -75,6 +75,27 @@ function shortPolicySourceName(name: string): string {
   return s.trim();
 }
 
+// AI claim sourceStatus → AI-claim-scoped label. The same word "source
+// support" is used elsewhere on the page for review-level deterministic
+// grounding (the "N source-grounded" pill), so AI claims must use a label
+// that scopes the statement to the AI claim itself and does not imply
+// anything about deterministic findings. The underlying enum stays
+// reachable via the `title` attribute for auditability.
+function aiCitationSupportLabel(sourceStatus: string): string {
+  switch (sourceStatus) {
+    case "SUPPORTED":
+      return "AI citation support: source attached";
+    case "PARTIALLY_SUPPORTED":
+      return "AI citation support: partial";
+    case "NOT_APPLICABLE":
+      return "AI citation support: not applicable";
+    case "UNSUPPORTED":
+    case "SOURCE_REQUIRED":
+    default:
+      return "AI citation support: none attached";
+  }
+}
+
 // AI claim confidence (0–1 float) → coarse band for display. The underlying
 // numeric value remains in the data; the band keeps the UI calm and avoids
 // implying measured certainty beyond what the provider supplied.
@@ -405,6 +426,11 @@ export default async function ReviewDetailPage({
                     <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
                       Advisory summary
                     </div>
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+                      Citation support below is scoped to the AI claim only.
+                      Deterministic findings below remain the main
+                      source-grounded layer.
+                    </p>
                     <ul className="mt-2 space-y-2">
                       {aiAdvisory.claims.map((claim) => {
                         const band = confidenceBand(claim.confidence);
@@ -419,7 +445,11 @@ export default async function ReviewDetailPage({
                             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                               <span>{humanizeEnum(claim.claimType)}</span>
                               <span>·</span>
-                              <span>Source support: {humanizeEnum(claim.sourceStatus)}</span>
+                              <span
+                                title={`Underlying AI sourceStatus: ${claim.sourceStatus}`}
+                              >
+                                {aiCitationSupportLabel(claim.sourceStatus)}
+                              </span>
                               {band ? (
                                 <>
                                   <span>·</span>

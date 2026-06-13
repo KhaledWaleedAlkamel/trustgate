@@ -23,13 +23,40 @@ function pageText(): string {
 }
 
 describe("review detail page — hidden intelligence exposure", () => {
-  it("renders AI claim confidence next to claim type and source support", () => {
+  it("renders AI claim confidence next to claim type and AI-scoped citation support", () => {
     const t = pageText();
     expect(t).toMatch(/confidenceBand\(claim\.confidence\)/);
     expect(t).toMatch(/Confidence \{band\.label\}/);
-    // claimType and sourceStatus must still be rendered alongside it.
+    // claimType still rendered.
     expect(t).toMatch(/humanizeEnum\(claim\.claimType\)/);
-    expect(t).toMatch(/humanizeEnum\(claim\.sourceStatus\)/);
+    // AI source-status is rendered via the AI-specific label helper, not the
+    // generic enum humaniser — that's what disambiguates it from the
+    // review-level "source-grounded" pill.
+    expect(t).toMatch(/aiCitationSupportLabel\(claim\.sourceStatus\)/);
+    expect(t).not.toMatch(/Source support: \{humanizeEnum\(claim\.sourceStatus\)\}/);
+    // Underlying enum is still reachable via tooltip for auditability.
+    expect(t).toMatch(/Underlying AI sourceStatus: \$\{claim\.sourceStatus\}/);
+  });
+
+  it("uses AI-scoped citation-support wording, not generic source-support wording", () => {
+    const t = pageText();
+    expect(t).toMatch(/AI citation support: none attached/);
+    expect(t).toMatch(/AI citation support: source attached/);
+    expect(t).toMatch(/AI citation support: partial/);
+    expect(t).toMatch(/AI citation support: not applicable/);
+  });
+
+  it("flags the AI-vs-deterministic scope distinction in the advisory summary header", () => {
+    const t = pageText();
+    expect(t).toMatch(/Citation support below is scoped to the AI claim only/);
+    expect(t).toMatch(/Deterministic findings below remain the main\s+source-grounded layer/);
+  });
+
+  it("keeps the review-level source-grounded pill unchanged", () => {
+    const t = pageText();
+    // The deterministic "N source-grounded" pill must still render from
+    // groundedCount, independent of any AI-claim wording change.
+    expect(t).toMatch(/\{groundedCount\} source-grounded/);
   });
 
   it("renders Recommendation.saferWording with the reviewer-consideration label", () => {
