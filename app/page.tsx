@@ -216,7 +216,7 @@ export default function IntroPage() {
                 Advisory · pending human review
               </span>
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">
-                Review-support · not auto-approval
+                Review-support · human decision required
               </span>
             </div>
 
@@ -483,7 +483,7 @@ export default function IntroPage() {
         <div className="tg-fade-up max-w-3xl">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Trust boundary</div>
           <h2 className="mt-3 text-[28px] font-semibold tracking-tight text-white sm:text-[36px]">
-            Designed for advisory review, not auto-approval.
+            Designed for advisory review, not a decision engine.
           </h2>
           <p className="mt-3 text-[14.5px] leading-relaxed text-slate-400">
             {`Trust Gate does not provide legal advice. Trust Gate does not publish, send, file, or authorize external use. Trust Gate does not let AI or rules make the final decision.`}

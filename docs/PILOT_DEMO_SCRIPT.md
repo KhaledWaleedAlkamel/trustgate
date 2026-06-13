@@ -4,7 +4,7 @@
 
 This script demonstrates working product behavior using the six curated pilot
 scenarios covered by regression tests. It is not a production validation, legal
-advice, compliance certification, or approval to use reviewed content.
+advice, compliance sign-off, or approval to use reviewed content.
 
 ---
 
@@ -40,7 +40,7 @@ Trust Gate currently:
 - Keeps source status and retrieval eligibility controlled.
 
 Source approval means retrieval/citation eligibility only. It does not mean
-legal approval, external approval, or compliance certification.
+legal sign-off, external approval, or compliance sign-off.
 
 ---
 
@@ -50,7 +50,7 @@ Trust Gate does not:
 
 - Provide legal advice.
 - Certify compliance.
-- Make an automatic approval decision.
+- Make a system approval decision.
 - Publish, send, file, submit, or externally authorize content.
 - Replace legal, compliance, privacy, or security reviewers.
 
@@ -277,7 +277,7 @@ Suggested talk track:
 - Current review behavior is deterministic rules plus mock advisory behavior.
 - The implemented source coverage is selected PDPL and NCA ECC coverage only.
 - The product does not provide full legal or regulatory coverage.
-- The product does not provide production legal approval.
+- The product does not provide production legal sign-off.
 - Future sources are not active retrieval sources.
 - PDPL Implementing Regulation requires exact location verification and Arabic
   binding verification before use.

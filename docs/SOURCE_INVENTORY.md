@@ -39,7 +39,7 @@ No PDF upload flow or source workbench exists.
 | 4 | MoC Trader's Guide / e-advertising / misleading-advertising reference | `REFERENCE_ONLY` | Source package ready; not implemented; citation_eligible=false; production_eligible=false; illustrative only, not binding law. |
 | 5 | NIST AI RMF | `FUTURE_SELECTIVE` | Source package ready; not implemented; production_eligible=false; no seed data or retrieval behavior implemented. |
 | 6 | OWASP LLM Top 10 | `FUTURE_SELECTIVE` | Source package ready; not implemented; production_eligible=false; no seed data or retrieval behavior implemented. |
-| 7 | ISO/IEC 42001 | `REFERENCE_ONLY` | Metadata/reference only unless licensed-content rights are confirmed. |
+| 7 | ISO/IEC 42001 | `EXCLUDED` | Licensed standard; not ingested unless access rights are obtained; no source units; citation_eligible=false; production_eligible=false. |
 
 OWASP and NIST are non-binding international guidance. They do not prove KSA
 legal or regulatory compliance, and they are not production eligible until
@@ -117,7 +117,7 @@ final internal decision.
 | **Jurisdiction / scope** | Saudi Arabia; consumer advertising |
 | **Primary risk categories** | `MISLEADING_CLAIM`, `COMMERCIAL`, `REGULATORY_COMPLIANCE` |
 | **Relevant review modes** | `PUBLIC_CLAIMS_REVIEW`, `PROPOSAL_CUSTOMER_MESSAGE_REVIEW` |
-| **Expected document structure** | Narrative case summary; may include cited regulation, facts, finding, and outcome |
+| **Expected document structure** | Narrative enforcement summary; may include cited regulation, facts, finding, and outcome |
 | **Suggested source unit type** | `EXAMPLE` — `legalWeight = ILLUSTRATIVE`; do not use `BINDING` or `INTERPRETIVE` |
 | **Ingestion priority** | 6 |
 | **Ingestion complexity** | Low — narrative text, no complex dependency tree; limited to illustrative use only |
