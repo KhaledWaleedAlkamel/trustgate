@@ -11,6 +11,20 @@ export type RecentAuditView = Pick<
   "id" | "action" | "actorId" | "actorEmail" | "createdAt"
 >;
 
+function relativeTime(date: Date): string {
+  const now = Date.now();
+  const t = new Date(date).getTime();
+  const diff = Math.max(0, now - t);
+  const min = Math.round(diff / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.round(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+  const day = Math.round(hr / 24);
+  if (day < 7) return `${day}d ago`;
+  return new Date(date).toLocaleDateString();
+}
+
 export function RecentAuditList({
   events,
 }: {
@@ -18,24 +32,38 @@ export function RecentAuditList({
 }) {
   if (events.length === 0) {
     return (
-      <p className="text-sm text-slate-600">No recent audit events yet.</p>
+      <div className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+        No recent audit events yet.
+      </div>
     );
   }
   return (
-    <ul className="divide-y divide-slate-200">
+    <ul className="divide-y divide-slate-100">
       {events.map((e) => {
         const actor = e.actorEmail ?? e.actorId ?? "—";
         return (
-          <li key={e.id} className="py-2 first:pt-0 last:pb-0">
-            <div className="text-sm font-medium text-slate-900">
-              {actionLabel(e.action)}
-            </div>
-            <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
-              <span className="truncate">{actor}</span>
-              <span aria-hidden="true">·</span>
-              <time dateTime={new Date(e.createdAt).toISOString()}>
-                {new Date(e.createdAt).toLocaleString()}
-              </time>
+          <li
+            key={e.id}
+            className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+          >
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-medium text-slate-900">
+                {actionLabel(e.action)}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-slate-500">
+                <span className="truncate">{actor}</span>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <time
+                  className="text-slate-400"
+                  dateTime={new Date(e.createdAt).toISOString()}
+                >
+                  {relativeTime(e.createdAt)}
+                </time>
+              </div>
             </div>
           </li>
         );
