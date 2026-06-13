@@ -15,43 +15,34 @@ body {
 
 @layer utilities {
   .tg-page-dark {
-    background: radial-gradient(
-        120% 80% at 50% -10%,
-        rgba(56, 189, 248, 0.18),
-        transparent 55%
-      ),
+    background:
       radial-gradient(
-        80% 60% at 90% 30%,
-        rgba(99, 102, 241, 0.18),
-        transparent 60%
+        100% 60% at 50% -10%,
+        rgba(99, 124, 168, 0.08),
+        transparent 70%
       ),
-      radial-gradient(
-        80% 60% at 10% 70%,
-        rgba(16, 185, 129, 0.12),
-        transparent 60%
-      ),
-      linear-gradient(180deg, #050914 0%, #0b1326 50%, #050914 100%);
+      linear-gradient(180deg, #060b18 0%, #0a1124 55%, #060b18 100%);
     color: rgb(226 232 240);
   }
   .tg-grid {
     background-image:
-      linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
       linear-gradient(
         90deg,
-        rgba(148, 163, 184, 0.06) 1px,
+        rgba(148, 163, 184, 0.035) 1px,
         transparent 1px
       );
-    background-size: 40px 40px;
+    background-size: 56px 56px;
     background-position: -1px -1px;
     mask-image: radial-gradient(
       ellipse at top,
-      black 35%,
-      transparent 85%
+      black 25%,
+      transparent 75%
     );
     -webkit-mask-image: radial-gradient(
       ellipse at top,
-      black 35%,
-      transparent 85%
+      black 25%,
+      transparent 75%
     );
   }
   .tg-glass {
