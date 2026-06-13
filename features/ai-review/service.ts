@@ -39,7 +39,7 @@ import type {
 } from "./types";
 import { defaultAIProvider } from "./provider";
 import { persistAIRun } from "./persist";
-import { sanitizeAIOutputSourceReferences } from "./openaiProvider";
+import { sanitizeAIOutputSourceReferences } from "./chatCompletionProvider";
 
 const ALLOWED_ROLES: UserRole[] = ["CONTRIBUTOR", "REVIEWER", "ADMIN"];
 

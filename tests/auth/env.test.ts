@@ -74,6 +74,8 @@ describe("env validation — AI provider mode", () => {
     if (result.success) {
       expect(result.data.AI_MODE).toBe("mock");
       expect(result.data.OPENAI_MODEL).toBe("gpt-4o-mini");
+      expect(result.data.DEEPSEEK_MODEL).toBe("deepseek-chat");
+      expect(result.data.DEEPSEEK_BASE_URL).toBe("https://api.deepseek.com");
     }
   });
 
@@ -105,6 +107,13 @@ describe("env validation — AI provider mode", () => {
     }
   });
 
+  it("openai mode does not require DEEPSEEK_API_KEY", () => {
+    const result = parseEnv(
+      baseEnv({ AI_MODE: "openai", OPENAI_API_KEY: "sk-test" }),
+    );
+    expect(result.success).toBe(true);
+  });
+
   it("accepts OPENAI_MODEL override in openai mode", () => {
     const result = parseEnv(
       baseEnv({
@@ -119,8 +128,48 @@ describe("env validation — AI provider mode", () => {
     }
   });
 
-  it("rejects unknown AI_MODE", () => {
+  it("rejects deepseek mode without DEEPSEEK_API_KEY", () => {
     const result = parseEnv(baseEnv({ AI_MODE: "deepseek" }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) =>
+        i.path.includes("DEEPSEEK_API_KEY"),
+      );
+      expect(issue).toBeDefined();
+      expect(issue!.message).toMatch(/DEEPSEEK_API_KEY is required/i);
+    }
+  });
+
+  it("deepseek mode does not require OPENAI_API_KEY", () => {
+    const result = parseEnv(
+      baseEnv({ AI_MODE: "deepseek", DEEPSEEK_API_KEY: "ds-test" }),
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.AI_MODE).toBe("deepseek");
+      expect(result.data.DEEPSEEK_MODEL).toBe("deepseek-chat");
+      expect(result.data.DEEPSEEK_BASE_URL).toBe("https://api.deepseek.com");
+    }
+  });
+
+  it("accepts DeepSeek model and base URL overrides", () => {
+    const result = parseEnv(
+      baseEnv({
+        AI_MODE: "deepseek",
+        DEEPSEEK_API_KEY: "ds-test",
+        DEEPSEEK_MODEL: "deepseek-reasoner",
+        DEEPSEEK_BASE_URL: "https://deepseek.example.test",
+      }),
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.DEEPSEEK_MODEL).toBe("deepseek-reasoner");
+      expect(result.data.DEEPSEEK_BASE_URL).toBe("https://deepseek.example.test");
+    }
+  });
+
+  it("rejects unknown AI_MODE", () => {
+    const result = parseEnv(baseEnv({ AI_MODE: "bogus" }));
     expect(result.success).toBe(false);
     if (!result.success) {
       const issue = result.error.issues.find((i) => i.path.includes("AI_MODE"));

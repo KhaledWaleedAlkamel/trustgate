@@ -10,9 +10,12 @@ const envSchema = z
     // production. Treated as a string so a misconfigured deploy that sets the
     // value via shell vars cannot accidentally coerce a boolean.
     DEMO_AUTH_ENABLED: z.enum(["true", "false"]).optional(),
-    AI_MODE: z.enum(["mock", "openai"]).default("mock"),
+    AI_MODE: z.enum(["mock", "openai", "deepseek"]).default("mock"),
     OPENAI_API_KEY: z.string().optional(),
     OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
+    DEEPSEEK_API_KEY: z.string().optional(),
+    DEEPSEEK_MODEL: z.string().min(1).default("deepseek-chat"),
+    DEEPSEEK_BASE_URL: z.string().url().default("https://api.deepseek.com"),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production" && data.DEMO_AUTH_ENABLED === "true") {
@@ -31,6 +34,14 @@ const envSchema = z
         path: ["OPENAI_API_KEY"],
         message:
           "OPENAI_API_KEY is required when AI_MODE='openai'. Set it server-side in .env.local and never commit API keys.",
+      });
+    }
+    if (data.AI_MODE === "deepseek" && !data.DEEPSEEK_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["DEEPSEEK_API_KEY"],
+        message:
+          "DEEPSEEK_API_KEY is required when AI_MODE='deepseek'. Set it server-side in .env.local and never commit API keys.",
       });
     }
   });

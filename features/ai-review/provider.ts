@@ -1,9 +1,10 @@
 import { loadEnv } from "@/lib/env";
+import { DeepSeekAdvisoryProvider } from "./deepseekProvider";
 import { mockAIProvider } from "./mockProvider";
 import { OpenAIAdvisoryProvider } from "./openaiProvider";
 import type { AIProvider } from "./types";
 
-export type AIProviderMode = "mock" | "openai";
+export type AIProviderMode = "mock" | "openai" | "deepseek";
 
 export interface AIProviderConfig {
   mode: AIProviderMode;
@@ -15,18 +16,28 @@ export function getAIProviderConfig(
 ): AIProviderConfig {
   const env = loadEnv(source);
   if (env.AI_MODE === "mock") return { mode: "mock", model: null };
+  if (env.AI_MODE === "deepseek") {
+    return { mode: "deepseek", model: env.DEEPSEEK_MODEL };
+  }
   return { mode: "openai", model: env.OPENAI_MODEL };
 }
 
 export function aiProviderDisplayName(config = getAIProviderConfig()): string {
-  return config.mode === "openai"
-    ? "OpenAI advisory provider"
-    : "Mock advisory provider";
+  if (config.mode === "openai") return "OpenAI advisory provider";
+  if (config.mode === "deepseek") return "DeepSeek advisory provider";
+  return "Mock advisory provider";
 }
 
 export function makeDefaultAIProvider(source: NodeJS.ProcessEnv = process.env) {
   const env = loadEnv(source);
   if (env.AI_MODE === "mock") return mockAIProvider;
+  if (env.AI_MODE === "deepseek") {
+    return new DeepSeekAdvisoryProvider({
+      apiKey: env.DEEPSEEK_API_KEY,
+      model: env.DEEPSEEK_MODEL,
+      baseUrl: env.DEEPSEEK_BASE_URL,
+    });
+  }
   return new OpenAIAdvisoryProvider({
     apiKey: env.OPENAI_API_KEY,
     model: env.OPENAI_MODEL,

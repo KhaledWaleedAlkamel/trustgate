@@ -208,12 +208,22 @@ DECIDED   (terminal; cannot be re-analyzed or re-AI'd; DRAFT/DECIDED/ARCHIVED re
 
 - **Default provider: `MockAIProvider`** (`AI_MODE=mock`). Deterministic, no API key, no SDK, no network.
 - **Optional real provider: `AI_MODE=openai`**. Server-side only, requires `OPENAI_API_KEY`, and defaults `OPENAI_MODEL` to `gpt-4o-mini` when unset.
-- `provider.ts` lazily resolves the configured provider at run time. Missing `OPENAI_API_KEY` in OpenAI mode and unknown `AI_MODE` values fail clearly during server-side env validation.
-- `openaiProvider.ts` uses only review text, deterministic findings, and approved retrieved source units supplied by the app. It does not expose the API key to client code and tests mock all OpenAI calls.
+- **Optional real provider: `AI_MODE=deepseek`**. Server-side only, requires `DEEPSEEK_API_KEY`, defaults `DEEPSEEK_MODEL` to `deepseek-chat`, and defaults `DEEPSEEK_BASE_URL` to `https://api.deepseek.com`.
+- `provider.ts` lazily resolves the configured provider at run time. Missing provider keys and unknown `AI_MODE` values fail clearly during server-side env validation.
+- Real provider adapters use only review text, deterministic findings, and approved retrieved source units supplied by the app. They do not expose API keys to client code and tests mock all real-provider calls.
 - **Citation safety**: AI source references are filtered to supplied `source_unit_id` values. Invented source IDs are ignored.
-- **Prompt safety**: the OpenAI system prompt states advisory review support only, no legal advice, no compliance certification, no approve/reject action, no publish/send/file/submit/authorize action, use only provided approved source units, and human reviewer records the final internal decision.
-- **Local setup for OpenAI mode**: use `.env.local`, set `AI_MODE=openai`, set `OPENAI_API_KEY=...`, optionally set `OPENAI_MODEL=...`, never commit API keys, and test only with safe demo text first.
-- Structural tests forbid model SDK imports in the AI review service/provider layer, allow `fetch` only in the dedicated OpenAI adapter, and scan app/component code for `OPENAI_API_KEY`.
+- **Prompt safety**: real-provider system prompts state advisory review support only, no legal advice, no compliance certification, no approve/reject action, no publish/send/file/submit/authorize action, use only provided approved source units, and human reviewer records the final internal decision.
+- **Local setup for OpenAI mode**:
+  - `AI_MODE=openai`
+  - `OPENAI_API_KEY=your_server_side_key`
+  - `OPENAI_MODEL=gpt-4o-mini`
+- **Local setup for DeepSeek mode**:
+  - `AI_MODE=deepseek`
+  - `DEEPSEEK_API_KEY=your_server_side_key`
+  - `DEEPSEEK_MODEL=deepseek-chat`
+  - optional `DEEPSEEK_BASE_URL=https://api.deepseek.com`
+- Never commit API keys. Keep `.env.local` out of Git, test first with safe demo text only, and remember API usage may cost money depending on the provider account.
+- Structural tests forbid model SDK imports in the AI review service/provider layer, allow `fetch` only through the shared real-provider adapter path, and scan app/component code for provider API keys.
 - **Validation**: `AIReviewOutputSchema` (Zod) runs *before* any DB write. Invalid output → throw `AI_OUTPUT_INVALID`, no claims/findings/recommendations/promptRun/audit written.
 - **AI Review Dedup v1**: AI findings that duplicate existing rule findings by category, normalized title, and evidence overlap are skipped. Existing rule findings are not mutated.
 - **PromptRun stores hashes only** (`inputHash`, `resultHash` are SHA-256) + `tokenInput`, `tokenOutput`, `model`, `promptVersion`. No raw prompt or completion is persisted.
@@ -234,7 +244,7 @@ A real provider is now gated and opt-in only. Use of confidential or company-sen
 6. **CSRF strategy** = Next.js server actions' built-in origin checks (`next.config.mjs` `allowedOrigins`). No public mutation routes exist.
 7. **Session/auth**: dev-only `getCurrentUser()` returns a hardcoded user when `NODE_ENV !== "production"`. **Replace before pilot.**
 8. **No real confidential data in development.** Seeds are synthetic.
-9. **No external AI provider for confidential data without approval.** Default provider is mock; OpenAI mode is explicit, server-side, and requires `OPENAI_API_KEY`.
+9. **No external AI provider for confidential data without approval.** Default provider is mock; OpenAI and DeepSeek modes are explicit, server-side, and require provider-specific API keys.
 10. **Audit log** is the system of record. `AuditAction` union includes `REVIEW_REQUEST_CREATED`, `REVIEW_REQUEST_ANALYZED`, `AI_REVIEW_COMPLETED`, `SOURCE_UNIT_APPROVED`, `SOURCE_UNIT_DEPRECATED`, `APPROVAL_RECORDED`, `REVIEW_DECISION_RECORDED`, `PROMPT_RUN_RECORDED`, `REVIEW_REQUEST_UPDATED`.
 11. **No external action routes.** `tests/no-external-action.test.ts` scans `app/` for forbidden segments (`send/publish/submit/commit/email/filing/deliver`) and fails the suite on any match.
 12. **Banned models absent.** `Matter`, `Case`, `LegalCase` are forbidden as model/class/interface/type names anywhere in `app/`, `components/`, `lib/`, `prisma/`. Enforced by `tests/banned-terms.test.ts`.
@@ -429,7 +439,7 @@ The rule is implemented in `features/reports/service.ts` as `canAccessReport(use
 Pilot blockers and deferred features:
 
 - **Real auth is still a pilot blocker.** Dev session (`getCurrentUser()`) is hardcoded as ADMIN of `dev-org-1`.
-- **Real AI provider is gated, not generally enabled.** `MockAIProvider` remains the default. OpenAI mode requires explicit server-side env configuration and is not approved for confidential data until provider and data policies are decided.
+- **Real AI providers are gated, not generally enabled.** `MockAIProvider` remains the default. OpenAI and DeepSeek modes require explicit server-side env configuration and are not approved for confidential data until provider and data policies are decided.
 - **Document upload / source workbench is not implemented.** `ReviewDocument` model exists, no UI/route yet. No PDF upload, PDF parsing, embeddings, or vector search (deliberate per the source ingestion strategy).
 - **Prisma enum migration / backfill against the real dev DB is not yet applied.** The schema and generated client are updated, but `prisma migrate dev` and any backfill from the old `SAFE / NEEDS_EDITS / NEEDS_EXPERT_REVIEW / DO_NOT_USE` values still need to be run by the operator.
 - **PDPL MVP coverage remains incomplete.** The current PDPL seed is verified for demo retrieval/citation eligibility only. Articles 10, 13, 15, 19, and 20 are seeded and covered by targeted retrieval/rule tests, but the full PDPL is not ingested, pilot approval remains pending, and Arabic governing text verification remains pending. English PDPL is used for demo/internal planning support; Arabic remains governing for interpretation.
