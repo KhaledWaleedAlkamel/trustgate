@@ -142,11 +142,13 @@ function summarize(event: AuditViewEvent): string {
     }
     case "AI_REVIEW_COMPLETED":
     case "PROMPT_RUN_RECORDED": {
+      const provider = pick(m, "provider");
       const model = pick(m, "model");
       const promptVersion = pick(m, "promptVersion");
       const ti = pick(m, "tokenInput");
       const to = pick(m, "tokenOutput");
       const parts: string[] = [];
+      if (provider !== undefined) parts.push(`provider: ${stringify(provider)}`);
       if (model !== undefined) parts.push(`model: ${stringify(model)}`);
       if (promptVersion !== undefined)
         parts.push(`promptVersion: ${stringify(promptVersion)}`);

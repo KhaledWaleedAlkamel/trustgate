@@ -30,6 +30,7 @@ export class OpenAIAdvisoryProvider implements AIProvider {
 
   async run(input: AIProviderInput): Promise<AIProviderResult> {
     return runChatCompletionAdvisoryProvider(input, {
+      provider: "openai",
       apiKey: this.apiKey,
       model: this.model,
       endpoint: "https://api.openai.com/v1/chat/completions",

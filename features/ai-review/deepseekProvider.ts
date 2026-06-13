@@ -36,6 +36,7 @@ export class DeepSeekAdvisoryProvider implements AIProvider {
 
   async run(input: AIProviderInput): Promise<AIProviderResult> {
     return runChatCompletionAdvisoryProvider(input, {
+      provider: "deepseek",
       apiKey: this.apiKey,
       model: this.model,
       endpoint: chatCompletionsEndpoint(this.baseUrl),

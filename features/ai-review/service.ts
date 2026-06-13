@@ -6,6 +6,7 @@ import type { SessionUser, UserRole } from "@/lib/auth/session";
 import { assertRole } from "@/lib/security/roles";
 import { NotFoundError } from "@/lib/security/orgAccess";
 import type { AuditLogger } from "@/lib/audit/log";
+import type { ClaimRecord } from "@/features/claims/repository";
 import type { ReviewRequestRecord, ReviewsRepository } from "@/features/reviews/repository";
 import { prismaReviewsRepository } from "@/features/reviews/repository";
 import type { ClaimsRepository } from "@/features/claims/repository";
@@ -38,10 +39,12 @@ import type {
   AIProviderSourceUnit,
 } from "./types";
 import { defaultAIProvider } from "./provider";
+import { aiProviderDisplayNameFromRun } from "./provider";
 import { persistAIRun } from "./persist";
 import { sanitizeAIOutputSourceReferences } from "./chatCompletionProvider";
 
 const ALLOWED_ROLES: UserRole[] = ["CONTRIBUTOR", "REVIEWER", "ADMIN"];
+const READ_ALLOWED_ROLES: UserRole[] = ["VIEWER", "CONTRIBUTOR", "REVIEWER", "ADMIN"];
 
 export interface AIReviewDeps {
   reviews: ReviewsRepository;
@@ -61,6 +64,18 @@ export interface AIReviewResult {
   aiOutput: AIReviewOutput;
 }
 
+export interface AIAdvisoryFindingView {
+  finding: Awaited<ReturnType<FindingsRepository["listByReview"]>>[number];
+  recommendations: Awaited<ReturnType<RecommendationsRepository["listByFinding"]>>;
+}
+
+export interface AIAdvisoryView {
+  promptRun: PromptRunRecord;
+  providerLabel: string;
+  claims: ClaimRecord[];
+  findings: AIAdvisoryFindingView[];
+}
+
 function toProviderSourceUnit(unit: RetrievedUnit): AIProviderSourceUnit {
   return {
     sourceUnitId: unit.unit.id,
@@ -74,6 +89,43 @@ function toProviderSourceUnit(unit: RetrievedUnit): AIProviderSourceUnit {
 
 export function makeAIReviewService(deps: AIReviewDeps) {
   return {
+    async getAIAdvisoryForUser(
+      user: SessionUser,
+      id: string,
+    ): Promise<AIAdvisoryView | null> {
+      assertRole(user, READ_ALLOWED_ROLES);
+      const review = await deps.reviews.findByIdInOrg(id, user.organizationId);
+      if (!review) return null;
+      const [promptRun] = await deps.promptRuns.listByReview(review.id);
+      if (!promptRun) return null;
+
+      const [claims, findings] = await Promise.all([
+        deps.claims.listByReview(review.id),
+        deps.findings.listByReview(review.id),
+      ]);
+      const createdByAI = (createdAt: Date) =>
+        createdAt.getTime() >= promptRun.createdAt.getTime();
+      const aiFindings = findings.filter((finding) =>
+        createdByAI(finding.createdAt),
+      );
+      const withRecommendations = await Promise.all(
+        aiFindings.map(async (finding) => ({
+          finding,
+          recommendations: await deps.recommendations.listByFinding(finding.id),
+        })),
+      );
+
+      return {
+        promptRun,
+        providerLabel: aiProviderDisplayNameFromRun(
+          promptRun.promptVersion.split("-")[0],
+          promptRun.promptVersion,
+        ),
+        claims: claims.filter((claim) => createdByAI(claim.createdAt)),
+        findings: withRecommendations,
+      };
+    },
+
     async runAIReviewForUser(user: SessionUser, id: string): Promise<AIReviewResult> {
       assertRole(user, ALLOWED_ROLES);
       const review = await deps.reviews.findByIdInOrg(id, user.organizationId);

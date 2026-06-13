@@ -96,6 +96,7 @@ function aiOutput(
 function providerResult(output: AIReviewOutput): AIProviderResult {
   return {
     output,
+    provider: "mock",
     model: "mock",
     promptVersion: "p1",
     tokenInput: 0,

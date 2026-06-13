@@ -5,6 +5,7 @@ import { hasRole } from "@/lib/security/roles";
 import { reviewsService } from "@/features/reviews/service";
 import { analyzeReviewAction } from "@/features/reviews/actions";
 import { runAIReviewAction } from "@/features/ai-review/actions";
+import { aiReviewService } from "@/features/ai-review/service";
 import { aiProviderDisplayName } from "@/features/ai-review/provider";
 import { citationsService } from "@/features/citations/service";
 import { approvalsService } from "@/features/approvals/service";
@@ -111,13 +112,16 @@ function IconCheck() {
 
 export default async function ReviewDetailPage({
   params,
+  searchParams,
 }: {
   params: { id: string };
+  searchParams?: { aiReviewError?: string };
 }) {
   const user = await requireUser();
   const data = await reviewsService.getReviewWithFindings(user, params.id);
   if (!data) notFound();
   const { review, findings } = data;
+  const aiAdvisory = await aiReviewService.getAIAdvisoryForUser(user, review.id);
   const citationsByFinding = new Map(
     await Promise.all(
       findings.map(
@@ -134,6 +138,10 @@ export default async function ReviewDetailPage({
     review.status === "READY_FOR_REVIEW" &&
     hasRole(user, [...DECISION_ROLES]);
   const aiProviderLabel = aiProviderDisplayName();
+  const aiReviewError =
+    typeof searchParams?.aiReviewError === "string"
+      ? searchParams.aiReviewError
+      : null;
 
   const groundedCount = findings.filter(
     (f) => (citationsByFinding.get(f.id) ?? []).length > 0,
@@ -264,16 +272,23 @@ export default async function ReviewDetailPage({
           {/* Analysis action (READY_FOR_REVIEW) — supplemental AI */}
           {review.status === "READY_FOR_REVIEW" ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 sm:px-5">
-              <form action={runAIReviewAction}>
-                <input type="hidden" name="reviewId" value={review.id} />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-[13px] font-medium text-slate-800 transition-all hover:-translate-y-[1px] hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
-                >
-                  Run AI review
-                  <IconArrow />
-                </button>
-              </form>
+              {aiAdvisory ? (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12px] font-semibold text-emerald-700">
+                  <IconCheck />
+                  AI review completed
+                </span>
+              ) : (
+                <form action={runAIReviewAction}>
+                  <input type="hidden" name="reviewId" value={review.id} />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-[13px] font-medium text-slate-800 transition-all hover:-translate-y-[1px] hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+                  >
+                    Run AI review
+                    <IconArrow />
+                  </button>
+                </form>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                   Supplemental analysis
@@ -283,6 +298,146 @@ export default async function ReviewDetailPage({
                 </div>
               </div>
             </div>
+          ) : null}
+
+          {aiReviewError ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900 sm:px-5">
+              {aiReviewError}
+            </div>
+          ) : null}
+
+          {aiAdvisory ? (
+            <section className="rounded-2xl border border-amber-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <div className="border-b border-amber-100 bg-amber-50/60 px-5 py-4 sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">
+                      Supplemental analysis
+                    </div>
+                    <h2 className="mt-0.5 text-[15px] font-semibold text-slate-950">
+                      AI advisory output
+                    </h2>
+                  </div>
+                  <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-800 ring-1 ring-inset ring-amber-200">
+                    Advisory only
+                  </span>
+                </div>
+                <dl className="mt-3 grid gap-2 text-[11.5px] text-slate-600 sm:grid-cols-2">
+                  <div>
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      Provider
+                    </dt>
+                    <dd className="mt-0.5 text-slate-800">
+                      {aiAdvisory.providerLabel}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      Model
+                    </dt>
+                    <dd className="mt-0.5 font-mono text-slate-800">
+                      {aiAdvisory.promptRun.model}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      Prompt version
+                    </dt>
+                    <dd className="mt-0.5 font-mono text-slate-800">
+                      {aiAdvisory.promptRun.promptVersion}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      Completed
+                    </dt>
+                    <dd className="mt-0.5 text-slate-800">
+                      <time dateTime={new Date(aiAdvisory.promptRun.createdAt).toISOString()}>
+                        {new Date(aiAdvisory.promptRun.createdAt).toLocaleString()}
+                      </time>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="space-y-4 px-5 py-4 sm:px-6">
+                {aiAdvisory.claims.length > 0 ? (
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      Advisory summary
+                    </div>
+                    <ul className="mt-2 space-y-2">
+                      {aiAdvisory.claims.map((claim) => (
+                        <li
+                          key={claim.id}
+                          className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
+                        >
+                          <div className="text-[13px] leading-relaxed text-slate-800">
+                            {claim.text}
+                          </div>
+                          <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            <span>{humanizeEnum(claim.claimType)}</span>
+                            <span>·</span>
+                            <span>Source support: {humanizeEnum(claim.sourceStatus)}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {aiAdvisory.findings.length > 0 ? (
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      Supplemental advisory findings
+                    </div>
+                    <ul className="mt-2 space-y-3">
+                      {aiAdvisory.findings.map(({ finding, recommendations }) => {
+                        const cites = citationsByFinding.get(finding.id) ?? [];
+                        return (
+                          <li
+                            key={finding.id}
+                            className="rounded-lg border border-slate-200 bg-white px-3.5 py-3"
+                          >
+                            <div className="text-[13.5px] font-semibold text-slate-900">
+                              {finding.title}
+                            </div>
+                            <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
+                              {finding.explanation}
+                            </p>
+                            {recommendations.length > 0 ? (
+                              <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-slate-600">
+                                {recommendations.map((rec) => (
+                                  <li key={rec.id}>{rec.action}</li>
+                                ))}
+                              </ul>
+                            ) : null}
+                            {cites.length > 0 ? (
+                              <div className="mt-3 flex flex-wrap gap-1.5">
+                                {cites.map((citation) => (
+                                  <span
+                                    key={citation.id}
+                                    className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200"
+                                  >
+                                    {citation.unit.unitKey}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {aiAdvisory.claims.length === 0 && aiAdvisory.findings.length === 0 ? (
+                  <p className="text-[13px] leading-relaxed text-slate-600">
+                    AI advisory provider completed. No additional persisted advisory items were returned.
+                  </p>
+                ) : null}
+              </div>
+            </section>
           ) : null}
 
           {/* Advisory findings */}

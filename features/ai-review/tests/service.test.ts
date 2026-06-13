@@ -236,6 +236,7 @@ class FakeProvider implements AIProvider {
   async run(input: AIProviderInput): Promise<AIProviderResult> {
     return {
       output: this.result,
+      provider: "mock",
       model: "mock-trust-gate-v1",
       promptVersion: "p1.0",
       tokenInput: input.inputText.length,
@@ -251,6 +252,7 @@ class CaptureProvider implements AIProvider {
     this.input = input;
     return {
       output: this.result,
+      provider: "mock",
       model: "mock-trust-gate-v1",
       promptVersion: "p1.0",
       tokenInput: input.inputText.length,
@@ -425,6 +427,11 @@ describe("aiReviewService.runAIReviewForUser (mock provider)", () => {
     expect(evt).toBeDefined();
     expect(evt?.entityType).toBe("ReviewRequest");
     expect(evt?.entityId).toBe(r.id);
+    expect(evt?.metadata).toMatchObject({
+      provider: "mock",
+      model: "mock-trust-gate-v1",
+      promptVersion: "p1.0",
+    });
   });
 
   it("does not set finalDecision and keeps status READY_FOR_REVIEW", async () => {
@@ -432,6 +439,29 @@ describe("aiReviewService.runAIReviewForUser (mock provider)", () => {
     const result = await ctx.svc.runAIReviewForUser(base, r.id);
     expect(result.review.status).toBe("READY_FOR_REVIEW");
     expect(result.review.finalDecision).toBeNull();
+  });
+
+  it("surfaces a separate AI advisory view from the prompt run and AI-created rows", async () => {
+    const r = await seedReview(ctx.reviews, base);
+    await ctx.svc.runAIReviewForUser(base, r.id);
+
+    const advisory = await ctx.svc.getAIAdvisoryForUser(base, r.id);
+
+    expect(advisory).not.toBeNull();
+    expect(advisory!.providerLabel).toBe("Mock advisory provider");
+    expect(advisory!.promptRun.model).toBe("mock-trust-gate-v1");
+    expect(advisory!.claims.map((claim) => claim.text)).toContain(
+      "We are the fastest provider.",
+    );
+    expect(advisory!.findings.map(({ finding }) => finding.title)).toContain(
+      "Superlative without benchmark",
+    );
+  });
+
+  it("returns no AI advisory view before a provider run", async () => {
+    const r = await seedReview(ctx.reviews, base);
+
+    await expect(ctx.svc.getAIAdvisoryForUser(base, r.id)).resolves.toBeNull();
   });
 
   it("passes only review text, deterministic findings, and approved source units to the provider", async () => {

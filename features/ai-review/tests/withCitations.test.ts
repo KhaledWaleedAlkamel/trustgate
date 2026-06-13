@@ -50,6 +50,7 @@ class FakeProvider implements AIProvider {
   async run(input: AIProviderInput): Promise<AIProviderResult> {
     return {
       output: this.result,
+      provider: "mock",
       model: "mock",
       promptVersion: "p1",
       tokenInput: input.inputText.length,

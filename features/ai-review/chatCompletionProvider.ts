@@ -28,6 +28,7 @@ const FORBIDDEN_OUTPUT_KEYS = new Set([
 ]);
 
 export interface ChatCompletionProviderOptions {
+  provider: "openai" | "deepseek";
   apiKey: string;
   model: string;
   endpoint: string;
@@ -158,6 +159,7 @@ export async function runChatCompletionAdvisoryProvider(
 
   return {
     output,
+    provider: options.provider,
     model: options.model,
     promptVersion: options.promptVersion,
     tokenInput: json.usage?.prompt_tokens ?? JSON.stringify(payload).length,

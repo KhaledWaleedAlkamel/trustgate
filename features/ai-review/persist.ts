@@ -173,8 +173,11 @@ export async function persistAIRun(
     entityType: "ReviewRequest",
     entityId: review.id,
     metadata: {
+      provider: providerResult.provider,
       model: providerResult.model,
       promptVersion: providerResult.promptVersion,
+      tokenInput: providerResult.tokenInput,
+      tokenOutput: providerResult.tokenOutput,
       findingsCount: output.findings.length,
       promptRunId: promptRun.id,
     },

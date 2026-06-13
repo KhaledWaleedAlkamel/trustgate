@@ -31,6 +31,7 @@ export interface AIProviderInput {
 
 export interface AIProviderResult {
   output: unknown;
+  provider: "mock" | "openai" | "deepseek";
   model: string;
   promptVersion: string;
   tokenInput: number;

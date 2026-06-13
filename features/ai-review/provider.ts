@@ -28,6 +28,19 @@ export function aiProviderDisplayName(config = getAIProviderConfig()): string {
   return "Mock advisory provider";
 }
 
+export function aiProviderDisplayNameFromRun(
+  provider: string | null | undefined,
+  promptVersion: string | null | undefined,
+): string {
+  if (provider === "openai" || promptVersion?.startsWith("openai-")) {
+    return "OpenAI advisory provider";
+  }
+  if (provider === "deepseek" || promptVersion?.startsWith("deepseek-")) {
+    return "DeepSeek advisory provider";
+  }
+  return "Mock advisory provider";
+}
+
 export function makeDefaultAIProvider(source: NodeJS.ProcessEnv = process.env) {
   const env = loadEnv(source);
   if (env.AI_MODE === "mock") return mockAIProvider;

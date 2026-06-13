@@ -50,6 +50,7 @@ export class MockAIProvider implements AIProvider {
     const serialized = JSON.stringify(output);
     return {
       output,
+      provider: "mock",
       model: MOCK_MODEL,
       promptVersion: MOCK_PROMPT_VERSION,
       tokenInput: input.inputText.length,
