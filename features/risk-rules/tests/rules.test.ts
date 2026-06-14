@@ -181,6 +181,18 @@ describe("riskRulesService.analyze (deterministic rules)", () => {
     ).toBe(true);
   });
 
+  it("client-name case study wording creates a confidentiality finding", () => {
+    const hits = analyze(
+      "Our website case study includes the client name ACME Corp and says they reduced costs by 40% after deploying our platform last quarter.",
+    );
+    const finding = hits.find((h) => h.ruleId === "PC.CLIENT_NAME");
+
+    expect(finding).toMatchObject({
+      category: "PRIVACY_CONFIDENTIALITY",
+      severity: "RED",
+    });
+  });
+
   it('"share customer personal data with selected partners" → specific PRIVACY_CONFIDENTIALITY disclosure finding', () => {
     const hits = analyze(
       "We may share customer personal data, order information, contact details, and customer support history with selected partners.",
