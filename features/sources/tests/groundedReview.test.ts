@@ -8,6 +8,7 @@ function unit(unitKey: string, role: RetrievedUnit["role"] = "PRIMARY"): Retriev
   return {
     role,
     score: 0.7,
+    unitId: `id-${unitKey}`,
     unitKey,
     unitLabel: unitKey.replace("PDPL_ART_", "Article "),
     title: `Title ${unitKey}`,

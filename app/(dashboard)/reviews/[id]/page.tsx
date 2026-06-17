@@ -726,7 +726,7 @@ export default async function ReviewDetailPage({
                               return (
                                 <li
                                   key={c.id}
-                                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
+                                  className="group relative rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
                                 >
                                   <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-slate-700">
@@ -734,7 +734,9 @@ export default async function ReviewDetailPage({
                                         {sourceName}
                                       </span>
                                       <span className="text-slate-400"> · </span>
-                                      <span>{c.unit.unitLabel}</span>
+                                      <span className="cursor-help font-medium text-slate-900 underline decoration-dotted decoration-slate-400 underline-offset-4">
+                                        {c.unit.unitLabel}
+                                      </span>
                                       <span className="text-slate-400"> — </span>
                                       <span>{c.unit.title}</span>
                                       {pages ? (
@@ -763,6 +765,15 @@ export default async function ReviewDetailPage({
                                       {c.relevanceNote}
                                     </p>
                                   ) : null}
+                                  {/* Hover-citation surface: the exact, human-
+                                      verified regulation wording. Hidden until
+                                      hover so the list stays scannable. */}
+                                  <div className="pointer-events-none absolute left-3.5 right-3.5 top-full z-20 mt-1 hidden max-h-72 overflow-auto rounded-lg border border-slate-200 bg-white p-3 text-[12.5px] leading-relaxed text-slate-700 shadow-xl group-hover:block">
+                                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                      {c.unit.unitLabel} · verbatim text
+                                    </div>
+                                    {c.unit.text}
+                                  </div>
                                 </li>
                               );
                             })}

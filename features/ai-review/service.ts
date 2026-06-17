@@ -21,11 +21,14 @@ import type {
 } from "@/features/prompt-runs/repository";
 import { prismaPromptRunsRepository } from "@/features/prompt-runs/repository";
 import { prismaAuditLogger } from "@/features/audit/service";
-import {
-  makeAttachCitations,
-  type AttachCitations,
-} from "@/features/citations/attachmentService";
+import { type AttachCitations } from "@/features/citations/attachmentService";
+import { makeSemanticAttachCitations } from "@/features/citations/semanticAttachmentService";
 import { prismaCitationsRepository } from "@/features/citations/repository";
+import { lazyDbSemanticRetrieval } from "@/features/sources/ingestion/prismaRepositories";
+import {
+  SEMANTIC_BUNDLE_K,
+  SEMANTIC_RELEVANCE_FLOOR,
+} from "@/lib/sources/retrievalConfig";
 import {
   makeCitationRetrievalService,
   type CitationRetrievalService,
@@ -213,9 +216,15 @@ export const aiReviewService = makeAIReviewService({
   recommendations: prismaRecommendationsRepository,
   promptRuns: prismaPromptRunsRepository,
   provider: defaultAIProvider,
+  // Grounding context (the source units the LLM reasons over) still uses the
+  // v1 lexical engine; migrating that to semantic needs the engine to emit
+  // provider source units (follow-up). The citations attached to AI findings,
+  // however, use Source Retrieval v2 (semantic) — same as the rule path.
   citationRetrieval: aiCitationRetrieval,
-  attachCitations: makeAttachCitations({
+  attachCitations: makeSemanticAttachCitations({
     citations: prismaCitationsRepository,
-    retrieval: aiCitationRetrieval,
+    retrieval: lazyDbSemanticRetrieval(),
+    k: SEMANTIC_BUNDLE_K,
+    minScore: SEMANTIC_RELEVANCE_FLOOR,
   }),
 });

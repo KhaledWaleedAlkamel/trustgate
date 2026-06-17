@@ -40,6 +40,24 @@ describe("architecture rules", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("only the isolated embedder module statically imports fastembed (onnxruntime stays out of the import graph)", () => {
+    // fastembed pulls a native onnxruntime .node binding. It must never enter
+    // the static import graph of the services/test suite — every consumer loads
+    // it via a dynamic import() at runtime instead (see makeDbSemanticRetrieval).
+    // The single allowed static importer is the embedder wrapper itself.
+    const ALLOWED = path.join("lib", "sources", "fastembedEmbedder.ts");
+    const offenders: string[] = [];
+    for (const dir of ["app", "features", "lib", "prisma"]) {
+      for (const file of walk(path.join(ROOT, dir))) {
+        const rel = path.relative(ROOT, file);
+        if (rel === ALLOWED) continue;
+        const text = fs.readFileSync(file, "utf8");
+        if (/\bfrom\s+["']fastembed["']/.test(text)) offenders.push(rel);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it("each feature exposes the expected files (schemas, types, repository, service, actions)", () => {
     const featuresDir = path.join(ROOT, "features");
     const required = ["schemas.ts", "types.ts", "repository.ts", "service.ts", "actions.ts"];

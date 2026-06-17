@@ -9,6 +9,10 @@ import type {
   RetrievedUnit,
   SemanticRetrievalService,
 } from "@/features/sources/semanticRetrieval";
+import {
+  SEMANTIC_BUNDLE_K,
+  SEMANTIC_RELEVANCE_FLOOR,
+} from "@/lib/sources/retrievalConfig";
 
 export const dynamic = "force-dynamic";
 
@@ -188,15 +192,21 @@ export default async function RetrievalDemoPage({
     bundle = await engine.retrieveBundle({
       organizationId: orgId,
       text: q,
-      k: 8,
-      minScore: mode === "semantic" ? 0.62 : undefined,
+      k: SEMANTIC_BUNDLE_K,
+      minScore: mode === "semantic" ? SEMANTIC_RELEVANCE_FLOOR : undefined,
     });
 
     if (wantReview && bundle.primary.length > 0) {
       try {
         const result = await runGroundedReview(
           { retrieval: engine, provider: defaultAIProvider },
-          { text: q, mode: "PUBLIC_CLAIMS_REVIEW", organizationId: orgId, k: 8, minScore: 0.62 },
+          {
+            text: q,
+            mode: "PUBLIC_CLAIMS_REVIEW",
+            organizationId: orgId,
+            k: SEMANTIC_BUNDLE_K,
+            minScore: SEMANTIC_RELEVANCE_FLOOR,
+          },
         );
         review = result.output;
       } catch (e) {

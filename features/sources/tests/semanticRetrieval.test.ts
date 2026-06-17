@@ -166,6 +166,19 @@ describe("semantic retrieval bundle", () => {
     expect(top.text.length).toBeGreaterThan(0);
   });
 
+  it("carries the persistable DB unit id on every retrieved unit", async () => {
+    const repo = corpus();
+    const svc = makeSemanticRetrieval({ embedder: stubEmbedder, repo });
+    const bundle = await svc.retrieveBundle({ organizationId: "org-a", text: ADVERT_QUERY });
+    // The id is what FindingSourceCitation.sourceUnitId references — without it
+    // the bundle cannot be attached to a finding in the real flow.
+    expect(bundle.primary[0].unitId).toBe("u25");
+    for (const u of [...bundle.primary, ...bundle.context, ...bundle.related]) {
+      expect(typeof u.unitId).toBe("string");
+      expect(u.unitId.length).toBeGreaterThan(0);
+    }
+  });
+
   it("gates out everything below the relevance floor (no likely violation → empty bundle)", async () => {
     const repo = corpus();
     const svc = makeSemanticRetrieval({ embedder: stubEmbedder, repo });
@@ -182,5 +195,70 @@ describe("semantic retrieval bundle", () => {
     // a breach/security query should not surface the advertising article as primary
     const bundle = await svc.retrieveBundle({ organizationId: "org-a", text: "data breach security incident" });
     expect(bundle.primary.map((u) => u.unitKey)).not.toContain("PDPL_ART_25");
+  });
+});
+
+describe("category topic boost (hybrid semantic + deterministic)", () => {
+  // Two units with IDENTICAL text → identical cosine. Without a boost the tie
+  // breaks on unitKey (AAA before ZZZ). A boost on ZZZ's topic must flip that.
+  function tiedCorpus() {
+    const repo = new FakeRetrievalRepo();
+    repo.units.push(
+      unit({ id: "aaa", unitKey: "PDPL_ART_AAA", title: "x", text: "advertising email", topicTags: ["security-safeguards"] }),
+      unit({ id: "zzz", unitKey: "PDPL_ART_ZZZ", title: "x", text: "advertising email", topicTags: ["misleading-claims"] }),
+    );
+    return repo;
+  }
+
+  it("ranks a topic-matched unit above an equal-cosine unit that lacks the topic", async () => {
+    const svc = makeSemanticRetrieval({ embedder: stubEmbedder, repo: tiedCorpus() });
+    const noBoost = await svc.retrieveBundle({ organizationId: "org-a", text: "advertising email" });
+    expect(noBoost.primary[0].unitKey).toBe("PDPL_ART_AAA"); // tie → unitKey order
+
+    const boosted = await svc.retrieveBundle({
+      organizationId: "org-a",
+      text: "advertising email",
+      boostTopics: ["misleading-claims"],
+    });
+    expect(boosted.primary[0].unitKey).toBe("PDPL_ART_ZZZ"); // boost flipped it
+  });
+
+  it("only boosts units that actually carry a matching topic tag", async () => {
+    const svc = makeSemanticRetrieval({ embedder: stubEmbedder, repo: tiedCorpus() });
+    // Boost a topic neither unit has → ordering unchanged (no spurious boost).
+    const boosted = await svc.retrieveBundle({
+      organizationId: "org-a",
+      text: "advertising email",
+      boostTopics: ["cloud-security"],
+    });
+    expect(boosted.primary[0].unitKey).toBe("PDPL_ART_AAA");
+  });
+
+  it("is SOFT — strong semantic similarity still outranks a boosted weak match", async () => {
+    const repo = new FakeRetrievalRepo();
+    repo.units.push(
+      // exact match to the query → cosine 1.0, no relevant topic
+      unit({ id: "strong", unitKey: "PDPL_ART_STRONG", title: "x", text: "advertising email", topicTags: [] }),
+      // weak match → low cosine, but carries the boosted topic
+      unit({ id: "weak", unitKey: "PDPL_ART_WEAK", title: "x", text: "advertising", topicTags: ["misleading-claims"] }),
+    );
+    const svc = makeSemanticRetrieval({ embedder: stubEmbedder, repo });
+    const bundle = await svc.retrieveBundle({
+      organizationId: "org-a",
+      text: "advertising email",
+      boostTopics: ["misleading-claims"],
+      k: 1,
+    });
+    // The boost must NOT let a weak match leapfrog a near-perfect one — else we
+    // would have re-created the rigid collapse-locks the design retired.
+    expect(bundle.primary[0].unitKey).toBe("PDPL_ART_STRONG");
+  });
+
+  it("no boostTopics → ranking identical to pure semantic", async () => {
+    const repo = corpus();
+    const svc = makeSemanticRetrieval({ embedder: stubEmbedder, repo });
+    const a = await svc.retrieveBundle({ organizationId: "org-a", text: ADVERT_QUERY });
+    const b = await svc.retrieveBundle({ organizationId: "org-a", text: ADVERT_QUERY, boostTopics: [] });
+    expect(b.primary.map((u) => u.unitKey)).toEqual(a.primary.map((u) => u.unitKey));
   });
 });

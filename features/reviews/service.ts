@@ -18,13 +18,14 @@ import type { FindingsRepository } from "@/features/findings/repository";
 import { prismaFindingsRepository } from "@/features/findings/repository";
 import type { RiskAnalyzer } from "@/features/risk-rules/types";
 import { riskRulesService } from "@/features/risk-rules/service";
-import {
-  makeAttachCitations,
-  type AttachCitations,
-} from "@/features/citations/attachmentService";
+import { type AttachCitations } from "@/features/citations/attachmentService";
+import { makeSemanticAttachCitations } from "@/features/citations/semanticAttachmentService";
 import { prismaCitationsRepository } from "@/features/citations/repository";
-import { makeCitationRetrievalService } from "@/features/sources/citationRetrieval";
-import { prismaCitationReadRepository } from "@/features/sources/repository";
+import { lazyDbSemanticRetrieval } from "@/features/sources/ingestion/prismaRepositories";
+import {
+  SEMANTIC_BUNDLE_K,
+  SEMANTIC_RELEVANCE_FLOOR,
+} from "@/lib/sources/retrievalConfig";
 import { analyzeReview, type AnalysisResult } from "./analyze";
 
 const CREATE_ALLOWED_ROLES: UserRole[] = ["CONTRIBUTOR", "REVIEWER", "ADMIN"];
@@ -128,10 +129,13 @@ export const reviewsService = makeReviewsService({
   claims: prismaClaimsRepository,
   findings: prismaFindingsRepository,
   analyzer: riskRulesService,
-  attachCitations: makeAttachCitations({
+  // Source Retrieval v2: semantic (embedding cosine) retrieval over the org's
+  // approved unit corpus, replacing the v1 category collapse-locks. The DB
+  // engine is lazily loaded so onnxruntime stays out of module-eval.
+  attachCitations: makeSemanticAttachCitations({
     citations: prismaCitationsRepository,
-    retrieval: makeCitationRetrievalService({
-      repo: prismaCitationReadRepository,
-    }),
+    retrieval: lazyDbSemanticRetrieval(),
+    k: SEMANTIC_BUNDLE_K,
+    minScore: SEMANTIC_RELEVANCE_FLOOR,
   }),
 });

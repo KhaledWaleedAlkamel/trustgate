@@ -11,11 +11,23 @@ green at every step boundary.
 
 ## ▶ RESUME HERE (current state)
 
-**Done & working** (750 tests green, typecheck clean):
+**Done & working** (776 tests green, typecheck clean):
 - Full semantic pipeline: ingestion contract → fixtures → persistence/approval →
   local fastembed embeddings (Postgres, plain `Float[]`) → relevance-gated
   retrieval → grounded LLM review (DeepSeek) with citations constrained to
   retrieved units → demo at `/sources/retrieval-demo` (Semantic/Lexical toggle).
+- **Semantic retrieval is now wired into the REAL review flow** (off the demo
+  route): a real ReviewRequest → rule analysis → `makeSemanticAttachCitations`
+  persists the matched articles as `FindingSourceCitation` rows → the review
+  detail page renders each citation with a **hover surface showing the verbatim
+  article text**. Same seam swapped in `ai-review` (AI-finding citations).
+- **Hybrid retrieval (semantic + deterministic):** a rule finding's category soft-
+  boosts its known-relevant controlled topics, so `MISLEADING_CLAIM` now cites
+  **ECL Art 11** (#1) instead of cybersecurity noise — without v1's rigid
+  collapse-locks. Open-ended / Arabic queries (no category) stay purely semantic.
+- **Embedder is env-switchable for Arabic** (`EMBEDDING_MODEL=bge|e5`): BGE-small
+  (English, 384-dim, default) or multilingual-e5-large (1024-dim, ~100 langs incl.
+  Arabic). Both seed + query engine read the same env; floor is model-aware.
 - **3 documents ingested**, subdomain/article granularity, **96 retrievable units**:
   `sa-pdpl-full` (42), `sa-nca-ecc-full` (28), `sa-ecommerce-law-full` (26).
   Cross-document retrieval verified. `/sources` shows a live registry.
@@ -26,12 +38,17 @@ green at every step boundary.
 (NOT `AI_MODE=mock` — use `.env.local` deepseek for the LLM step). Re-seed with
 `npm run db:seed:semantic` if the DB is empty.
 
-**Open pillars (pick one):**
-1. **Arabic readiness** — multilingual embedder + Arabic text storage + recalibrate
-   the 0.62 floor. (Binding text of all 3 docs is Arabic.)
-2. **Verify & lock data** — human-verify transcribed texts + retrieval eval harness.
-3. **Integrate into the real ReviewRequest → approval → audit flow** (off the demo route).
-4. **Ingestion conveniences** — PDF→text in code + human-verify UI.
+**Pillars status:**
+1. **Arabic readiness** — ⏳ MOSTLY DONE. Multilingual E5 embedder wired
+   (`EMBEDDING_MODEL=e5`) + live cross-lingual recall verified (Arabic ad → right
+   article in the pool). Floor calibrated → DISABLED for E5 (cosines don't
+   separate; LLM does precision — see conclusions). Remaining (data/UX, not
+   blocking): store the **Arabic binding text** (only English PDFs in repo today)
+   for sharper same-language matching + a usable gate; optional persisted E5
+   re-seed (`EMBEDDING_MODEL=e5 npm run db:seed:semantic`).
+2. **Verify & lock data** — ⬜ human-verify transcribed texts + retrieval eval harness.
+3. **Integrate into the real ReviewRequest flow** — ✅ DONE (Steps 6–8 below).
+4. **Ingestion conveniences** — ⬜ PDF→text in code + human-verify UI.
 
 **Watch-outs:** relevance floor (0.62) is corpus/model-specific — recalibrate as
 the corpus grows; ~10–33s DeepSeek latency; 13 npm vulns (fastembed deps); source
@@ -70,9 +87,9 @@ extraction is built later (doc #2+), measured against this proven contract.
 | 4c | Multi-violation coverage (per-sentence union, pool ~8–12) | source-passage retrieval | ⬜ next candidate |
 | 5b | LLM grounding (pool + verbatim text → findings, citations constrained) | review-workflow | ✅ done (DeepSeek, wired into demo) |
 | 5 | Semantic retrieval bundle (top-K + soft sort + expansion) | source-passage retrieval | ✅ done (9 tests, stub embedder) |
-| 6 | Attach bundle to finding + exact-text invariant | review-workflow, no-external-action | ⬜ (likely needs citation `role` column) |
-| 7 | Hover citation UI | UI | ⬜ |
-| 8 | End-to-end gold scenario (ad → flag → cite Art 25 + hover) | evaluation | ⬜ needs 4b for true e2e |
+| 6 | Attach bundle to finding + exact-text invariant | review-workflow, no-external-action | ✅ done (semantic attach in real flow; primary-only, no `role` column yet) |
+| 7 | Hover citation UI | UI | ✅ done (verbatim text on hover, review detail page) |
+| 8 | End-to-end gold scenario (ad → flag → cite article + hover) | evaluation | ✅ done (3 tests, real service + rule analyzer, lexical embedder) |
 
 ## Input gates (where the user is needed)
 
@@ -141,5 +158,25 @@ extraction is built later (doc #2+), measured against this proven contract.
   - Added 9 e-commerce topics to the vocabulary. Added ECL_DRAFT to the seed runner.
   - Seeded: **26 units approved + embedded.** Org now holds **96 embedded units across 3 documents** (PDPL 42 + ECC 28 + ECL 26).
   - **Three-document cross-retrieval verified:** "sell data + cloud secure + guarantee delivery" → ECL (rescission/delivery/data) + PDPL (consent/records) + ECC (cloud) in one bundle. `/sources` auto-shows the new doc. 750 tests green.
+- **REAL-FLOW INTEGRATION (done) — Steps 6–8, semantic retrieval off the demo route:**
+  - `features/sources/semanticRetrieval.ts`: added `unitId` (DB id) to `RetrievedUnit` so a bundle's primaries are persistable as `FindingSourceCitation` rows.
+  - `features/citations/semanticAttachmentService.ts` (`makeSemanticAttachCitations`): drop-in `AttachCitations` impl over the semantic engine. Query = the flagged sentence (`matchedText`), fallback title+reason. Persists PRIMARY units only (CONTEXT/RELATED still deferred — no `role` column). Org-scope + approval enforced at the retrieval boundary. 7 tests (fakes).
+  - Wired at the composition root: `reviews/service.ts` (rule analysis) + `ai-review/service.ts` (AI-finding citations) now use the semantic engine via `lazyDbSemanticRetrieval()`. The AI **grounding context** (units the LLM reasons over) still uses the v1 lexical engine — migrating it needs the engine to emit provider source units (follow-up).
+  - `lib/sources/retrievalConfig.ts`: single source of truth for `SEMANTIC_RELEVANCE_FLOOR` / `SEMANTIC_BUNDLE_K` (was inline 0.62/8 in the demo). Used by demo + real flow.
+  - Hover-citation UI: `app/(dashboard)/reviews/[id]/page.tsx` — each cited unit now reveals its **verbatim `SourceUnit.text`** on hover (CSS `group-hover`), mirroring the demo card. The product payoff: ad → flag → "Doc — Article N" badge + hover text.
+  - E2E gold scenario: `features/reviews/tests/semanticGoldScenario.test.ts` (3 tests) drives the REAL `makeReviewsService` + real rule analyzer through the semantic attach, with the deterministic lexical embedder (no DB, no fastembed): flagged claim → cites the misleading-advertising article, exact-text invariant holds.
+  - **Architecture guard:** `lazyDbSemanticRetrieval` / `makeDbSemanticRetrieval` import fastembed **dynamically**, so the services never pull onnxruntime into the static graph. New `architecture.test.ts` guard asserts only `lib/sources/fastembedEmbedder.ts` statically imports `fastembed`. 763 tests green.
+- **HYBRID RETRIEVAL — category soft-boost (done): the precision fix the live smoke test demanded.**
+  - Live smoke test (`scripts/smokeRealFlowSemantic.ts`, real `reviewsService` → DB BGE engine) showed pure cosine made rule citations noisy: `MISLEADING_CLAIM` cited PDPL Art 8 + 6 NCA ECC cybersecurity controls, **missing the obvious ECL Art 11**. The word "compliant" pulled cybersecurity *compliance* controls.
+  - Implemented design §6 step 3 (the boost I'd skipped): `SemanticRetrievalInput.boostTopics` — units whose `topicTags` intersect the set get `+CATEGORY_BOOST` (0.1). `lib/sources/categoryTopics.ts` maps each RiskCategory → controlled topics (keyed on TAGS not unit keys, so it pivots across docs/corpus growth). `makeSemanticAttachCitations` derives `boostTopics` from `finding.category`.
+  - **SOFT by design:** boost (0.1) < cosine range, so a strong semantic match still outranks a weak topic-matched one — explicitly NOT v1's collapse-locks. No category / Arabic query → no boost → purely semantic. 9 new tests (4 categoryTopics, 4 engine boost incl. the "soft" guard, 1 attach-forwards-category). 776 green.
+  - **Live result after the fix:** `MISLEADING_CLAIM` → **ECL Art 11 (#1)** + ECL 6/5/13/7 (coherent e-commerce cluster, cybersecurity noise gone). `PRIVACY_CONFIDENTIALITY` → PDPL 31/4/13/27/15 (incl. disclosure Art 15). This is the "hybrid semantic+deterministic" from the scaling goal.
+- **ARABIC READINESS — embedder swap wired (done, code):**
+  - `fastembed` ships exactly one multilingual model: `MLE5Large` (multilingual-e5-large, 1024-dim, ~100 langs incl. Arabic). fastembed applies E5's required `query:`/`passage:` prefixes internally, so it's a clean config swap.
+  - `lib/sources/fastembedEmbedder.ts`: `createMultilingualEmbedder()` + `createConfiguredEmbedder()` (reads `EMBEDDING_MODEL`, default BGE). Seed + DB query engine both call `createConfiguredEmbedder()` → documents & queries always share one model.
+  - `retrievalConfig.ts` is now model-aware: `EMBEDDING_MODELS` (id/dims/floor per model), `resolveEmbeddingChoice`, `SEMANTIC_RELEVANCE_FLOOR` tracks the active model. 4 pure-logic tests. 767 tests green.
+  - **Cross-lingual is the win:** an Arabic ad embeds into the same space as the (currently English) article text, so retrieval works WITHOUT re-sourcing Arabic PDFs. Storing the Arabic binding text is a separate data step (only English PDFs in repo today).
+  - Live verification: `scripts/verifyMultilingualRetrieval.ts` — NON-DESTRUCTIVE (re-embeds the corpus in-memory with E5, leaves the BGE DB intact), runs Arabic ad scenarios + a floor calibration sweep (EN/AR × in/out-of-domain). Run: `EMBEDDING_MODEL=e5 npx tsx --env-file=.env scripts/verifyMultilingualRetrieval.ts`.
+  - **LIVE RESULT — cross-lingual recall ✅, absolute floor ✗:** Arabic ads retrieve the semantically-right articles into the top pool (AR "sell data" → disclosure Art 15; AR "delivery guarantee" → ECL Art 14; AR "advertising" → marketing Art 26). BUT E5 cosines compress to a narrow high band (~0.86–0.91) for ALL text pairs: out-of-domain noise (EN weather **0.888**, green bond 0.882, pizza 0.878) scores **as high as** in-domain (min **0.881**) — **no absolute floor separates them** (unlike BGE's clean 0.62). So `EMBEDDING_MODELS.e5.relevanceFloor = 0` (disabled): E5 = recall, the LLM grounding step = precision (the design's stated split). Likely causes: (a) E5's inherent cosine compression, (b) matching Arabic queries against ENGLISH-stored text (cross-lingual is softer). **Fix paths:** store the Arabic binding text (sharper same-language match) and/or a query-relative (margin/z-score) gate instead of an absolute floor.
 - **Still deferred (ingestion):** PDF→text extraction in code (parser + guardrail tweak — offline only), the human-verification UI screen.
-- **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), integration into the real ReviewRequest flow (pillar 3), Arabic embedder swap, 13 npm vulns, ~10–33s deepseek latency.
+- **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), AI grounding-context migration to semantic, Arabic binding-text storage + persisted E5 re-seed, 13 npm vulns, ~10–33s deepseek latency.

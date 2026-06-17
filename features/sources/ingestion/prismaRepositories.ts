@@ -7,7 +7,6 @@
 // computed in-process over the approved+active candidate set.
 
 import { prisma } from "@/lib/db/prisma";
-import { createFastembedEmbedder } from "@/lib/sources/fastembedEmbedder";
 import {
   makeSemanticRetrieval,
   type SemanticRetrievalRepository,
@@ -181,7 +180,33 @@ export const prismaSemanticRetrievalRepository: SemanticRetrievalRepository = {
 
 // DB-backed semantic retrieval engine: fastembed for the query, Postgres for the
 // units. Memoized by the caller (the model loads once).
+//
+// fastembed (onnxruntime, native .node) is imported DYNAMICALLY so that modules
+// which only reference makeDbSemanticRetrieval / lazyDbSemanticRetrieval at the
+// composition root (reviews & ai-review services) do not pull onnxruntime into
+// their static import graph — keeping it out of the test suite, per the
+// embedder-isolation invariant in lib/sources/fastembedEmbedder.ts.
 export async function makeDbSemanticRetrieval(): Promise<SemanticRetrievalService> {
-  const embedder = await createFastembedEmbedder();
+  const { createConfiguredEmbedder } = await import(
+    "@/lib/sources/fastembedEmbedder"
+  );
+  // Uses EMBEDDING_MODEL (BGE default, E5 for Arabic) — MUST match the model the
+  // corpus was seeded with, or cosine compares vectors from different spaces.
+  const embedder = await createConfiguredEmbedder();
   return makeSemanticRetrieval({ embedder, repo: prismaSemanticRetrievalRepository });
+}
+
+// A SemanticRetrievalService that defers loading fastembed until the first
+// retrieval. This lets synchronous composition roots (reviews/ai-review
+// services) inject a semantic engine at module-eval without pulling onnxruntime
+// into the import graph (or the test suite). The heavy model loads once, on the
+// first real review, and is memoized for the process lifetime.
+export function lazyDbSemanticRetrieval(): SemanticRetrievalService {
+  let enginePromise: Promise<SemanticRetrievalService> | null = null;
+  const engine = () => (enginePromise ??= makeDbSemanticRetrieval());
+  return {
+    async retrieveBundle(input) {
+      return (await engine()).retrieveBundle(input);
+    },
+  };
 }
