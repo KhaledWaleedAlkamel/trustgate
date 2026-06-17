@@ -241,7 +241,11 @@ export default async function RetrievalDemoPage({
       <form method="get" className="space-y-3">
         <input type="hidden" name="mode" value={mode} />
         <label htmlFor="q" className="text-[12.5px] font-medium text-slate-700">Advertisement / announcement text</label>
-        <textarea id="q" name="q" rows={4} defaultValue={q} placeholder="Paste the wording to check…" className={`${INPUT} resize-y`} />
+        {/* key={q} remounts the (uncontrolled) textarea whenever q changes — e.g.
+            clicking a "Try" chip soft-navigates to ?q=…; without the key the
+            defaultValue would only apply on first mount and the box would keep
+            its stale text. */}
+        <textarea key={q} id="q" name="q" rows={4} defaultValue={q} placeholder="Paste the wording to check…" className={`${INPUT} resize-y`} />
         <div className="flex flex-wrap items-center gap-2">
           <button type="submit" className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-5 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800">
             Retrieve sources
