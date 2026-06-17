@@ -187,12 +187,10 @@ export const prismaSemanticRetrievalRepository: SemanticRetrievalRepository = {
 // their static import graph — keeping it out of the test suite, per the
 // embedder-isolation invariant in lib/sources/fastembedEmbedder.ts.
 export async function makeDbSemanticRetrieval(): Promise<SemanticRetrievalService> {
-  const { createConfiguredEmbedder } = await import(
+  const { createFastembedEmbedder } = await import(
     "@/lib/sources/fastembedEmbedder"
   );
-  // Uses EMBEDDING_MODEL (BGE default, E5 for Arabic) — MUST match the model the
-  // corpus was seeded with, or cosine compares vectors from different spaces.
-  const embedder = await createConfiguredEmbedder();
+  const embedder = await createFastembedEmbedder();
   return makeSemanticRetrieval({ embedder, repo: prismaSemanticRetrievalRepository });
 }
 

@@ -10,7 +10,7 @@ import {
   DEMO_USER_ID,
 } from "@/features/reviews/seed/demoData";
 import {
-  createConfiguredEmbedder,
+  createFastembedEmbedder,
   type BatchEmbedder,
 } from "@/lib/sources/fastembedEmbedder";
 import {
@@ -72,7 +72,7 @@ export async function seedSemanticDraft(
     activeUnits.map((u) => u.unitKey),
   );
 
-  const emb = embedder ?? (await createConfiguredEmbedder());
+  const emb = embedder ?? (await createFastembedEmbedder());
   const vectors = await emb.embedDocuments(
     activeUnits.map((u) => [u.title, u.text, u.topicTags.join(" ")].join(" ")),
   );

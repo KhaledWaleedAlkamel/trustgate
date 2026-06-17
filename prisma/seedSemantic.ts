@@ -2,7 +2,7 @@
 // Seeds every semantic-retrieval document (PDPL + NCA ECC) into Postgres,
 // loading the embedding model once and reusing it across documents.
 import { prisma } from "@/lib/db/prisma";
-import { createConfiguredEmbedder } from "@/lib/sources/fastembedEmbedder";
+import { createFastembedEmbedder } from "@/lib/sources/fastembedEmbedder";
 import {
   ensureDemoTenancy,
   seedSemanticDraft,
@@ -13,10 +13,7 @@ import { ECL_DRAFT } from "@/features/sources/ingestion/fixtures/ecommerceLawFul
 
 (async () => {
   await ensureDemoTenancy();
-  // EMBEDDING_MODEL chooses BGE (default) or multilingual E5 (Arabic). The query
-  // engine reads the same env, so documents and queries always share a model.
-  const embedder = await createConfiguredEmbedder(); // load the model once
-  console.log("Seeding with embedder:", embedder.model, `(${embedder.dimensions}-dim)`);
+  const embedder = await createFastembedEmbedder(); // load the model once
   for (const draft of [PDPL_DRAFT, NCA_ECC_DRAFT, ECL_DRAFT]) {
     const result = await seedSemanticDraft(draft, embedder);
     console.log("Seeded:", result);

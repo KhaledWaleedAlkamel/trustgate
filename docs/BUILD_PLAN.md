@@ -11,7 +11,7 @@ green at every step boundary.
 
 ## ▶ RESUME HERE (current state)
 
-**Done & working** (776 tests green, typecheck clean):
+**Done & working** (772 tests green, typecheck clean):
 - Full semantic pipeline: ingestion contract → fixtures → persistence/approval →
   local fastembed embeddings (Postgres, plain `Float[]`) → relevance-gated
   retrieval → grounded LLM review (DeepSeek) with citations constrained to
@@ -24,10 +24,11 @@ green at every step boundary.
 - **Hybrid retrieval (semantic + deterministic):** a rule finding's category soft-
   boosts its known-relevant controlled topics, so `MISLEADING_CLAIM` now cites
   **ECL Art 11** (#1) instead of cybersecurity noise — without v1's rigid
-  collapse-locks. Open-ended / Arabic queries (no category) stay purely semantic.
-- **Embedder is env-switchable for Arabic** (`EMBEDDING_MODEL=bge|e5`): BGE-small
-  (English, 384-dim, default) or multilingual-e5-large (1024-dim, ~100 langs incl.
-  Arabic). Both seed + query engine read the same env; floor is model-aware.
+  collapse-locks. Open-ended queries (no category) stay purely semantic.
+- Embedder: BGE-small (English, 384-dim). **Arabic / multilingual is DEFERRED**
+  until the project is finalized (it added env-switching + an unusable E5 floor —
+  see Pillar 1). The full Arabic work is preserved on the
+  `backup/realflow-arabic-wip` branch.
 - **3 documents ingested**, subdomain/article granularity, **96 retrievable units**:
   `sa-pdpl-full` (42), `sa-nca-ecc-full` (28), `sa-ecommerce-law-full` (26).
   Cross-document retrieval verified. `/sources` shows a live registry.
@@ -39,13 +40,14 @@ green at every step boundary.
 `npm run db:seed:semantic` if the DB is empty.
 
 **Pillars status:**
-1. **Arabic readiness** — ⏳ MOSTLY DONE. Multilingual E5 embedder wired
-   (`EMBEDDING_MODEL=e5`) + live cross-lingual recall verified (Arabic ad → right
-   article in the pool). Floor calibrated → DISABLED for E5 (cosines don't
-   separate; LLM does precision — see conclusions). Remaining (data/UX, not
-   blocking): store the **Arabic binding text** (only English PDFs in repo today)
-   for sharper same-language matching + a usable gate; optional persisted E5
-   re-seed (`EMBEDDING_MODEL=e5 npm run db:seed:semantic`).
+1. **Arabic readiness** — ⏸ DEFERRED until the project is finalized (per Khaled,
+   2026-06-17: avoid Arabic complexity for now). Work is NOT lost — it lives on
+   `backup/realflow-arabic-wip` (multilingual E5 embedder, env-switch, live
+   cross-lingual recall verified). KEY LEARNING for when we resume: E5 cosines
+   compress (~0.86–0.91 for everything) so an absolute floor can't separate
+   in/out-of-domain — Arabic needs the **Arabic binding text stored** (only
+   English PDFs in repo today) and/or a query-relative gate, not just an embedder
+   swap. To restore: `git checkout backup/realflow-arabic-wip` (or cherry-pick).
 2. **Verify & lock data** — ⬜ human-verify transcribed texts + retrieval eval harness.
 3. **Integrate into the real ReviewRequest flow** — ✅ DONE (Steps 6–8 below).
 4. **Ingestion conveniences** — ⬜ PDF→text in code + human-verify UI.
@@ -169,14 +171,11 @@ extraction is built later (doc #2+), measured against this proven contract.
 - **HYBRID RETRIEVAL — category soft-boost (done): the precision fix the live smoke test demanded.**
   - Live smoke test (`scripts/smokeRealFlowSemantic.ts`, real `reviewsService` → DB BGE engine) showed pure cosine made rule citations noisy: `MISLEADING_CLAIM` cited PDPL Art 8 + 6 NCA ECC cybersecurity controls, **missing the obvious ECL Art 11**. The word "compliant" pulled cybersecurity *compliance* controls.
   - Implemented design §6 step 3 (the boost I'd skipped): `SemanticRetrievalInput.boostTopics` — units whose `topicTags` intersect the set get `+CATEGORY_BOOST` (0.1). `lib/sources/categoryTopics.ts` maps each RiskCategory → controlled topics (keyed on TAGS not unit keys, so it pivots across docs/corpus growth). `makeSemanticAttachCitations` derives `boostTopics` from `finding.category`.
-  - **SOFT by design:** boost (0.1) < cosine range, so a strong semantic match still outranks a weak topic-matched one — explicitly NOT v1's collapse-locks. No category / Arabic query → no boost → purely semantic. 9 new tests (4 categoryTopics, 4 engine boost incl. the "soft" guard, 1 attach-forwards-category). 776 green.
+  - **SOFT by design:** boost (0.1) < cosine range, so a strong semantic match still outranks a weak topic-matched one — explicitly NOT v1's collapse-locks. No category → no boost → purely semantic. 9 new tests (4 categoryTopics, 4 engine boost incl. the "soft" guard, 1 attach-forwards-category).
   - **Live result after the fix:** `MISLEADING_CLAIM` → **ECL Art 11 (#1)** + ECL 6/5/13/7 (coherent e-commerce cluster, cybersecurity noise gone). `PRIVACY_CONFIDENTIALITY` → PDPL 31/4/13/27/15 (incl. disclosure Art 15). This is the "hybrid semantic+deterministic" from the scaling goal.
-- **ARABIC READINESS — embedder swap wired (done, code):**
-  - `fastembed` ships exactly one multilingual model: `MLE5Large` (multilingual-e5-large, 1024-dim, ~100 langs incl. Arabic). fastembed applies E5's required `query:`/`passage:` prefixes internally, so it's a clean config swap.
-  - `lib/sources/fastembedEmbedder.ts`: `createMultilingualEmbedder()` + `createConfiguredEmbedder()` (reads `EMBEDDING_MODEL`, default BGE). Seed + DB query engine both call `createConfiguredEmbedder()` → documents & queries always share one model.
-  - `retrievalConfig.ts` is now model-aware: `EMBEDDING_MODELS` (id/dims/floor per model), `resolveEmbeddingChoice`, `SEMANTIC_RELEVANCE_FLOOR` tracks the active model. 4 pure-logic tests. 767 tests green.
-  - **Cross-lingual is the win:** an Arabic ad embeds into the same space as the (currently English) article text, so retrieval works WITHOUT re-sourcing Arabic PDFs. Storing the Arabic binding text is a separate data step (only English PDFs in repo today).
-  - Live verification: `scripts/verifyMultilingualRetrieval.ts` — NON-DESTRUCTIVE (re-embeds the corpus in-memory with E5, leaves the BGE DB intact), runs Arabic ad scenarios + a floor calibration sweep (EN/AR × in/out-of-domain). Run: `EMBEDDING_MODEL=e5 npx tsx --env-file=.env scripts/verifyMultilingualRetrieval.ts`.
-  - **LIVE RESULT — cross-lingual recall ✅, absolute floor ✗:** Arabic ads retrieve the semantically-right articles into the top pool (AR "sell data" → disclosure Art 15; AR "delivery guarantee" → ECL Art 14; AR "advertising" → marketing Art 26). BUT E5 cosines compress to a narrow high band (~0.86–0.91) for ALL text pairs: out-of-domain noise (EN weather **0.888**, green bond 0.882, pizza 0.878) scores **as high as** in-domain (min **0.881**) — **no absolute floor separates them** (unlike BGE's clean 0.62). So `EMBEDDING_MODELS.e5.relevanceFloor = 0` (disabled): E5 = recall, the LLM grounding step = precision (the design's stated split). Likely causes: (a) E5's inherent cosine compression, (b) matching Arabic queries against ENGLISH-stored text (cross-lingual is softer). **Fix paths:** store the Arabic binding text (sharper same-language match) and/or a query-relative (margin/z-score) gate instead of an absolute floor.
+- **ARABIC READINESS — built, then DEFERRED to `backup/realflow-arabic-wip` (Khaled, 2026-06-17):**
+  - Was fully wired: `fastembed`'s `MLE5Large` (multilingual-e5-large, 1024-dim, Arabic) behind `EMBEDDING_MODEL=bge|e5`, model-aware floor, live non-destructive verification (`scripts/verifyMultilingualRetrieval.ts`). All of this is preserved on the **`backup/realflow-arabic-wip`** branch — removed from `main`/feature to keep the BGE-only flow simple until the project is finalized.
+  - **Decision driver — the empirical finding to remember:** E5 gave good cross-lingual RECALL (AR "sell data" → disclosure Art 15; AR "delivery" → ECL Art 14) BUT its cosines compress to ~0.86–0.91 for ALL text pairs, so out-of-domain noise (EN weather 0.888, green bond 0.882) scored AS HIGH as real violations (in-domain min 0.881). **No absolute floor separates them** (unlike BGE's clean 0.62). The env-switch + an unusable, disabled E5 floor added complexity for no production-grade gating, so we pulled it.
+  - **When we resume Arabic:** the embedder swap alone isn't enough — store the **Arabic binding text** (only English PDFs in repo today) for sharper same-language matching, and/or replace the absolute floor with a query-relative (margin/z-score) gate. Restore the code with `git checkout backup/realflow-arabic-wip`. Current main: **772 green**, BGE-only.
 - **Still deferred (ingestion):** PDF→text extraction in code (parser + guardrail tweak — offline only), the human-verification UI screen.
 - **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), AI grounding-context migration to semantic, Arabic binding-text storage + persisted E5 re-seed, 13 npm vulns, ~10–33s deepseek latency.
