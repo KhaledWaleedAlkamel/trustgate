@@ -1,0 +1,145 @@
+# Build Plan — Semantic Retrieval (PDPL vertical slice)
+
+Tracks the TDD build of the semantic-retrieval pipeline, proven end-to-end on
+**one document (PDPL)** before scaling. Companion to
+[SEMANTIC_RETRIEVAL_DESIGN.md](SEMANTIC_RETRIEVAL_DESIGN.md).
+
+Method: TDD. Every step is test-first → green → refactor. The full suite stays
+green at every step boundary.
+
+---
+
+## ▶ RESUME HERE (current state)
+
+**Done & working** (750 tests green, typecheck clean):
+- Full semantic pipeline: ingestion contract → fixtures → persistence/approval →
+  local fastembed embeddings (Postgres, plain `Float[]`) → relevance-gated
+  retrieval → grounded LLM review (DeepSeek) with citations constrained to
+  retrieved units → demo at `/sources/retrieval-demo` (Semantic/Lexical toggle).
+- **3 documents ingested**, subdomain/article granularity, **96 retrievable units**:
+  `sa-pdpl-full` (42), `sa-nca-ecc-full` (28), `sa-ecommerce-law-full` (26).
+  Cross-document retrieval verified. `/sources` shows a live registry.
+- Repeatable ingestion engine (`draftDocumentFromText`) + generic seeder
+  (`seedSemanticDraft`); `npm run db:seed:semantic` seeds all docs.
+
+**To resume in a fresh session:** read this file, then `npm test` + `npm run dev`
+(NOT `AI_MODE=mock` — use `.env.local` deepseek for the LLM step). Re-seed with
+`npm run db:seed:semantic` if the DB is empty.
+
+**Open pillars (pick one):**
+1. **Arabic readiness** — multilingual embedder + Arabic text storage + recalibrate
+   the 0.62 floor. (Binding text of all 3 docs is Arabic.)
+2. **Verify & lock data** — human-verify transcribed texts + retrieval eval harness.
+3. **Integrate into the real ReviewRequest → approval → audit flow** (off the demo route).
+4. **Ingestion conveniences** — PDF→text in code + human-verify UI.
+
+**Watch-outs:** relevance floor (0.62) is corpus/model-specific — recalibrate as
+the corpus grows; ~10–33s DeepSeek latency; 13 npm vulns (fastembed deps); source
+text is DRAFT pending human verification; PDFs + the `local_cache/` model are
+git-ignored (fixtures carry text + SHA-256); `language`/`fileHash` from drafts are
+not yet persisted to dedicated columns.
+
+---
+
+## Locked decisions (Step 0)
+
+1. **Embedding model:** local `fastembed` / `bge-small-en-v1.5` (384-dim). Free,
+   on-box, no source/ad text leaves the machine.
+2. **Topic taxonomy:** controlled constant list in `lib/sources/topics.ts`.
+   Promote to a DB table only if topics later need metadata.
+3. **Guardrail change:** amend `tests/no-chunking.test.ts` — keep "no random
+   chunking", allow "embeddings computed per whole SourceUnit".
+
+## Sequencing principle
+
+Doc #1 (PDPL) uses a **hand-verified golden fixture** (no LLM-extraction
+automation yet), so the foundation has zero AI nondeterminism. LLM-assisted
+extraction is built later (doc #2+), measured against this proven contract.
+
+## Steps
+
+| # | Step | TDD category | Status |
+|---|---|---|---|
+| 0 | Build plan + locked decisions | — | ✅ done |
+| 1 | Unit contract + Zod schema + topic taxonomy | schema/model | ✅ done |
+| 2 | Verified golden PDPL fixture (43 units, edges, globals) | schema/model + conformance | ✅ done (text pending human verify) |
+| 3 | Persist + approval gate + audit + org-scope (logic) | authz, org-isolation, approval, audit | ✅ done (fakes; Prisma impl + migration deferred) |
+| 4a | `Embedder` interface + cosine math | source-passage (vector) | ✅ done (6 tests) |
+| 4b | Real `fastembed` (BGE-small) embedder | source-passage (vector) | ✅ done (on-device, wired into demo) |
+| 4b' | Persist units + embeddings + edges to Postgres | source-passage (vector) | ✅ done (plain Float[], no pgvector) |
+| 4c | Multi-violation coverage (per-sentence union, pool ~8–12) | source-passage retrieval | ⬜ next candidate |
+| 5b | LLM grounding (pool + verbatim text → findings, citations constrained) | review-workflow | ✅ done (DeepSeek, wired into demo) |
+| 5 | Semantic retrieval bundle (top-K + soft sort + expansion) | source-passage retrieval | ✅ done (9 tests, stub embedder) |
+| 6 | Attach bundle to finding + exact-text invariant | review-workflow, no-external-action | ⬜ (likely needs citation `role` column) |
+| 7 | Hover citation UI | UI | ⬜ |
+| 8 | End-to-end gold scenario (ad → flag → cite Art 25 + hover) | evaluation | ⬜ needs 4b for true e2e |
+
+## Input gates (where the user is needed)
+
+- **Step 3:** approval to run a Prisma migration (adds columns/extension) against
+  the dev database, and confirmation the DB is running.
+- **Step 4:** approval to add the `fastembed` dependency and enable the `pgvector`
+  Postgres extension.
+
+## Conclusions log
+
+- **Step 0 (done):** Decisions locked. Plan tracked here. Proceeding to Step 1.
+- **Step 1 (done):** `lib/sources/topics.ts` (controlled vocab) + `features/sources/ingestion/contract.ts` (Zod unit/document draft + `validateIngestionDraft`). Edge `origin` captures explicit-reference vs semantic vs manual. 15 tests green; full suite 675 passing; typecheck clean.
+- **Step 2 (done):** `features/sources/ingestion/fixtures/pdpl.ts` — complete 43-article PDPL draft (exact text, full edge graph, global flags, Art 32 Repealed) + 11 conformance tests. Exposed input vs output Zod types. Full suite 686 passing; typecheck clean. NOTE: unit text is a faithful transcription, status DRAFT — must be human-verified against the PDF before approval.
+- **Step 3 (done, logic):** `features/sources/ingestion/persistence.ts` (`makeIngestionService`: `persistDraft` + `approveUnits`) against the `IngestionRepository` interface; 12 tests with in-memory fakes. DRAFT-by-default, role gates (CONTRIBUTOR+ to ingest, REVIEWER/ADMIN to approve), org-scoped, idempotent, audited; handles full 43-article PDPL. Added audit action `SOURCE_DOCUMENT_INGESTED`; added `lifecycleStatus` (SourceUnit) + `origin` (SourceDependency) to schema.prisma (NOT migrated). Full suite 698 passing; typecheck clean. Deferred: Prisma impl of `IngestionRepository` + migration.
+- **Step 4a (done):** `lib/sources/embedding.ts` — `Embedder` interface + pure `cosineSimilarity` (handles zero vectors, dimension mismatch). 6 tests.
+- **Step 5 (done):** `features/sources/semanticRetrieval.ts` — `makeSemanticRetrieval().retrieveBundle()`: embed → cosine top-K → soft legal-weight tie-break → dependency expansion (PRIMARY/CONTEXT/RELATED, deduped). Approval gate + org-scope enforced at the repo boundary; only cosine>0 units in primaries; deterministic. 9 tests with a keyword stub embedder + fake repo. Full suite 713 passing; typecheck clean.
+- **MILESTONE: complete pure-logic core done (Steps 0–3, 4a, 5).** ~53 new tests, zero AI/network/DB. Proven: ad text → Article 25 bundle with doc name + label + exact text.
+- **PAUSED at the "go live" gate.** Remaining work needs decisions/install:
+  - **Step 4b** — add `fastembed` (verify it runs here), enable `pgvector`, run the migration (adds `embedding`, `lifecycleStatus`, edge `origin`), backfill embeddings for the PDPL units, write the Prisma impls of `IngestionRepository` + `SemanticRetrievalRepository`, and amend `tests/no-chunking.test.ts`.
+  - **Step 6** — attach bundle to a finding; likely needs a `role` column on `FindingSourceCitation` (another migration).
+  - **Step 7** — hover UI on the citation badge.
+  - **Step 8** — true end-to-end gold scenario (needs 4b).
+  - Also pending: human verification of the 43 PDPL unit texts against the PDF before approval.
+- **In-app demo (done):** wired a visible, testable surface with NO install/DB.
+  - `lib/sources/lexicalEmbedder.ts` — deterministic TF-IDF lexical embedder (DIM 4096), implements `Embedder` (one-line swap for fastembed later). 4 tests.
+  - `features/sources/ingestion/fixtures/pdplDemoRepo.ts` — `makePdplDemoRetrieval()`: real 43-article fixture, embedded in-process, wired to the real retrieval engine.
+  - `app/(dashboard)/sources/retrieval-demo/page.tsx` — paste an ad → flagged articles + context/related, hover an article number for verbatim text.
+  - Retrieval enhancement: global definitions (Art 1) auto-attach as context; `isGlobalContext` reduced to Art 1 only.
+  - **Amended `tests/no-chunking.test.ts`** (decision #3): no chunking + local-only embeddings + no external managed vector DB. Full suite **725 passing**, typecheck clean.
+  - Verified live: `GET /sources/retrieval-demo?q=...` → HTTP 200, advertising query → Article 25 bundle.
+  - **Embedder findings (the test signal):** lexical TF-IDF nails advertising→25, marketing→26, transfer→29, breach→20, health→23 (right article ranks #1). It MISSES conceptual matches like "share with partners / disclose to third parties"→Art 15 (the distinctive words point elsewhere) — that gap is what the real `fastembed` model closes. Decision input for "go real".
+- **fastembed wired (done):** `lib/sources/fastembedEmbedder.ts` (BGE-small-en-v1.5, on-device, model→`local_cache/` git-ignored) + `features/sources/ingestion/fixtures/pdplFastembedRetrieval.ts` (async engine) + demo page Semantic/Lexical toggle. Fixes:
+  - `next.config.mjs` `serverComponentsExternalPackages: [fastembed, onnxruntime-node, @anush008/tokenizers]` (webpack can't bundle native `.node`).
+  - renamed reserved `ref` prop → `topScore`. Score display switched to relative-to-top (BGE scores compress to ~0.66–0.72).
+  - 725 tests still green (fastembed stays out of the suite); typecheck clean. Live: semantic demo HTTP 200.
+  - **KEY FINDING:** BGE-small ranking is noisy/compressed on this corpus — neither full-text nor title+tags representation pinpoints. The relevant articles ARE in the top-8 pool (sell-data example → 15,5,26,29 present; Art 10 still missed) but not cleanly ranked #1. → **Confirms the design: retrieval = recall (candidate pool), LLM = precision.** Stop over-tuning ranking; widen pool + add LLM grounding.
+  - npm flagged 13 vulnerabilities (fastembed transitive deps) — review before any deploy.
+- **Relevance floor (done):** added `minScore` to `retrieveBundle` — below the floor → empty bundle ("no likely violation"), global context suppressed too. Calibrated for BGE-small: in-domain top scores 0.70–0.79, out-of-domain (green bond, weather, revenue, pizza) 0.48–0.57 → floor **0.62** (demo, semantic only). Live: green-bond query → "No likely violation found"; "sell data" still flags 15/5/25/26/29. 1 new test (726 total). NOTE: floor is corpus/model-specific — recalibrate as docs are added or the embedding model changes. The floor is a cheap first gate; the LLM (5b) still does final precision.
+- **5b LLM grounding (done) — the full loop works end-to-end:**
+  - `features/sources/groundedReview.ts` (`runGroundedReview`): retrieval bundle → `approvedSourceUnits` → advisory provider → citations constrained to retrieved set (reuses `sanitizeAIOutputSourceReferences`). Skips the LLM when retrieval is empty. 3 tests with fakes; 729 total green.
+  - Reused existing ai-review infra (prompt, payload, mock/openai/deepseek). Demo page now has a "Run AI review" step (semantic only) using real DeepSeek from .env.local.
+  - "sell data to companies" → MULTIPLE findings: [RED] disclosure→Art 15, basis→Art 5/6, marketing→Art 25/26, transparency→Art 4 + reviewer questions. The LLM nailed precision the noisy 0.68–0.72 pool couldn't.
+  - Dev server must run WITHOUT `AI_MODE=mock` to use deepseek. **Latency ~33s** (deepseek-chat) — real UX consideration (streaming/faster model/async later). Sends text to DeepSeek (external) — fine for demo/public regs only.
+- **Prompt tuning (done):** added a "Style and reliability" block to `AI_ADVISORY_SYSTEM_PROMPT` (shared by the whole ai-review feature): concise 1–2 sentence summary/explanations, no restating the input, anti-"The claim states" rule, a few-shot good/bad example, and grounding rules (raise a finding only when a source unit supports it; cite ≥1 source unit; empty findings if nothing supports a concern). The few-shot example was the highest-leverage fix. Result: one-line summaries + crisp titled findings, all cited. deepseek-chat still occasionally opens with "The claim that…" (model stubbornness; reduced, not eliminated). Tests feed canned JSON so prompt text isn't asserted — 729 still green.
+- **PERSISTENCE FOUNDATION (done) — durable now, survives restarts:**
+  - Migration `add_source_unit_embeddings`: `SourceUnit.embedding Float[]` (+ `embeddingModel`, `embeddedAt`), plus the deferred `lifecycleStatus` + `SourceDependency.origin`. Plain Float[] — **no pgvector**; cosine in-process at this scale.
+  - `features/sources/ingestion/prismaRepositories.ts`: `prismaIngestionRepository` + `prismaSemanticRetrievalRepository` (thin DB adapters; orchestration already unit-tested via fakes — adapters verified by seed + smoke test, matching how the repo handles Prisma repos) + `makeDbSemanticRetrieval()`.
+  - `features/sources/ingestion/seedPdplSemantic.ts` + `prisma/seedSemantic.ts` + `npm run db:seed:semantic`: ensure tenancy → persist DRAFT → approve active → embed (fastembed) → store vectors. Idempotent.
+  - Fixture sourceKey → `sa-pdpl-full` (coexists with legacy 15-unit `sa-pdpl` demo + deterministic pipeline). Seeded under org `dev-org-1` (dev session).
+  - **Seed result: 43 created, 42 approved+embedded** (Art 32 repealed stays DRAFT, excluded). DB-backed retrieval returns IDENTICAL scores to in-memory. Demo page semantic engine now reads Postgres (org `dev-org-1`); HTTP 200. 730 tests green.
+- **REPEATABLE INGESTION — drafting engine (done):**
+  - `features/sources/ingestion/draftFromText.ts` (`draftDocumentFromText`): document text → LLM drafts units + metadata + dependency graph → assembled + validated against the contract (schema + controlled topics + cross-unit edge resolution). Schema failure → null draft + issues; cross-unit inconsistency → draft returned + issues for the human to fix. Stamps document sourceKey onto units. 6 tests (fake provider, incl. code-fence + bad-JSON + unknown-topic + ghost-edge cases).
+  - `features/sources/ingestion/draftProvider.ts` (`makeDefaultDraftProvider`): JSON chat-completion to DeepSeek/OpenAI.
+  - Contract is now **language-aware**: `IngestionDocumentDraft.language` (default "en") carried through for Arabic readiness.
+  - **Real smoke test:** DeepSeek extracted a brand-new 4-article consumer-law excerpt → atomic units, definitions flagged GLOBAL, dependency graph with explicit refs (DEPENDS_ON / PENALTY_FOR), controlled tags — schema-valid, zero issues. 736 tests green.
+  - Pipeline now: text → draftDocumentFromText → [human verify] → persistDraft → approveUnits → embed → DB. The DRAFT→VERIFY→APPROVE→EMBED tail already exists from the persistence foundation.
+- **DOC #2 INGESTED — NCA ECC (done): the multi-document platform is proven.**
+  - Read the full ECC-2:2024 PDF; built `features/sources/ingestion/fixtures/ncaEcc.ts` at **subdomain granularity (28 units** across 4 domains: governance 1-1..1-10, defense 2-1..2-15, resilience 3-1, third-party/cloud 4-1/4-2), each unit = objective + control substance. sourceKey `sa-nca-ecc-full`, language "en", control-hierarchy profile (MIXED). 6 conformance tests.
+  - Grew the controlled topic vocabulary with ~27 cybersecurity topics (shared taxonomy scales with the corpus).
+  - Generalized the seed: `seedSemanticDraft.ts` (ingest ANY draft) + `ensureDemoTenancy`; runner seeds PDPL + ECC with one embedder load. `seedPdplSemantic` now delegates.
+  - Seeded: **28 ECC units approved + embedded.** Org now holds **70 embedded units across 2 documents** (42 PDPL + 28 ECC).
+  - **Cross-document retrieval verified:** an ECC query → ECC controls; a mixed privacy+security query ("sell data … cloud secure") → PDPL disclosure/consent/cross-border + ECC cloud, **in one bundle**. No retrieval-code changes needed — adding a doc is "seed it". 742 tests green.
+- **DOC #3 INGESTED — Saudi E-Commerce Law (done):** 3rd document, same proven process.
+  - Placed PDF at `source_documents/external/ksa/ecommerce-law/E-Commerce-Law-EN.pdf` (SHA-256 recorded). Read full law (Royal Decree M/126; Bureau of Experts EN translation, Arabic governs).
+  - `features/sources/ingestion/fixtures/ecommerceLawFull.ts` — **all 26 articles** (article-based), sourceKey `sa-ecommerce-law-full`, language "en". Art 11 (prohibited misleading advertising) is the key claim-review anchor; explicit cross-refs (Art 12→10/11/18, Art 17→19, Art 19→18). 8 conformance tests.
+  - Added 9 e-commerce topics to the vocabulary. Added ECL_DRAFT to the seed runner.
+  - Seeded: **26 units approved + embedded.** Org now holds **96 embedded units across 3 documents** (PDPL 42 + ECC 28 + ECL 26).
+  - **Three-document cross-retrieval verified:** "sell data + cloud secure + guarantee delivery" → ECL (rescission/delivery/data) + PDPL (consent/records) + ECC (cloud) in one bundle. `/sources` auto-shows the new doc. 750 tests green.
+- **Still deferred (ingestion):** PDF→text extraction in code (parser + guardrail tweak — offline only), the human-verification UI screen.
+- **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), integration into the real ReviewRequest flow (pillar 3), Arabic embedder swap, 13 npm vulns, ~10–33s deepseek latency.

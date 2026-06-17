@@ -387,6 +387,41 @@ describe("DeepSeekAdvisoryProvider", () => {
     ]);
   });
 
+  it("tolerates null-valued optional fields (LLMs emit null instead of omitting)", async () => {
+    const provider = new DeepSeekAdvisoryProvider({
+      apiKey: "ds-test",
+      fetcher: (async () =>
+        responseFor({
+          ...validOutput(),
+          findings: [
+            {
+              category: "PRIVACY_CONFIDENTIALITY",
+              severity: "YELLOW",
+              title: "Retention claim needs review",
+              explanation: "Retention may be required in some cases.",
+              evidence: null, // strict, non-nullable optional would reject this
+              escalationRequired: false,
+              sourceReferences: [{ source_unit_id: "su_allowed" }],
+            },
+          ],
+          recommendations: [
+            {
+              findingTitle: "Retention claim needs review",
+              action: "Verify retention basis.",
+              saferWording: null,
+              ownerRole: "REVIEWER",
+            },
+          ],
+        })) as typeof fetch,
+    });
+
+    const result = await provider.run(input);
+    const output = result.output as ReturnType<typeof validOutput>;
+    expect(output.findings).toHaveLength(1);
+    expect(output.findings[0].title).toBe("Retention claim needs review");
+    expect(output.findings[0]).not.toHaveProperty("evidence"); // null dropped
+  });
+
   it("rejects malformed JSON safely", async () => {
     const provider = new DeepSeekAdvisoryProvider({
       apiKey: "ds-test",

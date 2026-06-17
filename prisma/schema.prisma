@@ -261,6 +261,15 @@ model SourceUnit {
   topicTags       String[]
   isGlobalContext Boolean              @default(false)
   approvalStatus  SourceApprovalStatus @default(DRAFT)
+  // ACTIVE / REPEALED / SUPERSEDED — a unit may be APPROVED (citation-eligible)
+  // yet no longer in force (e.g. PDPL Article 32).
+  lifecycleStatus String               @default("ACTIVE")
+  // Local embedding (bge-small-en-v1.5, 384-dim) as a plain Float[] — no pgvector
+  // needed at this corpus size; cosine is computed in-process over candidates.
+  // Empty until the unit is approved + embedded; embeddedAt marks when.
+  embedding       Float[]
+  embeddingModel  String?
+  embeddedAt      DateTime?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -279,6 +288,8 @@ model SourceDependency {
   fromUnitId   String
   toUnitId     String
   relationType String   // DEFINES / DEPENDS_ON / EXCEPTION_TO / PENALTY_FOR / RELATED_TO / CONTEXT_FOR / CROSS_REFERENCES
+  // EXPLICIT_REFERENCE (text names another article) / SEMANTIC (meaning overlap) / MANUAL.
+  origin       String   @default("MANUAL")
   note         String?
   createdAt    DateTime @default(now())
 

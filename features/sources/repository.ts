@@ -181,3 +181,53 @@ export const prismaCitationReadRepository: CitationReadRepository = {
     return prismaSourcesRepository.findPolicySourceById(id);
   },
 };
+
+// Live, org-scoped summary of what has been ingested for semantic retrieval:
+// each PolicySource with its unit counts (total / approved / embedded).
+// Used by the /sources registry page (which must not touch Prisma directly).
+export interface IngestedCorpusDoc {
+  id: string;
+  sourceKey: string;
+  name: string;
+  version: string | null;
+  jurisdiction: string | null;
+  publisher: string | null;
+  total: number;
+  approved: number;
+  embedded: number;
+}
+
+export async function listIngestedCorpus(
+  organizationId: string,
+): Promise<IngestedCorpusDoc[]> {
+  const docs = await prisma.policySource.findMany({
+    where: { organizationId },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      sourceKey: true,
+      name: true,
+      version: true,
+      jurisdiction: true,
+      publisher: true,
+    },
+  });
+  const rows = await Promise.all(
+    docs.map(async (d) => {
+      const [total, approved, embedded] = await Promise.all([
+        prisma.sourceUnit.count({ where: { policySourceId: d.id } }),
+        prisma.sourceUnit.count({
+          where: { policySourceId: d.id, approvalStatus: "APPROVED" },
+        }),
+        prisma.sourceUnit.count({
+          where: { policySourceId: d.id, embeddedAt: { not: null } },
+        }),
+      ]);
+      return { ...d, total, approved, embedded };
+    }),
+  );
+  // Retrievable (embedded) documents first, then by name.
+  return rows.sort(
+    (a, b) => b.embedded - a.embedded || a.name.localeCompare(b.name),
+  );
+}

@@ -1,5 +1,26 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
+import { getCurrentUser } from "@/lib/auth/session";
+import {
+  listIngestedCorpus,
+  type IngestedCorpusDoc,
+} from "@/features/sources/repository";
+
+export const dynamic = "force-dynamic";
+
+// Live view of what has actually been ingested for semantic retrieval, via the
+// sources repository (pages do not touch Prisma directly). "Retrievable" =
+// approved units that carry an embedding. Returns null if unavailable so the
+// static governance content below still renders.
+async function loadIngestedCorpus(): Promise<IngestedCorpusDoc[] | null> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return null;
+    return await listIngestedCorpus(user.organizationId);
+  } catch {
+    return null;
+  }
+}
 
 const statusStrip = [
   { label: "Active selective", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
@@ -121,7 +142,10 @@ function TreatmentChip({ label, tone }: { label: string; tone: string }) {
   );
 }
 
-export default function SourcesPage() {
+export default async function SourcesPage() {
+  const corpus = await loadIngestedCorpus();
+  const retrievableTotal = corpus?.reduce((n, d) => n + d.embedded, 0) ?? 0;
+
   return (
     <section className="space-y-6">
       <PageHeader
@@ -133,6 +157,71 @@ export default function SourcesPage() {
           </span>
         }
       />
+
+      {corpus && corpus.length > 0 ? (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-950">
+                Ingested corpus — live
+              </h2>
+              <p className="mt-1 text-xs text-slate-600">
+                Documents persisted for semantic retrieval, read live from the
+                database. &ldquo;Retrievable&rdquo; means approved source units that carry an
+                embedding.
+              </p>
+            </div>
+            <p className="text-xs font-medium text-slate-600">
+              {retrievableTotal} retrievable unit(s) across {corpus.length} document(s)
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {corpus.map((doc) => (
+              <div
+                key={doc.id}
+                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-950">{doc.name}</h3>
+                  {doc.embedded > 0 ? (
+                    <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                      Semantic
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-0.5 font-mono text-[11px] text-slate-400">{doc.sourceKey}</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {[doc.version, doc.jurisdiction, doc.publisher]
+                    .filter(Boolean)
+                    .join(" · ") || "—"}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold">
+                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-700">
+                    {doc.total} unit(s)
+                  </span>
+                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-800">
+                    {doc.approved} approved
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 ${
+                      doc.embedded > 0
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-slate-200 bg-slate-50 text-slate-500"
+                    }`}
+                  >
+                    {doc.embedded} retrievable
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-slate-500">
+            Approval and embedding here control retrieval/citation eligibility
+            only — not legal approval. Source text remains pending human
+            verification.
+          </p>
+        </section>
+      ) : null}
 
       <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-sky-50 p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

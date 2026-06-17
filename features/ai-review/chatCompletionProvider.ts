@@ -26,6 +26,16 @@ export const AI_ADVISORY_SYSTEM_PROMPT = [
   "- Prefer \"source-supported concern\" or \"review against the applicable source units\" when describing what the reviewer should check.",
   "- You may still ask reviewer questions about notice, consent or applicable basis, purpose limitation, disclosure, and source-support limitations.",
   "",
+  "Style and reliability:",
+  "- Be concise. Never restate, paraphrase, or quote the input. Do NOT begin any summary or explanation with phrases like \"The claim states\", \"The input states\", \"This claim\", or \"The text says\" — start directly with the concern.",
+  "- executiveSummary: one or two sentences naming the main concern(s) and what the reviewer should check. Nothing else — no background about the law in general.",
+  "  Good example (match this terse style, no preamble): \"Selling personal data to third parties needs a clear basis and purpose; check consent (Art 5) and the disclosure basis (Art 15).\"",
+  "  Bad example (do NOT do this): \"The claim states that data will be sold to companies, which raises concerns under the PDPL...\"",
+  "- Each finding: explanation is one or two sentences naming the concern and the obligation in the cited source unit. No restatement of the input, no filler, no hedging boilerplate.",
+  "- Raise a finding only when a provided source unit concretely supports a review concern. Prefer a few well-grounded findings over many weak ones.",
+  "- Every finding should include at least one sourceReferences entry drawn from approvedSourceUnits. Do not raise a concern you cannot tie to a provided source unit.",
+  "- If the provided sources do not support any concern, return an empty findings array and state that in one sentence.",
+  "",
   "Output requirements:",
   "- Return only a JSON object. No markdown, no code fences, no prose outside the JSON.",
   "- The JSON object MUST have exactly these top-level keys:",
@@ -130,6 +140,22 @@ function stripForbiddenKeys(value: unknown): unknown {
   for (const [key, nested] of Object.entries(value)) {
     if (FORBIDDEN_OUTPUT_KEYS.has(key)) continue;
     out[key] = stripForbiddenKeys(nested);
+  }
+  return out;
+}
+
+// Drop object keys whose value is null/undefined. LLMs commonly emit an OPTIONAL
+// field with an explicit null (e.g. "evidence": null) instead of omitting it,
+// which a strict, non-nullable optional schema rejects. Dropping nulls turns
+// them back into "absent" so optionals validate; a required field returned as
+// null simply becomes missing and still fails validation (correct).
+export function dropNullValues(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropNullValues);
+  if (!value || typeof value !== "object") return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, nested] of Object.entries(value)) {
+    if (nested === null || nested === undefined) continue;
+    out[key] = dropNullValues(nested);
   }
   return out;
 }
@@ -264,7 +290,7 @@ export async function runChatCompletionAdvisoryProvider(
   }
 
   const unwrapped = unwrapAdvisoryEnvelope(parsedJson);
-  const stripped = stripForbiddenKeys(unwrapped);
+  const stripped = dropNullValues(stripForbiddenKeys(unwrapped));
   const parsed = AIReviewOutputSchema.safeParse(stripped);
   if (!parsed.success) {
     logFailure({

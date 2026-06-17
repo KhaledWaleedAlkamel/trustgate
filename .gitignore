@@ -13,6 +13,9 @@ build/
 # test/coverage
 coverage/
 
+# fastembed downloaded model cache (~128MB)
+local_cache/
+
 # editors
 .idea/
 .vscode/
