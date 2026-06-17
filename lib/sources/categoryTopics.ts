@@ -22,12 +22,16 @@ export const CATEGORY_TO_TOPICS: Record<string, string[]> = {
   PRIVACY_CONFIDENTIALITY: [
     "consent",
     "consent-exceptions",
+    "legitimate-interest",
     "disclosure",
     "disclosure-restrictions",
     "collection-purpose-limitation",
     "data-minimization",
+    "anonymization",
+    "pseudonymisation",
     "transparency-notice",
     "privacy-policy",
+    "automated-decision-making",
     "security-safeguards",
     "breach-notification",
     "cross-border-transfer",
@@ -37,6 +41,10 @@ export const CATEGORY_TO_TOPICS: Record<string, string[]> = {
     "records-of-processing",
     "health-data",
     "credit-data",
+    // marketing-consent is a privacy matter (PDPL Implementing Reg. Art 28/29)
+    "advertising",
+    "direct-marketing",
+    "opt-out",
   ],
   REGULATORY_COMPLIANCE: [
     "cybersecurity-compliance",

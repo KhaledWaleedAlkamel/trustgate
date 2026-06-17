@@ -10,11 +10,12 @@ import {
 import { PDPL_DRAFT } from "@/features/sources/ingestion/fixtures/pdpl";
 import { NCA_ECC_DRAFT } from "@/features/sources/ingestion/fixtures/ncaEcc";
 import { ECL_DRAFT } from "@/features/sources/ingestion/fixtures/ecommerceLawFull";
+import { PDPL_IR_DRAFT } from "@/features/sources/ingestion/fixtures/pdplImplementingRegulation";
 
 (async () => {
   await ensureDemoTenancy();
   const embedder = await createFastembedEmbedder(); // load the model once
-  for (const draft of [PDPL_DRAFT, NCA_ECC_DRAFT, ECL_DRAFT]) {
+  for (const draft of [PDPL_DRAFT, NCA_ECC_DRAFT, ECL_DRAFT, PDPL_IR_DRAFT]) {
     const result = await seedSemanticDraft(draft, embedder);
     console.log("Seeded:", result);
   }

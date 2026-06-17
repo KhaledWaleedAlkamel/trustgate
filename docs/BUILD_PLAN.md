@@ -29,8 +29,9 @@ green at every step boundary.
   until the project is finalized (it added env-switching + an unusable E5 floor —
   see Pillar 1). The full Arabic work is preserved on the
   `backup/realflow-arabic-wip` branch.
-- **3 documents ingested**, subdomain/article granularity, **96 retrievable units**:
-  `sa-pdpl-full` (42), `sa-nca-ecc-full` (28), `sa-ecommerce-law-full` (26).
+- **4 documents ingested**, subdomain/article granularity, **134 retrievable units**:
+  `sa-pdpl-full` (42), `sa-nca-ecc-full` (28), `sa-ecommerce-law-full` (26),
+  `sa-pdpl-ir-full` (38 — PDPL Implementing Regulation, SDAIA).
   Cross-document retrieval verified. `/sources` shows a live registry.
 - Repeatable ingestion engine (`draftDocumentFromText`) + generic seeder
   (`seedSemanticDraft`); `npm run db:seed:semantic` seeds all docs.
@@ -177,5 +178,10 @@ extraction is built later (doc #2+), measured against this proven contract.
   - Was fully wired: `fastembed`'s `MLE5Large` (multilingual-e5-large, 1024-dim, Arabic) behind `EMBEDDING_MODEL=bge|e5`, model-aware floor, live non-destructive verification (`scripts/verifyMultilingualRetrieval.ts`). All of this is preserved on the **`backup/realflow-arabic-wip`** branch — removed from `main`/feature to keep the BGE-only flow simple until the project is finalized.
   - **Decision driver — the empirical finding to remember:** E5 gave good cross-lingual RECALL (AR "sell data" → disclosure Art 15; AR "delivery" → ECL Art 14) BUT its cosines compress to ~0.86–0.91 for ALL text pairs, so out-of-domain noise (EN weather 0.888, green bond 0.882) scored AS HIGH as real violations (in-domain min 0.881). **No absolute floor separates them** (unlike BGE's clean 0.62). The env-switch + an unusable, disabled E5 floor added complexity for no production-grade gating, so we pulled it.
   - **When we resume Arabic:** the embedder swap alone isn't enough — store the **Arabic binding text** (only English PDFs in repo today) for sharper same-language matching, and/or replace the absolute floor with a query-relative (margin/z-score) gate. Restore the code with `git checkout backup/realflow-arabic-wip`. Current main: **772 green**, BGE-only.
+- **DOC #4 INGESTED — PDPL Implementing Regulation (SDAIA), 38 articles:** the proven pipeline, fourth document.
+  - Saved PDF at `source_documents/external/ksa/pdpl-implementing-regulation/` (SHA-256 `fccdb1d9…`). Read the full 27-page SDAIA English publication (companion to the PDPL itself, `sa-pdpl-full`).
+  - `features/sources/ingestion/fixtures/pdplImplementingRegulation.ts` — all 38 articles, sourceKey `sa-pdpl-ir-full`, article-based. **Art 28 (advertising/awareness consent)** + **Art 29 (direct marketing)** are the key claim-review anchors; intra-Regulation edges captured (e.g. 29→11 consent, 9→25, 33→32), references to "the Law" kept in text (cross-doc edges resolved separately). 9 conformance tests.
+  - Grew the controlled vocab with 6 PDPL topics (`legitimate-interest`, `anonymization`, `pseudonymisation`, `automated-decision-making`, `data-protection-officer`, `complaints`); wired marketing/privacy topics into the `PRIVACY_CONFIDENTIALITY` hybrid boost so the IR's notice/consent/marketing articles surface. Added `PDPL_IR_DRAFT` to the seed runner.
+  - 781 tests green, typecheck clean. Seeded → 38 units approved + embedded (org now 134 across 4 docs). Auto-appears in `/sources`, retrievable in the real flow + demo.
 - **Still deferred (ingestion):** PDF→text extraction in code (parser + guardrail tweak — offline only), the human-verification UI screen.
 - **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), AI grounding-context migration to semantic, Arabic binding-text storage + persisted E5 re-seed, 13 npm vulns, ~10–33s deepseek latency.

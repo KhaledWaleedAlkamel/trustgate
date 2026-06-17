@@ -16,6 +16,7 @@ export const TOPICS = [
   // lawful basis
   "consent",
   "consent-exceptions",
+  "legitimate-interest",
   "research-statistics",
   // data-subject rights
   "data-subject-rights",
@@ -25,9 +26,12 @@ export const TOPICS = [
   "collection-purpose-limitation",
   "data-minimization",
   "data-accuracy",
+  "anonymization",
+  "pseudonymisation",
   // transparency
   "transparency-notice",
   "privacy-policy",
+  "automated-decision-making",
   // disclosure & sharing
   "disclosure",
   "disclosure-restrictions",
@@ -44,6 +48,7 @@ export const TOPICS = [
   "impact-assessment",
   "processor-obligations",
   "supervision",
+  "data-protection-officer",
   // special categories
   "health-data",
   "credit-data",
@@ -54,6 +59,7 @@ export const TOPICS = [
   // enforcement
   "penalties",
   "enforcement",
+  "complaints",
   // ── cybersecurity (NCA ECC) ──────────────────────────────────────────
   "cybersecurity-governance",
   "cybersecurity-strategy",
