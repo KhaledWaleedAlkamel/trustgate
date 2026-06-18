@@ -40,6 +40,22 @@ describe("architecture rules", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("the rule/AI attach paths do not apply the demo recall floor (a fired finding must never be starved of citations)", () => {
+    // A rule firing already means there IS a concern; the relevance floor
+    // answers a different question ("is there any violation in this text?") and
+    // belongs to the open-ended demo, not the attach path. Passing it here can
+    // leave a flagged finding with zero cited articles.
+    const offenders: string[] = [];
+    for (const rel of [
+      path.join("features", "reviews", "service.ts"),
+      path.join("features", "ai-review", "service.ts"),
+    ]) {
+      const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+      if (/minScore:\s*SEMANTIC_RELEVANCE_FLOOR/.test(text)) offenders.push(rel);
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it("only the isolated embedder module statically imports fastembed (onnxruntime stays out of the import graph)", () => {
     // fastembed pulls a native onnxruntime .node binding. It must never enter
     // the static import graph of the services/test suite — every consumer loads

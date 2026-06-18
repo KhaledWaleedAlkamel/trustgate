@@ -11,7 +11,7 @@ green at every step boundary.
 
 ## ▶ RESUME HERE (current state)
 
-**Done & working** (772 tests green, typecheck clean):
+**Done & working** (788 tests green, typecheck clean):
 - Full semantic pipeline: ingestion contract → fixtures → persistence/approval →
   local fastembed embeddings (Postgres, plain `Float[]`) → relevance-gated
   retrieval → grounded LLM review (DeepSeek) with citations constrained to
@@ -53,11 +53,14 @@ green at every step boundary.
 3. **Integrate into the real ReviewRequest flow** — ✅ DONE (Steps 6–8 below).
 4. **Ingestion conveniences** — ⬜ PDF→text in code + human-verify UI.
 
-**Watch-outs:** relevance floor (0.62) is corpus/model-specific — recalibrate as
-the corpus grows; ~10–33s DeepSeek latency; 13 npm vulns (fastembed deps); source
-text is DRAFT pending human verification; PDFs + the `local_cache/` model are
-git-ignored (fixtures carry text + SHA-256); `language`/`fileHash` from drafts are
-not yet persisted to dedicated columns.
+**Watch-outs:** relevance floor (0.62) is **demo-only** (`/sources/retrieval-demo`)
+and corpus/model-specific — recalibrate as the corpus grows. It is deliberately
+NOT applied on the rule/AI attach path: a fired finding always keeps its
+best-matching articles (a floor there starved real findings — see the citation-
+path hardening below). ~10–33s DeepSeek latency; 13 npm vulns (fastembed deps);
+source text is DRAFT pending human verification; PDFs + the `local_cache/` model
+are git-ignored (fixtures carry text + SHA-256); `language`/`fileHash` from drafts
+are not yet persisted to dedicated columns.
 
 ---
 
@@ -183,5 +186,10 @@ extraction is built later (doc #2+), measured against this proven contract.
   - `features/sources/ingestion/fixtures/pdplImplementingRegulation.ts` — all 38 articles, sourceKey `sa-pdpl-ir-full`, article-based. **Art 28 (advertising/awareness consent)** + **Art 29 (direct marketing)** are the key claim-review anchors; intra-Regulation edges captured (e.g. 29→11 consent, 9→25, 33→32), references to "the Law" kept in text (cross-doc edges resolved separately). 9 conformance tests.
   - Grew the controlled vocab with 6 PDPL topics (`legitimate-interest`, `anonymization`, `pseudonymisation`, `automated-decision-making`, `data-protection-officer`, `complaints`); wired marketing/privacy topics into the `PRIVACY_CONFIDENTIALITY` hybrid boost so the IR's notice/consent/marketing articles surface. Added `PDPL_IR_DRAFT` to the seed runner.
   - 781 tests green, typecheck clean. Seeded → 38 units approved + embedded (org now 134 across 4 docs). Auto-appears in `/sources`, retrievable in the real flow + demo.
+- **CITATION-PATH HARDENING (done) — the "go one step back" de-risk:**
+  - **Floor-starvation fix:** the rule/AI attach path no longer passes the demo's 0.62 relevance floor. A rule firing already means there's a concern, so the finding keeps its best-matching articles; the floor answers a different question ("is there any violation in this text?") and belongs to the open-ended demo only. Removed `minScore: SEMANTIC_RELEVANCE_FLOOR` from `reviews/service.ts` + `ai-review/service.ts`.
+  - Behavioral tests pin it (real engine + stub embedder): with floor 0.62 a real breach finding total ≈ 0.597 → 0 citations (starved); with no floor → cited. `architecture.test.ts` guard blocks re-adding the floor to the attach path.
+  - **Deterministic citation coverage restored** (the guarantee the v1 lexical suite gave): a 4-category matrix (MISLEADING→ECL Art 11, PRIVACY→PDPL disclosure, REGULATORY→NCA ECC, COMMERCIAL→ECL delivery) pins that the hybrid engine cites the right anchor per finding category, via the lexical embedder. 788 tests green.
+  - **Decision (Khaled):** keep NO floor on the attach path ("plausible bundle" — recall, the LLM/reviewer judges precision; the UI labels citations "to review against, not confirmed violations"). Accepted tradeoff: anchor-less findings (e.g. AI_HALLUCINATION) now show loosely-related citations instead of none. Live-verified: the previously-starved AI_HALLUCINATION finding now keeps citations; MISLEADING/PRIVACY clusters unchanged.
 - **Still deferred (ingestion):** PDF→text extraction in code (parser + guardrail tweak — offline only), the human-verification UI screen.
 - **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), AI grounding-context migration to semantic, Arabic binding-text storage + persisted E5 re-seed, 13 npm vulns, ~10–33s deepseek latency.

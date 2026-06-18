@@ -22,10 +22,7 @@ import { type AttachCitations } from "@/features/citations/attachmentService";
 import { makeSemanticAttachCitations } from "@/features/citations/semanticAttachmentService";
 import { prismaCitationsRepository } from "@/features/citations/repository";
 import { lazyDbSemanticRetrieval } from "@/features/sources/ingestion/prismaRepositories";
-import {
-  SEMANTIC_BUNDLE_K,
-  SEMANTIC_RELEVANCE_FLOOR,
-} from "@/lib/sources/retrievalConfig";
+import { SEMANTIC_BUNDLE_K } from "@/lib/sources/retrievalConfig";
 import { analyzeReview, type AnalysisResult } from "./analyze";
 
 const CREATE_ALLOWED_ROLES: UserRole[] = ["CONTRIBUTOR", "REVIEWER", "ADMIN"];
@@ -132,10 +129,14 @@ export const reviewsService = makeReviewsService({
   // Source Retrieval v2: semantic (embedding cosine) retrieval over the org's
   // approved unit corpus, replacing the v1 category collapse-locks. The DB
   // engine is lazily loaded so onnxruntime stays out of module-eval.
+  //
+  // NO relevance floor here on purpose: a rule already fired, so the finding is
+  // a real concern — we attach its best-matching supporting articles, never gate
+  // them out. The floor is for the open-ended demo ("is there any violation?"),
+  // not the attach path; applying it here can starve a finding of citations.
   attachCitations: makeSemanticAttachCitations({
     citations: prismaCitationsRepository,
     retrieval: lazyDbSemanticRetrieval(),
     k: SEMANTIC_BUNDLE_K,
-    minScore: SEMANTIC_RELEVANCE_FLOOR,
   }),
 });
