@@ -11,7 +11,11 @@ green at every step boundary.
 
 ## ▶ RESUME HERE (current state)
 
-**Done & working** (797 tests green, typecheck clean):
+> **New session?** Read [NEXT_SESSION_HANDOFF.md](NEXT_SESSION_HANDOFF.md) first —
+> it has the agreed next steps (UI/UX RTL-ready → Arabic input-only) + how to resume.
+> This file is the full build history.
+
+**Done & working** (799 tests green, typecheck clean):
 - Full semantic pipeline: ingestion contract → fixtures → persistence/approval →
   local fastembed embeddings (Postgres, plain `Float[]`) → relevance-gated
   retrieval → grounded LLM review (DeepSeek) with citations constrained to
