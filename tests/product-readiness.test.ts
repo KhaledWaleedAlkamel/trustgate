@@ -15,7 +15,8 @@ function exists(relativePath: string): boolean {
 describe("Trust Gate product readiness audit", () => {
   it("has the expected pilot/demo routes and sidebar links", () => {
     for (const routeFile of [
-      "app/page.tsx",
+      "app/welcome/page.tsx",
+      "app/(dashboard)/page.tsx",
       "app/(dashboard)/dashboard/page.tsx",
       "app/(dashboard)/reviews/page.tsx",
       "app/(dashboard)/reviews/new/page.tsx",
@@ -28,11 +29,13 @@ describe("Trust Gate product readiness audit", () => {
     }
 
     const sidebar = read("components/layout/Sidebar.tsx");
+    // /reviews/new is intentionally not in the sidebar (the Review demo at / is
+    // the primary entry); the route file still exists and is checked above.
     for (const href of [
       "/",
+      "/welcome",
       "/dashboard",
       "/reviews",
-      "/reviews/new",
       "/queue",
       "/sources",
       "/audit",
@@ -45,7 +48,8 @@ describe("Trust Gate product readiness audit", () => {
 
   it("keeps visible polished pages free from stale approval wording", () => {
     const files = [
-      "app/page.tsx",
+      "app/welcome/page.tsx",
+      "app/(dashboard)/page.tsx",
       "app/(dashboard)/dashboard/page.tsx",
       "app/(dashboard)/reviews/page.tsx",
       "app/(dashboard)/reviews/new/page.tsx",

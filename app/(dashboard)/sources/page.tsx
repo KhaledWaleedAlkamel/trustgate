@@ -144,7 +144,11 @@ function TreatmentChip({ label, tone }: { label: string; tone: string }) {
 
 export default async function SourcesPage() {
   const corpus = await loadIngestedCorpus();
-  const retrievableTotal = corpus?.reduce((n, d) => n + d.embedded, 0) ?? 0;
+  // Show only the real semantic corpus (approved units that carry an embedding).
+  // Legacy pre-semantic demo seeds (embedded=0) are filtered out so the live
+  // registry isn't cluttered with non-retrievable duplicates.
+  const visibleCorpus = (corpus ?? []).filter((d) => d.embedded > 0);
+  const retrievableTotal = visibleCorpus.reduce((n, d) => n + d.embedded, 0);
 
   return (
     <section className="space-y-6">
@@ -158,7 +162,7 @@ export default async function SourcesPage() {
         }
       />
 
-      {corpus && corpus.length > 0 ? (
+      {visibleCorpus.length > 0 ? (
         <section className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -172,11 +176,11 @@ export default async function SourcesPage() {
               </p>
             </div>
             <p className="text-xs font-medium text-slate-600">
-              {retrievableTotal} retrievable unit(s) across {corpus.length} document(s)
+              {retrievableTotal} retrievable unit(s) across {visibleCorpus.length} document(s)
             </p>
           </div>
           <div className="grid gap-3 md:grid-cols-2">
-            {corpus.map((doc) => (
+            {visibleCorpus.map((doc) => (
               <div
                 key={doc.id}
                 className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"

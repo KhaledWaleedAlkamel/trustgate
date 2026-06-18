@@ -11,6 +11,7 @@ const PAGE = path.resolve(
   "..",
   "..",
   "app",
+  "welcome",
   "page.tsx",
 );
 
@@ -106,14 +107,23 @@ describe("intro page — backend boundaries", () => {
   });
 });
 
-describe("sidebar — exposes the intro page", () => {
-  it("links to the root intro route and lists Introduction first", () => {
+describe("sidebar — root demo + intro page", () => {
+  it("lists the Review demo at the root route, first in the workspace", () => {
     const src = read(SIDEBAR);
-    expect(src).toMatch(/href:\s*["']\/["'],\s*label:\s*["']Introduction["']/);
-    const introIdx = src.indexOf("Introduction");
-    const dashIdx = src.indexOf("Dashboard");
-    expect(introIdx).toBeGreaterThan(-1);
+    expect(src).toMatch(/href:\s*["']\/["'],\s*label:\s*["']Review demo["']/);
+    const demoIdx = src.indexOf('label: "Review demo"');
+    const dashIdx = src.indexOf('label: "Dashboard"');
+    expect(demoIdx).toBeGreaterThan(-1);
     expect(dashIdx).toBeGreaterThan(-1);
-    expect(introIdx).toBeLessThan(dashIdx);
+    expect(demoIdx).toBeLessThan(dashIdx);
+  });
+
+  it("no longer lists 'New review' in the sidebar (removed by request)", () => {
+    expect(read(SIDEBAR)).not.toMatch(/label:\s*["']New review["']/);
+  });
+
+  it("still exposes the Introduction page at /welcome", () => {
+    const src = read(SIDEBAR);
+    expect(src).toMatch(/href:\s*["']\/welcome["'],\s*label:\s*["']Introduction["']/);
   });
 });

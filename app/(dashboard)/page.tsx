@@ -164,7 +164,7 @@ function ModeToggle({ mode, q }: { mode: string; q: string }) {
   const base = "rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors";
   const on = "bg-slate-900 text-white";
   const off = "bg-white text-slate-600 border border-slate-200 hover:border-slate-400";
-  const href = (m: string) => `/sources/retrieval-demo?mode=${m}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const href = (m: string) => `/?mode=${m}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   return (
     <div className="inline-flex items-center gap-2">
       <Link href={href("semantic")} className={`${base} ${mode === "semantic" ? on : off}`}>Semantic (BGE)</Link>
@@ -217,7 +217,7 @@ export default async function RetrievalDemoPage({
 
   const empty = bundle && bundle.primary.length === 0 && bundle.context.length === 0 && bundle.related.length === 0;
   const refScore = bundle?.primary[0]?.score ?? 1;
-  const reviewHref = `/sources/retrieval-demo?mode=semantic&q=${encodeURIComponent(q)}&review=1`;
+  const reviewHref = `/?mode=semantic&q=${encodeURIComponent(q)}&review=1`;
 
   return (
     <section className="space-y-8">
@@ -252,7 +252,7 @@ export default async function RetrievalDemoPage({
           </button>
           <span className="text-[11.5px] text-slate-400">Try:</span>
           {EXAMPLES.map((ex) => (
-            <Link key={ex} href={`/sources/retrieval-demo?mode=${mode}&q=${encodeURIComponent(ex)}`} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11.5px] text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900">
+            <Link key={ex} href={`/?mode=${mode}&q=${encodeURIComponent(ex)}`} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11.5px] text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900">
               {ex.length > 34 ? `${ex.slice(0, 34)}…` : ex}
             </Link>
           ))}

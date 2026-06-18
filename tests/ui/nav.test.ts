@@ -16,10 +16,13 @@ function text() {
 }
 
 describe("dashboard sidebar navigation", () => {
-  it("links to /reviews, /reviews/new, /queue, /sources, /audit", () => {
+  it("links to the Review demo, /reviews, /queue, /sources, /audit", () => {
     const t = text();
+    // "New review" (/reviews/new) was intentionally removed from the sidebar —
+    // the Review demo at / is the primary entry. The real-review page still
+    // exists and is reachable from the dashboard / intro CTAs.
+    expect(t).toMatch(/["']\/["'],\s*label:\s*["']Review demo["']/);
     expect(t).toMatch(/["']\/reviews["']/);
-    expect(t).toMatch(/["']\/reviews\/new["']/);
     expect(t).toMatch(/["']\/queue["']/);
     expect(t).toMatch(/["']\/sources["']/);
     expect(t).toMatch(/["']\/audit["']/);
