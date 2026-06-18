@@ -49,7 +49,9 @@ green at every step boundary.
    in/out-of-domain — Arabic needs the **Arabic binding text stored** (only
    English PDFs in repo today) and/or a query-relative gate, not just an embedder
    swap. To restore: `git checkout backup/realflow-arabic-wip` (or cherry-pick).
-2. **Verify & lock data** — ⬜ human-verify transcribed texts + retrieval eval harness.
+2. **Verify & lock data** — ◑ retrieval eval harness BUILT (`npm run eval:retrieval`,
+   baseline recall@5 0.60 / recall@10 0.78); still ⬜ human-verify transcribed texts +
+   domain-review the gold labels.
 3. **Integrate into the real ReviewRequest flow** — ✅ DONE (Steps 6–8 below).
 4. **Ingestion conveniences** — ⬜ PDF→text in code + human-verify UI.
 
@@ -191,5 +193,10 @@ extraction is built later (doc #2+), measured against this proven contract.
   - Behavioral tests pin it (real engine + stub embedder): with floor 0.62 a real breach finding total ≈ 0.597 → 0 citations (starved); with no floor → cited. `architecture.test.ts` guard blocks re-adding the floor to the attach path.
   - **Deterministic citation coverage restored** (the guarantee the v1 lexical suite gave): a 4-category matrix (MISLEADING→ECL Art 11, PRIVACY→PDPL disclosure, REGULATORY→NCA ECC, COMMERCIAL→ECL delivery) pins that the hybrid engine cites the right anchor per finding category, via the lexical embedder. 788 tests green.
   - **Decision (Khaled):** keep NO floor on the attach path ("plausible bundle" — recall, the LLM/reviewer judges precision; the UI labels citations "to review against, not confirmed violations"). Accepted tradeoff: anchor-less findings (e.g. AI_HALLUCINATION) now show loosely-related citations instead of none. Live-verified: the previously-starved AI_HALLUCINATION finding now keeps citations; MISLEADING/PRIVACY clusters unchanged.
+- **RETRIEVAL EVAL HARNESS (done) — a quality scorecard, so adding sources is measured not guessed:**
+  - `scripts/evalRetrieval.ts` + `npm run eval:retrieval` — 20 gold ad/announcement snippets paired with expected article unitKeys, run through the REAL DB-backed BGE engine; reports recall@5 / recall@10 + the rank of each expected article. Offline only (model + DB), like the smoke/verify scripts; never in the request path or test suite.
+  - Pure-semantic (no category boost, no floor) = the open-ended demo path, so it measures BASE recall. The real rule flow's hybrid boost does better for categorized findings.
+  - **Baseline: recall@5 = 0.60, recall@10 = 0.78, 9/20 fully hit @5, 2/20 fully missed.** Quantifies the "BGE is noisy" finding: right articles are usually in the top-10 pool but not reliably top-5 → confirms "retrieval = recall, LLM = precision". Misses surfaced: `automated-decision`, `children-data` (lexical gap, "children"↛"legal guardian"); `sell-data`/`purpose-repurposing` ranked #8–10 (ranking, not coverage).
+  - Workflow: run it, add a source, re-run — number up = the source helped, down = it added noise. **Gold labels are DRAFT** (a few misses may be label disagreements) — domain-review before treating as ground truth.
 - **Still deferred (ingestion):** PDF→text extraction in code (parser + guardrail tweak — offline only), the human-verification UI screen.
 - **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), AI grounding-context migration to semantic, Arabic binding-text storage + persisted E5 re-seed, 13 npm vulns, ~10–33s deepseek latency.

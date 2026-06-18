@@ -13,6 +13,7 @@
     "prisma:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:seed:semantic": "npx --yes tsx --env-file=.env prisma/seedSemantic.ts",
+    "eval:retrieval": "npx --yes tsx --env-file=.env scripts/evalRetrieval.ts",
     "typecheck": "tsc --noEmit"
   },
   "prisma": {
