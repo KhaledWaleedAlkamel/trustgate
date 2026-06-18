@@ -11,7 +11,7 @@ green at every step boundary.
 
 ## ▶ RESUME HERE (current state)
 
-**Done & working** (788 tests green, typecheck clean):
+**Done & working** (797 tests green, typecheck clean):
 - Full semantic pipeline: ingestion contract → fixtures → persistence/approval →
   local fastembed embeddings (Postgres, plain `Float[]`) → relevance-gated
   retrieval → grounded LLM review (DeepSeek) with citations constrained to
@@ -29,10 +29,11 @@ green at every step boundary.
   until the project is finalized (it added env-switching + an unusable E5 floor —
   see Pillar 1). The full Arabic work is preserved on the
   `backup/realflow-arabic-wip` branch.
-- **4 documents ingested**, subdomain/article granularity, **134 retrievable units**:
+- **5 documents ingested**, article/section granularity, **151 retrievable units**:
   `sa-pdpl-full` (42), `sa-nca-ecc-full` (28), `sa-ecommerce-law-full` (26),
-  `sa-pdpl-ir-full` (38 — PDPL Implementing Regulation, SDAIA).
-  Cross-document retrieval verified. `/sources` shows a live registry.
+  `sa-pdpl-ir-full` (38 — PDPL Implementing Regulation), `sa-genai-guidelines`
+  (17 — SDAIA GenAI Guidelines, INTERPRETIVE). Cross-document retrieval verified;
+  mixed legal weights (BINDING law + INTERPRETIVE guidance). `/sources` registry.
 - Repeatable ingestion engine (`draftDocumentFromText`) + generic seeder
   (`seedSemanticDraft`); `npm run db:seed:semantic` seeds all docs.
 
@@ -198,5 +199,10 @@ extraction is built later (doc #2+), measured against this proven contract.
   - Pure-semantic (no category boost, no floor) = the open-ended demo path, so it measures BASE recall. The real rule flow's hybrid boost does better for categorized findings.
   - **Baseline: recall@5 = 0.60, recall@10 = 0.78, 9/20 fully hit @5, 2/20 fully missed.** Quantifies the "BGE is noisy" finding: right articles are usually in the top-10 pool but not reliably top-5 → confirms "retrieval = recall, LLM = precision". Misses surfaced: `automated-decision`, `children-data` (lexical gap, "children"↛"legal guardian"); `sell-data`/`purpose-repurposing` ranked #8–10 (ranking, not coverage).
   - Workflow: run it, add a source, re-run — number up = the source helped, down = it added noise. **Gold labels are DRAFT** (a few misses may be label disagreements) — domain-review before treating as ground truth.
+- **DOC #5 INGESTED — SDAIA Generative AI Guidelines (17 units): first GUIDELINES doc + first eval-measured addition.**
+  - Saved PDF at `source_documents/external/ksa/genai-guidelines/` (SHA-256 `c4a2451c…`). SDAIA "Generative AI Guidelines for Public" (Doc SDAIA-P115E, May 2025).
+  - `features/sources/ingestion/fixtures/genaiGuidelines.ts` — **section granularity**, sourceKey `sa-genai-guidelines`: 3 context (Definitions/Scope/Benefits) + 7 Principles (4.1–4.7) + 7 Risks (5.1–5.7). First **INTERPRETIVE** (non-binding) doc — the engine's weight prior already handles mixed BINDING/INTERPRETIVE corpora. Most relevant to AI-generated ad review: Principle 4.3 (transparency / disclose AI content), Risk 5.1 (deepfakes), 5.3 (hallucination), 5.6 (IP). 9 conformance tests.
+  - Added 10 AI-governance topics; wired `ai-misinformation`/`deepfakes`/`ai-transparency` into the `MISLEADING_CLAIM` hybrid boost (AI-generated deceptive ads). 797 tests green. Seeded → 17 units embedded (org now **151 across 5 docs**).
+  - **First addition measured by the eval harness (the whole point):** core 20 ad-review cases stayed **recall@5 0.60 / @10 0.78 — byte-identical to baseline** (the new domain did NOT displace existing articles / add noise), and 6 new GenAI gold cases scored **recall@5 1.00** (every AI scenario hits its section #1–3). Added the `genai` group to `scripts/evalRetrieval.ts`. Proof that adding a source was safe AND valuable — not a guess.
 - **Still deferred (ingestion):** PDF→text extraction in code (parser + guardrail tweak — offline only), the human-verification UI screen.
 - **Still deferred (other pillars):** 4c per-sentence coverage, human-verify of the 43 PDPL texts (pillar 2), AI grounding-context migration to semantic, Arabic binding-text storage + persisted E5 re-seed, 13 npm vulns, ~10–33s deepseek latency.

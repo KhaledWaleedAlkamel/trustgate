@@ -18,6 +18,11 @@ export const CATEGORY_TO_TOPICS: Record<string, string[]> = {
     "consumer-protection",
     "pricing-transparency",
     "contract-terms",
+    // AI-generated deceptive content is a misleading-claim concern (SDAIA GenAI
+    // Guidelines): deepfakes, hallucinated claims, undisclosed AI generation.
+    "ai-misinformation",
+    "deepfakes",
+    "ai-transparency",
   ],
   PRIVACY_CONFIDENTIALITY: [
     "consent",

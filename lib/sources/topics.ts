@@ -98,6 +98,17 @@ export const TOPICS = [
   "contract-terms",
   "merchant-registration",
   "e-invoice",
+  // ── generative AI governance (SDAIA GenAI Guidelines) ─────────────────
+  "generative-ai",
+  "ai-ethics",
+  "ai-transparency",
+  "ai-fairness-bias",
+  "ai-reliability-safety",
+  "ai-accountability",
+  "deepfakes",
+  "ai-misinformation",
+  "intellectual-property",
+  "content-watermarking",
 ] as const;
 
 export type Topic = (typeof TOPICS)[number];
