@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { BoundaryNotice } from "@/components/ui/BoundaryNotice";
+import { LandingTopNav } from "@/components/layout/LandingTopNav";
+import { ScrollReveal } from "@/components/layout/ScrollReveal";
+import { getCurrentUser } from "@/lib/auth/session";
+import { listIngestedCorpus } from "@/features/sources/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +18,7 @@ const NAV_LINKS: { href: string; label: string }[] = [
 
 const HERO_METRICS: { k: string; v: string }[] = [
   { k: "Review modes", v: "4" },
-  { k: "Source frameworks", v: "3 live" },
+  { k: "Source documents", v: "5 live" },
   { k: "Pilot scenarios", v: "4 tested" },
   { k: "Final decision", v: "Human" },
 ];
@@ -34,19 +38,24 @@ const BOUNDARIES: { title: string; body: string }[] = [
   { title: "Not a compliance sign-off", body: "Source approval controls retrieval and citation eligibility only." },
 ];
 
-const COVERAGE: {
+type CoverageCard = {
   name: string;
   scope: string;
   units: string;
   status: "Active · selective" | "Planned" | "Reference only";
   tone: "active" | "planned" | "reference";
-}[] = [
-  { name: "PDPL", scope: "Personal Data Protection Law", units: "8 source units", status: "Active · selective", tone: "active" },
-  { name: "NCA ECC-2:2024", scope: "Essential Cybersecurity Controls", units: "5 source units", status: "Active · selective", tone: "active" },
-  { name: "Saudi E-Commerce Law", scope: "Commercial commitments and consumer claims", units: "Selective coverage", status: "Active · selective", tone: "active" },
-  { name: "PDPL Implementing Regulation", scope: "Clarifies PDPL articles", units: "Package ready", status: "Planned", tone: "planned" },
-  { name: "NIST AI RMF · OWASP LLM Top 10", scope: "International AI guidance", units: "Package ready", status: "Planned", tone: "planned" },
-  { name: "Ministry of Commerce examples", scope: "Illustrative enforcement cases", units: "Not binding law", status: "Reference only", tone: "reference" },
+};
+
+// Fallback only — used when the live source registry can't be read (e.g. no DB
+// session in production). The Coverage rail normally renders the LIVE ingested
+// corpus via <CoverageRail/> so it never drifts from the Sources page. Keep
+// these counts roughly aligned with the seeded corpus.
+const COVERAGE_FALLBACK: CoverageCard[] = [
+  { name: "Personal Data Protection Law", scope: "Saudi Arabia · SDAIA", units: "42 source units", status: "Active · selective", tone: "active" },
+  { name: "PDPL Implementing Regulation", scope: "Saudi Arabia · SDAIA", units: "38 source units", status: "Active · selective", tone: "active" },
+  { name: "Essential Cybersecurity Controls (ECC-2:2024)", scope: "Saudi Arabia · NCA", units: "28 source units", status: "Active · selective", tone: "active" },
+  { name: "Saudi E-Commerce Law", scope: "Saudi Arabia · Bureau of Experts", units: "26 source units", status: "Active · selective", tone: "active" },
+  { name: "Generative AI Guidelines (SDAIA)", scope: "Saudi Arabia · SDAIA", units: "17 source units", status: "Active · selective", tone: "active" },
 ];
 
 const CHIP_TONE: Record<string, string> = {
@@ -54,6 +63,90 @@ const CHIP_TONE: Record<string, string> = {
   planned: "tg-chip-planned",
   reference: "tg-chip-ref",
 };
+
+// Vivid per-tone accents for the coverage cards: a colored top edge + a faint
+// tint so each card reads at a glance (active = live/green, planned = sky,
+// reference = neutral).
+const TONE_EDGE: Record<string, string> = {
+  active: "bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent",
+  planned: "bg-gradient-to-r from-transparent via-sky-400/60 to-transparent",
+  reference: "bg-gradient-to-r from-transparent via-slate-400/50 to-transparent",
+};
+
+const TONE_TINT: Record<string, string> = {
+  active: "bg-gradient-to-b from-emerald-400/[0.07] to-transparent",
+  planned: "bg-gradient-to-b from-sky-400/[0.06] to-transparent",
+  reference: "bg-gradient-to-b from-slate-400/[0.05] to-transparent",
+};
+
+// Live coverage — reads the same ingested corpus the Sources page does, so the
+// landing-page counts can never drift from reality. Falls back to a static
+// snapshot if the source registry is unavailable (e.g. no DB session in prod).
+async function loadCoverageCards(): Promise<{
+  cards: CoverageCard[];
+  live: boolean;
+  total: number;
+}> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { cards: COVERAGE_FALLBACK, live: false, total: 0 };
+    const docs = (await listIngestedCorpus(user.organizationId)).filter(
+      (d) => d.embedded > 0,
+    );
+    if (docs.length === 0)
+      return { cards: COVERAGE_FALLBACK, live: false, total: 0 };
+    const cards: CoverageCard[] = docs.map((d) => ({
+      name: d.name,
+      scope:
+        [d.jurisdiction, d.publisher].filter(Boolean).join(" · ") ||
+        "Approved source units",
+      units: `${d.embedded} source units`,
+      status: "Active · selective",
+      tone: "active",
+    }));
+    const total = docs.reduce((n, d) => n + d.embedded, 0);
+    return { cards, live: true, total };
+  } catch {
+    return { cards: COVERAGE_FALLBACK, live: false, total: 0 };
+  }
+}
+
+// Async server child so IntroPage itself stays a thin, synchronous component.
+async function CoverageRail() {
+  const { cards, live, total } = await loadCoverageCards();
+  return (
+    <>
+      {live ? (
+        <p className="tg-fade-up mt-4 text-[12px] font-medium text-slate-500">
+          {total} retrievable source units across {cards.length} live document(s)
+          {" · "}read from the source registry
+        </p>
+      ) : null}
+      {/* Horizontal scroll-snap rail of larger, tone-accented coverage cards */}
+      <div className="tg-scroll-rail mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-2">
+        {cards.map((c, i) => (
+          <div
+            key={c.name}
+            className={`tg-fade-up tg-delay-${Math.min(i + 1, 6)} tg-glass tg-hover-lift relative flex w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl p-6 sm:w-[310px] ${TONE_TINT[c.tone]}`}
+          >
+            <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-[2px] ${TONE_EDGE[c.tone]}`} />
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-[16px] font-semibold leading-snug tracking-tight text-white">{c.name}</div>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${CHIP_TONE[c.tone]}`}>
+                {c.status}
+              </span>
+            </div>
+            <div className="mt-2.5 text-[13px] leading-relaxed text-slate-400">{c.scope}</div>
+            <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/10 pt-3.5 text-[11.5px] text-slate-500">
+              <span className="flex items-center gap-1.5"><span className="text-slate-400"><IconDoc /></span><span className="tg-tabular">{c.units}</span></span>
+              <span className="shrink-0 text-slate-500">Retrieval-only</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 
 const PILOTS: { title: string; tag: string }[] = [
   { title: "PDPL purpose limitation", tag: "Privacy" },
@@ -153,15 +246,17 @@ function IconClock() {
 export default function IntroPage() {
   return (
     <main className="tg-page-dark relative min-h-dvh overflow-x-hidden">
+      <ScrollReveal />
       {/* Background grid + drifting beams */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
         <div className="absolute inset-0 tg-grid" />
-        <div className="absolute -top-40 left-1/2 h-[420px] w-[80%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(120,140,170,0.10),transparent_70%)] blur-3xl" />
+        <div className="absolute -top-40 start-1/2 h-[420px] w-[80%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(120,140,170,0.10),transparent_70%)] blur-3xl" />
         <div className="absolute inset-x-0 top-0 h-px tg-edge-top" />
       </div>
 
-      {/* Floating glass navigation */}
-      <nav className="sticky top-4 z-50 mx-auto mt-4 w-full max-w-6xl px-4">
+      {/* Floating glass navigation — animated: stretches in from both sides on
+          arrival, slides up + fades when leaving home (see LandingTopNav). */}
+      <LandingTopNav>
         <div className="tg-glass flex items-center justify-between rounded-2xl px-3 py-2.5 sm:px-4">
           <Link href="/" className="flex items-center gap-2.5 focus-visible:outline-none">
             <TGLogo />
@@ -201,10 +296,10 @@ export default function IntroPage() {
             </Link>
           </div>
         </div>
-      </nav>
+      </LandingTopNav>
 
       {/* ─── HERO ────────────────────────────────────────────────── */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 pt-16 pb-24 sm:pt-24 sm:pb-32 lg:px-10">
+      <section className="relative z-10 mx-auto max-w-[1600px] px-6 pt-14 pb-12 sm:pt-20 sm:pb-16 lg:px-10">
         <div className="grid gap-14 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
             <div className="tg-fade-up flex flex-wrap items-center gap-2">
@@ -349,17 +444,17 @@ export default function IntroPage() {
                     <li className="flex items-center gap-2">
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                       <span className="text-slate-200">Review submitted</span>
-                      <span className="ml-auto tg-tabular">14:28</span>
+                      <span className="ms-auto tg-tabular">14:28</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                       <span className="text-slate-200">Findings generated · 2 advisory</span>
-                      <span className="ml-auto tg-tabular">14:29</span>
+                      <span className="ms-auto tg-tabular">14:29</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300 tg-pulse-soft" />
                       <span className="text-slate-200">Awaiting reviewer</span>
-                      <span className="ml-auto tg-tabular">14:32</span>
+                      <span className="ms-auto tg-tabular">14:32</span>
                     </li>
                   </ol>
                 </div>
@@ -384,7 +479,7 @@ export default function IntroPage() {
       </section>
 
       {/* ─── WORKFLOW ─────────────────────────────────────────────── */}
-      <section id="workflow" className="relative z-10 mx-auto max-w-6xl px-6 py-20 sm:py-24 lg:px-10">
+      <section id="workflow" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up max-w-3xl">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
             Workflow
@@ -394,13 +489,13 @@ export default function IntroPage() {
           </h2>
         </div>
 
-        <div className="tg-glass mt-10 rounded-3xl p-6 sm:p-8">
+        <div className="tg-glass mt-6 rounded-3xl p-5 sm:p-6">
           <div className="relative">
             <svg
               aria-hidden="true"
               viewBox="0 0 1000 12"
               preserveAspectRatio="none"
-              className="absolute left-0 right-0 top-1/2 hidden h-3 -translate-y-1/2 lg:block"
+              className="absolute inset-x-0 top-[44px] hidden h-3 lg:block"
             >
               <line x1="0" y1="6" x2="1000" y2="6" stroke="rgba(148,163,184,0.18)" strokeWidth="1.5" strokeDasharray="2 6" />
               <line x1="0" y1="6" x2="1000" y2="6" stroke="url(#tgRail)" strokeWidth="1.5" className="tg-rail-draw" />
@@ -412,22 +507,23 @@ export default function IntroPage() {
                 </linearGradient>
               </defs>
             </svg>
-            <ol className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-3">
+            {/* Horizontal scroll-snap rail of larger, vivid step cards */}
+            <ol className="tg-scroll-rail relative flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-2">
               {WORKFLOW.map((s, i) => (
                 <li
                   key={s.n}
-                  className={`tg-fade-up tg-delay-${Math.min(i + 1, 6)} tg-glass-soft tg-hover-lift relative rounded-2xl p-4`}
+                  className={`tg-fade-up tg-delay-${Math.min(i + 1, 6)} tg-glass-soft tg-hover-lift relative w-[230px] shrink-0 snap-start rounded-2xl p-5 sm:w-[244px]`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[11px] font-semibold text-white tg-tabular">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 text-[13px] font-semibold text-emerald-200 tg-tabular">
                       {s.n}
                     </span>
                     <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Step</span>
                   </div>
-                  <div className="mt-3 text-[14px] font-semibold leading-snug text-white">
+                  <div className="mt-4 text-[15.5px] font-semibold leading-snug text-white">
                     {s.label}
                   </div>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-slate-400">
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
                     {s.sub}
                   </p>
                 </li>
@@ -438,7 +534,7 @@ export default function IntroPage() {
       </section>
 
       {/* ─── COVERAGE ─────────────────────────────────────────────── */}
-      <section id="coverage" className="relative z-10 mx-auto max-w-6xl px-6 py-20 sm:py-24 lg:px-10">
+      <section id="coverage" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Coverage</div>
@@ -446,7 +542,7 @@ export default function IntroPage() {
               Findings link to approved source units.
             </h2>
             <p className="mt-3 text-[14.5px] leading-relaxed text-slate-400">
-              Source approval controls retrieval and citation eligibility only. International references are non-binding guidance.
+              The approved source documents currently live for retrieval. Source approval controls retrieval and citation eligibility only — not content approval.
             </p>
           </div>
           <Link href="/sources" className="group inline-flex items-center gap-1.5 text-[13.5px] font-medium text-slate-300 transition-colors hover:text-white">
@@ -455,31 +551,11 @@ export default function IntroPage() {
           </Link>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {COVERAGE.map((c, i) => (
-            <div
-              key={c.name}
-              className={`tg-fade-up tg-delay-${Math.min(i + 1, 6)} tg-glass tg-hover-lift relative overflow-hidden rounded-2xl p-5`}
-            >
-              <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px tg-edge-top" />
-              <div className="flex items-start justify-between gap-3">
-                <div className="text-[15px] font-semibold tracking-tight text-white">{c.name}</div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${CHIP_TONE[c.tone]}`}>
-                  {c.status}
-                </span>
-              </div>
-              <div className="mt-2 text-[12.5px] leading-relaxed text-slate-400">{c.scope}</div>
-              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11.5px] text-slate-500">
-                <span className="flex items-center gap-1.5"><span className="text-slate-500"><IconDoc /></span><span className="tg-tabular">{c.units}</span></span>
-                <span className="text-slate-500">Approved · retrieval-only</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        <CoverageRail />
       </section>
 
       {/* ─── TRUST BOUNDARY ──────────────────────────────────────── */}
-      <section id="boundary" className="relative z-10 mx-auto max-w-6xl px-6 py-20 sm:py-24 lg:px-10">
+      <section id="boundary" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up max-w-3xl">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Trust boundary</div>
           <h2 className="mt-3 text-[28px] font-semibold tracking-tight text-white sm:text-[36px]">
@@ -490,7 +566,7 @@ export default function IntroPage() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BOUNDARIES.map((b, i) => (
             <div
               key={b.title}
@@ -510,7 +586,7 @@ export default function IntroPage() {
       </section>
 
       {/* ─── PILOT SCENARIOS ─────────────────────────────────────── */}
-      <section id="pilots" className="relative z-10 mx-auto max-w-6xl px-6 py-20 sm:py-24 lg:px-10">
+      <section id="pilots" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up max-w-3xl">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Pilot scenarios</div>
           <h2 className="mt-3 text-[28px] font-semibold tracking-tight text-white sm:text-[36px]">
@@ -521,7 +597,7 @@ export default function IntroPage() {
           </p>
         </div>
 
-        <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {PILOTS.map((p, i) => (
             <li
               key={p.title}
@@ -543,7 +619,7 @@ export default function IntroPage() {
       </section>
 
       {/* ─── FINAL CTA ───────────────────────────────────────────── */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 py-20 sm:py-24 lg:px-10">
+      <section className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-glass tg-fade-up relative overflow-hidden rounded-3xl p-8 sm:p-12">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_0%,rgba(148,163,184,0.08),transparent_70%)]" />
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px tg-edge-top" />
@@ -577,7 +653,7 @@ export default function IntroPage() {
       </section>
 
       {/* Boundary notice */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 pb-12 lg:px-10">
+      <section className="relative z-10 mx-auto max-w-[1600px] px-6 pb-12 lg:px-10">
         <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-1">
           <BoundaryNotice />
         </div>
@@ -585,7 +661,7 @@ export default function IntroPage() {
 
       {/* Footer */}
       <footer className="relative z-10 border-t border-white/5 bg-slate-950/40">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-[12px] text-slate-500 lg:px-10">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-6 py-6 text-[12px] text-slate-500 lg:px-10">
           <div className="flex items-center gap-2.5">
             <TGLogo size={20} />
             <span className="font-medium text-slate-300">Trust Gate</span>

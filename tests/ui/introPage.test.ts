@@ -11,7 +11,7 @@ const PAGE = path.resolve(
   "..",
   "..",
   "app",
-  "welcome",
+  "(landing)",
   "page.tsx",
 );
 
@@ -107,23 +107,25 @@ describe("intro page — backend boundaries", () => {
   });
 });
 
-describe("sidebar — root demo + intro page", () => {
-  it("lists the Review demo at the root route, first in the workspace", () => {
+describe("sidebar — Home (intro) is the root, demo moved to /demo", () => {
+  it("lists Home at the root route, first in the workspace", () => {
     const src = read(SIDEBAR);
-    expect(src).toMatch(/href:\s*["']\/["'],\s*label:\s*["']Review demo["']/);
-    const demoIdx = src.indexOf('label: "Review demo"');
+    expect(src).toMatch(/href:\s*["']\/["'],\s*label:\s*["']Home["']/);
+    const homeIdx = src.indexOf('label: "Home"');
     const dashIdx = src.indexOf('label: "Dashboard"');
-    expect(demoIdx).toBeGreaterThan(-1);
+    expect(homeIdx).toBeGreaterThan(-1);
     expect(dashIdx).toBeGreaterThan(-1);
-    expect(demoIdx).toBeLessThan(dashIdx);
+    expect(homeIdx).toBeLessThan(dashIdx);
+  });
+
+  it("puts the retrieval page (Review) at /demo, no separate /welcome entry", () => {
+    const src = read(SIDEBAR);
+    expect(src).toMatch(/href:\s*["']\/demo["'],\s*label:\s*["']Review["']/);
+    // the intro now owns the root, so there is no separate /welcome entry
+    expect(src).not.toMatch(/["']\/welcome["']/);
   });
 
   it("no longer lists 'New review' in the sidebar (removed by request)", () => {
     expect(read(SIDEBAR)).not.toMatch(/label:\s*["']New review["']/);
-  });
-
-  it("still exposes the Introduction page at /welcome", () => {
-    const src = read(SIDEBAR);
-    expect(src).toMatch(/href:\s*["']\/welcome["'],\s*label:\s*["']Introduction["']/);
   });
 });

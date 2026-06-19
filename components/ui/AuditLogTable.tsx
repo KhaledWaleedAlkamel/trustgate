@@ -72,21 +72,21 @@ export function actionLabel(action: string): string {
 
 function actionTone(action: string): string {
   if (action === "REVIEW_REQUEST_CREATED") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-800";
+    return "border-emerald-400/20 bg-emerald-400/10 text-emerald-300";
   }
   if (action === "REVIEW_REQUEST_ANALYZED") {
-    return "border-blue-200 bg-blue-50 text-blue-800";
+    return "border-blue-400/20 bg-blue-400/10 text-blue-300";
   }
   if (action === "AI_REVIEW_COMPLETED" || action === "PROMPT_RUN_RECORDED") {
-    return "border-amber-200 bg-amber-50 text-amber-800";
+    return "border-amber-400/20 bg-amber-400/10 text-amber-300";
   }
   if (action === "REVIEW_DECISION_RECORDED" || action === "APPROVAL_RECORDED") {
-    return "border-violet-200 bg-violet-50 text-violet-800";
+    return "border-violet-400/20 bg-violet-400/10 text-violet-300";
   }
   if (action === "SOURCE_UNIT_APPROVED" || action === "SOURCE_UNIT_DEPRECATED") {
-    return "border-slate-200 bg-slate-50 text-slate-700";
+    return "border-white/10 bg-white/5 text-slate-300";
   }
-  return "border-slate-200 bg-white text-slate-700";
+  return "border-white/10 bg-white/[0.03] text-slate-300";
 }
 
 export function reviewModeLabel(value: unknown): string | null {
@@ -183,10 +183,10 @@ export function AuditEventRow({ event }: { event: AuditViewEvent }) {
   const summary = summarize(event);
   const actorDisplay = event.actorEmail ?? event.actorId ?? "—";
   return (
-    <tr className="group border-t border-slate-100 transition-colors hover:bg-slate-50/80">
+    <tr className="group border-t border-white/10 transition-colors hover:bg-white/5">
       <td className="px-4 py-3 align-top">
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-slate-950">
+          <span className="text-sm font-semibold text-white">
             {actionLabel(event.action)}
           </span>
           <span
@@ -196,18 +196,18 @@ export function AuditEventRow({ event }: { event: AuditViewEvent }) {
           </span>
         </div>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-600">
-        <div className="font-medium text-slate-800">{actorDisplay}</div>
-        <div className="mt-1 text-[11px] text-slate-500">
+      <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-300">
+        <div className="font-medium text-slate-100">{actorDisplay}</div>
+        <div className="mt-1 text-[11px] text-slate-400">
           {new Date(event.createdAt).toLocaleString()}
         </div>
       </td>
       <td className="px-4 py-3 align-top">
-        <div className="max-w-[16rem] truncate font-mono text-[11px] text-slate-400">
+        <div className="max-w-[16rem] truncate font-mono text-[11px] text-slate-500">
           {event.entityId}
         </div>
       </td>
-      <td className="px-4 py-3 align-top text-xs leading-5 text-slate-700">
+      <td className="px-4 py-3 align-top text-xs leading-5 text-slate-200">
         {summary}
       </td>
     </tr>
@@ -217,9 +217,9 @@ export function AuditEventRow({ event }: { event: AuditViewEvent }) {
 export function AuditLogTable({ events }: { events: AuditViewEvent[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left">
+      <table className="w-full border-collapse text-start">
         <thead>
-          <tr className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          <tr className="bg-white/5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             <th className="px-4 py-2.5">Action</th>
             <th className="px-4 py-2.5">Actor / time</th>
             <th className="px-4 py-2.5">Entity id</th>

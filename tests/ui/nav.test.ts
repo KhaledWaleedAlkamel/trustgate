@@ -16,15 +16,17 @@ function text() {
 }
 
 describe("dashboard sidebar navigation", () => {
-  it("links to the Review demo, /reviews, /queue, /sources, /audit", () => {
+  it("links to Home, Review, /queue, /sources, /audit", () => {
     const t = text();
-    // "New review" (/reviews/new) was intentionally removed from the sidebar —
-    // the Review demo at / is the primary entry. The real-review page still
-    // exists and is reachable from the dashboard / intro CTAs.
-    expect(t).toMatch(/["']\/["'],\s*label:\s*["']Review demo["']/);
-    expect(t).toMatch(/["']\/reviews["']/);
+    // The retrieval page is now labeled "Review" (the redundant "Reviews" list
+    // item was removed). The real-review pages (/reviews/new, /reviews/[id])
+    // still exist and are reachable from the dashboard / queue CTAs.
+    expect(t).toMatch(/["']\/["'],\s*label:\s*["']Home["']/);
+    expect(t).toMatch(/["']\/demo["'],\s*label:\s*["']Review["']/);
     expect(t).toMatch(/["']\/queue["']/);
     expect(t).toMatch(/["']\/sources["']/);
     expect(t).toMatch(/["']\/audit["']/);
+    // the redundant "Reviews" list item was removed from the workspace
+    expect(t).not.toMatch(/["']\/reviews["']/);
   });
 });

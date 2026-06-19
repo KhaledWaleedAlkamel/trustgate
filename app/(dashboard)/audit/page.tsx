@@ -22,25 +22,25 @@ export default async function AuditPage() {
       label: "Latest events",
       value: events.length,
       note: "loaded from this organization",
-      tone: "border-slate-200 bg-white text-slate-900",
+      tone: "border-white/10 bg-white/[0.03] text-white",
     },
     {
       label: "Rule analysis",
       value: countAction(events, "REVIEW_REQUEST_ANALYZED"),
       note: "recent analysis events",
-      tone: "border-blue-200 bg-blue-50 text-blue-900",
+      tone: "border-blue-400/20 bg-blue-400/10 text-blue-300",
     },
     {
       label: "Review created",
       value: countAction(events, "REVIEW_REQUEST_CREATED"),
       note: "recent review starts",
-      tone: "border-emerald-200 bg-emerald-50 text-emerald-900",
+      tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
     },
     {
       label: "AI review completed",
       value: countAction(events, "AI_REVIEW_COMPLETED"),
       note: "mock advisory runs",
-      tone: "border-amber-200 bg-amber-50 text-amber-900",
+      tone: "border-amber-400/20 bg-amber-400/10 text-amber-300",
     },
   ];
 
@@ -52,17 +52,17 @@ export default async function AuditPage() {
         actions={<BoundaryNotice variant="inline" />}
       />
 
-      <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-blue-50 p-4 shadow-sm">
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-950">
+            <h2 className="text-sm font-semibold text-white">
               Activity overview
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-300">
               Counts are computed from the events currently loaded on this page.
             </p>
           </div>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+          <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-semibold text-slate-200">
             Read-only activity record
           </span>
         </div>
@@ -85,22 +85,22 @@ export default async function AuditPage() {
       </section>
 
       {events.length === 0 ? (
-        <Card className="border-dashed border-slate-300 bg-white/85 text-center">
-          <p className="text-sm font-semibold text-slate-900">
+        <Card className="border-dashed border-white/10 bg-white/5 text-center">
+          <p className="text-sm font-semibold text-white">
             No audit events recorded yet.
           </p>
-          <p className="mx-auto mt-2 max-w-md text-xs text-slate-500">
+          <p className="mx-auto mt-2 max-w-md text-xs text-slate-400">
             Audit trail entries appear here as reviews are created, analyzed,
             updated, and decided. No fake events are shown.
           </p>
         </Card>
       ) : (
-        <Card className="overflow-hidden border-slate-200 bg-white/90 p-0 shadow-sm backdrop-blur">
-          <div className="border-b border-slate-200 bg-white px-4 py-3">
-            <h2 className="text-sm font-semibold text-slate-950">
+        <Card className="overflow-hidden border-white/10 bg-white/[0.03] p-0 shadow-sm backdrop-blur">
+          <div className="border-b border-white/10 bg-white/[0.03] px-4 py-3">
+            <h2 className="text-sm font-semibold text-white">
               Recent audit activity
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-400">
               Action, actor, time, entity, and details are shown without raw
               submitted text.
             </p>
@@ -109,7 +109,7 @@ export default async function AuditPage() {
         </Card>
       )}
 
-      <section className="rounded-2xl border border-slate-300 bg-slate-950 p-4 text-white shadow-sm">
+      <section className="rounded-2xl border border-white/15 bg-slate-950 p-4 text-white shadow-sm">
         <div className="grid gap-3 text-sm md:grid-cols-3">
           <p>Read-only activity record.</p>
           <p>Audit events support traceability.</p>

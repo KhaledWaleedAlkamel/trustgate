@@ -24,11 +24,11 @@ export default async function ReviewReportPage({
       <div className="mb-4 flex items-center justify-between gap-3 print-hide">
         <Link
           href={`/reviews/${report.review.id}`}
-          className="text-xs text-slate-600 hover:underline"
+          className="text-xs text-slate-300 hover:underline"
         >
           ← Back to review
         </Link>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-slate-400">
           To export, use your browser&rsquo;s Print menu (Cmd-P / Ctrl-P) and
           choose &ldquo;Save as PDF&rdquo;.
         </span>

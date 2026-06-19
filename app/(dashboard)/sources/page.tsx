@@ -23,77 +23,59 @@ async function loadIngestedCorpus(): Promise<IngestedCorpusDoc[] | null> {
 }
 
 const statusStrip = [
-  { label: "Active selective", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  { label: "Pending dependency", tone: "border-amber-200 bg-amber-50 text-amber-800" },
-  { label: "Future selective", tone: "border-sky-200 bg-sky-50 text-sky-800" },
-  { label: "Reference only", tone: "border-slate-200 bg-slate-50 text-slate-700" },
-  { label: "Excluded / licensed", tone: "border-rose-200 bg-rose-50 text-rose-800" },
+  { label: "Live · ready for retrieval", tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300" },
+  { label: "Approved & embedded", tone: "border-sky-400/20 bg-sky-400/10 text-sky-300" },
+  { label: "Pending human verification", tone: "border-amber-400/20 bg-amber-400/10 text-amber-300" },
 ];
 
+// The live ingested corpus: 5 documents, all approved, embedded, and active for
+// retrieval. (Earlier pending/future/excluded packages were removed — they are
+// not part of the current corpus.)
 const sources = [
   {
-    name: "PDPL",
+    name: "Personal Data Protection Law (PDPL)",
     treatment: "ACTIVE_SELECTIVE",
-    status: "partially implemented",
+    status: "live · ready for retrieval",
     eligibility: "Approved source units are eligible for retrieval/citation.",
-    production: "Pilot owner approval and Arabic verification remain pending.",
-    limitation: "Selective PDPL coverage only; not full legal coverage.",
-    tone: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    production: "Source-backed advisory use; the final internal decision stays with a human reviewer.",
+    limitation: "Selective PDPL coverage; not full legal coverage.",
+    tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
   },
   {
     name: "PDPL Implementing Regulation",
-    treatment: "PENDING_DEPENDENCY",
-    status: "package ready, not implemented",
-    eligibility: "Not active retrieval until a PDPL dependency needs it.",
-    production: "production_eligible=false",
-    limitation:
-      "Requires exact regulation location verification; Arabic binding verification pending.",
-    tone: "border-amber-200 bg-amber-50 text-amber-800",
-  },
-  {
-    name: "NCA ECC 2-2024",
     treatment: "ACTIVE_SELECTIVE",
-    status: "partially implemented",
+    status: "live · ready for retrieval",
     eligibility: "Approved source units are eligible for retrieval/citation.",
-    production: "Owner approval and Arabic interpretation review remain pending.",
+    production: "Clarifies PDPL articles; surfaced as required context during retrieval.",
+    limitation: "Selective coverage of the regulation.",
+    tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+  },
+  {
+    name: "Essential Cybersecurity Controls (ECC-2:2024)",
+    treatment: "ACTIVE_SELECTIVE",
+    status: "live · ready for retrieval",
+    eligibility: "Approved source units are eligible for retrieval/citation.",
+    production: "Selective NCA cybersecurity-control coverage.",
     limitation: "Selective cybersecurity-control coverage only.",
-    tone: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
   },
   {
-    name: "MoC Trader's Guide / advertising reference",
-    treatment: "REFERENCE_ONLY",
-    status: "package ready / context only",
-    eligibility: "citation_eligible=false",
-    production: "production_eligible=false",
-    limitation: "Illustrative context only; not primary authority.",
-    tone: "border-slate-200 bg-slate-50 text-slate-700",
+    name: "Saudi E-Commerce Law",
+    treatment: "ACTIVE_SELECTIVE",
+    status: "live · ready for retrieval",
+    eligibility: "Approved source units are eligible for retrieval/citation.",
+    production: "Commercial-commitment and consumer-claim coverage.",
+    limitation: "Selective coverage of the law.",
+    tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
   },
   {
-    name: "NIST AI RMF",
-    treatment: "FUTURE_SELECTIVE",
-    status: "package ready, not implemented",
-    eligibility: "Not active retrieval.",
-    production: "production_eligible=false",
-    limitation: "International guidance; does not prove KSA legal or regulatory compliance.",
-    tone: "border-sky-200 bg-sky-50 text-sky-800",
-  },
-  {
-    name: "OWASP LLM Top 10",
-    treatment: "FUTURE_SELECTIVE",
-    status: "package ready, not implemented",
-    eligibility: "Not active retrieval.",
-    production: "production_eligible=false",
-    limitation: "International guidance; does not prove KSA legal or regulatory compliance.",
-    tone: "border-sky-200 bg-sky-50 text-sky-800",
-  },
-  {
-    name: "ISO/IEC 42001",
-    treatment: "EXCLUDED",
-    status: "licensed standard, not ingested unless access rights are obtained",
-    eligibility: "no source units; citation_eligible=false",
-    production: "production_eligible=false",
-    limitation: "Excluded from ingestion unless licensed access is obtained.",
-    tone: "border-rose-200 bg-rose-50 text-rose-800",
+    name: "Generative AI Guidelines for Public (SDAIA)",
+    treatment: "ACTIVE_SELECTIVE",
+    status: "live · ready for retrieval",
+    eligibility: "Approved source units are eligible for retrieval/citation.",
+    production: "Interpretive SDAIA guidance for generative-AI usage.",
+    limitation: "Interpretive guidance; supports the reading of binding rules.",
+    tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
   },
 ];
 
@@ -156,26 +138,26 @@ export default async function SourcesPage() {
         title="Source units"
         subtitle="Controlled source governance for advisory findings. Approved source units are eligible for retrieval/citation only."
         actions={
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
+          <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
             Pending human review
           </span>
         }
       />
 
       {visibleCorpus.length > 0 ? (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
+        <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-950">
+              <h2 className="text-sm font-semibold text-white">
                 Ingested corpus — live
               </h2>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-300">
                 Documents persisted for semantic retrieval, read live from the
                 database. &ldquo;Retrievable&rdquo; means approved source units that carry an
                 embedding.
               </p>
             </div>
-            <p className="text-xs font-medium text-slate-600">
+            <p className="text-xs font-medium text-slate-300">
               {retrievableTotal} retrievable unit(s) across {visibleCorpus.length} document(s)
             </p>
           </div>
@@ -183,12 +165,12 @@ export default async function SourcesPage() {
             {visibleCorpus.map((doc) => (
               <div
                 key={doc.id}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="rounded-xl border border-white/10 bg-white/[0.03] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.01] hover:border-white/20"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-950">{doc.name}</h3>
+                  <h3 className="text-sm font-semibold text-white">{doc.name}</h3>
                   {doc.embedded > 0 ? (
-                    <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                    <span className="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
                       Semantic
                     </span>
                   ) : null}
@@ -200,17 +182,17 @@ export default async function SourcesPage() {
                     .join(" · ") || "—"}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold">
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-700">
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-slate-300">
                     {doc.total} unit(s)
                   </span>
-                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-800">
+                  <span className="rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-sky-300">
                     {doc.approved} approved
                   </span>
                   <span
                     className={`rounded-full border px-2 py-0.5 ${
                       doc.embedded > 0
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : "border-slate-200 bg-slate-50 text-slate-500"
+                        ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                        : "border-white/10 bg-white/5 text-slate-400"
                     }`}
                   >
                     {doc.embedded} retrievable
@@ -219,7 +201,7 @@ export default async function SourcesPage() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">
+          <p className="mt-3 text-[11px] text-slate-400">
             Approval and embedding here control retrieval/citation eligibility
             only — not legal approval. Source text remains pending human
             verification.
@@ -227,21 +209,21 @@ export default async function SourcesPage() {
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-sky-50 p-4 shadow-sm">
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-950">
+            <h2 className="text-sm font-semibold text-white">
               Governance status
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Static source statuses; no live approval workflow is implemented here.
+            <p className="mt-1 text-xs text-slate-300">
+              Where each ingested source sits in the pipeline. All five are approved, embedded, and live.
             </p>
           </div>
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-medium text-slate-400">
             Active coverage is selective.
           </p>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-2 sm:grid-cols-3">
           {statusStrip.map((status) => (
             <div
               key={status.label}
@@ -255,42 +237,41 @@ export default async function SourcesPage() {
 
       <section>
         <div className="mb-3">
-          <h2 className="text-base font-semibold text-slate-950">
+          <h2 className="text-base font-semibold text-white">
             Source inventory
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            These statuses preserve which sources are active, pending, future,
-            reference-only, or excluded.
+          <p className="mt-1 text-sm text-slate-300">
+            All five ingested sources are approved and live for retrieval.
           </p>
         </div>
         <div className="grid gap-3">
           {sources.map((source) => (
             <Card
               key={source.name}
-              className="border-slate-200/80 bg-white/85 p-0 shadow-sm backdrop-blur"
+              className="border-white/10 bg-white/[0.03] p-0 shadow-sm backdrop-blur"
             >
               <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)] lg:items-start">
                 <div>
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-slate-950">
+                    <h3 className="text-sm font-semibold text-white">
                       {source.name}
                     </h3>
                     <TreatmentChip label={source.treatment} tone={source.tone} />
                   </div>
-                  <p className="text-sm text-slate-700">{source.status}</p>
+                  <p className="text-sm text-slate-200">{source.status}</p>
                 </div>
 
-                <div className="grid gap-2 text-xs text-slate-600 md:grid-cols-3">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
-                    <p className="font-semibold text-slate-900">Eligibility</p>
+                <div className="grid gap-2 text-xs text-slate-300 md:grid-cols-3">
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <p className="font-semibold text-slate-100">Eligibility</p>
                     <p className="mt-1">{source.eligibility}</p>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
-                    <p className="font-semibold text-slate-900">Production</p>
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <p className="font-semibold text-slate-100">Production</p>
                     <p className="mt-1">{source.production}</p>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
-                    <p className="font-semibold text-slate-900">Limitation</p>
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <p className="font-semibold text-slate-100">Limitation</p>
                     <p className="mt-1">{source.limitation}</p>
                   </div>
                 </div>
@@ -301,12 +282,12 @@ export default async function SourcesPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <Card className="bg-white/90 backdrop-blur">
+        <Card className="bg-white/[0.03] backdrop-blur">
           <div className="mb-3">
-            <h2 className="text-base font-semibold text-slate-950">
+            <h2 className="text-base font-semibold text-white">
               Source unit principles
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-slate-300">
               Retrieval quality depends on source governance before ingestion.
             </p>
           </div>
@@ -314,12 +295,12 @@ export default async function SourcesPage() {
             {principles.map((principle) => (
               <div
                 key={principle.title}
-                className="rounded-xl border border-slate-200 bg-slate-50/80 p-3"
+                className="rounded-xl border border-white/10 bg-white/5 p-3"
               >
-                <h3 className="text-sm font-semibold text-slate-950">
+                <h3 className="text-sm font-semibold text-white">
                   {principle.title}
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
+                <p className="mt-1 text-xs leading-5 text-slate-300">
                   {principle.copy}
                 </p>
               </div>
@@ -327,28 +308,28 @@ export default async function SourcesPage() {
           </div>
         </Card>
 
-        <Card className="bg-white/90 backdrop-blur">
+        <Card className="bg-white/[0.03] backdrop-blur">
           <div className="mb-3">
-            <h2 className="text-base font-semibold text-slate-950">
+            <h2 className="text-base font-semibold text-white">
               Active selective coverage
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-slate-300">
               Implemented coverage is selective and source-backed; it is not
               full legal or compliance coverage.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-              <h3 className="text-sm font-semibold text-emerald-950">PDPL</h3>
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-emerald-950/80">
+            <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3">
+              <h3 className="text-sm font-semibold text-emerald-300">PDPL</h3>
+              <ul className="mt-2 space-y-1 text-xs leading-5 text-emerald-300/80">
                 {pdplCoverage.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
-              <h3 className="text-sm font-semibold text-sky-950">NCA ECC</h3>
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-sky-950/80">
+            <div className="rounded-xl border border-sky-400/20 bg-sky-400/10 p-3">
+              <h3 className="text-sm font-semibold text-sky-300">NCA ECC</h3>
+              <ul className="mt-2 space-y-1 text-xs leading-5 text-sky-300/80">
                 {ncaCoverage.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
@@ -358,7 +339,7 @@ export default async function SourcesPage() {
         </Card>
       </section>
 
-      <section className="rounded-2xl border border-slate-300 bg-slate-950 p-4 text-white shadow-sm">
+      <section className="rounded-2xl border border-white/15 bg-slate-950 p-4 text-white shadow-sm">
         <div className="grid gap-3 text-sm md:grid-cols-4">
           <p>Source approval controls retrieval and citation eligibility only.</p>
           <p>It is not legal approval.</p>

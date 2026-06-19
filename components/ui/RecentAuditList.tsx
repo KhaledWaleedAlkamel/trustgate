@@ -32,13 +32,13 @@ export function RecentAuditList({
 }) {
   if (events.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+      <div className="rounded-lg border border-dashed border-white/10 px-4 py-6 text-center text-sm text-slate-400">
         No recent audit events yet.
       </div>
     );
   }
   return (
-    <ul className="divide-y divide-slate-100">
+    <ul className="divide-y divide-white/10">
       {events.map((e) => {
         const actor = e.actorEmail ?? e.actorId ?? "—";
         return (
@@ -48,17 +48,17 @@ export function RecentAuditList({
           >
             <span
               aria-hidden="true"
-              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-600"
             />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[14px] font-medium text-slate-900">
+              <div className="truncate text-[14px] font-medium text-white">
                 {actionLabel(e.action)}
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-slate-500">
+              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-slate-400">
                 <span className="truncate">{actor}</span>
-                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
                 <time
-                  className="text-slate-400"
+                  className="text-slate-500"
                   dateTime={new Date(e.createdAt).toISOString()}
                 >
                   {relativeTime(e.createdAt)}

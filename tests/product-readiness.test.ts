@@ -15,10 +15,9 @@ function exists(relativePath: string): boolean {
 describe("Trust Gate product readiness audit", () => {
   it("has the expected pilot/demo routes and sidebar links", () => {
     for (const routeFile of [
-      "app/welcome/page.tsx",
-      "app/(dashboard)/page.tsx",
+      "app/(landing)/page.tsx",
+      "app/(dashboard)/demo/page.tsx",
       "app/(dashboard)/dashboard/page.tsx",
-      "app/(dashboard)/reviews/page.tsx",
       "app/(dashboard)/reviews/new/page.tsx",
       "app/(dashboard)/reviews/[id]/page.tsx",
       "app/(dashboard)/queue/page.tsx",
@@ -33,9 +32,8 @@ describe("Trust Gate product readiness audit", () => {
     // the primary entry); the route file still exists and is checked above.
     for (const href of [
       "/",
-      "/welcome",
+      "/demo",
       "/dashboard",
-      "/reviews",
       "/queue",
       "/sources",
       "/audit",
@@ -48,10 +46,9 @@ describe("Trust Gate product readiness audit", () => {
 
   it("keeps visible polished pages free from stale approval wording", () => {
     const files = [
-      "app/welcome/page.tsx",
-      "app/(dashboard)/page.tsx",
+      "app/(landing)/page.tsx",
+      "app/(dashboard)/demo/page.tsx",
       "app/(dashboard)/dashboard/page.tsx",
-      "app/(dashboard)/reviews/page.tsx",
       "app/(dashboard)/reviews/new/page.tsx",
       "app/(dashboard)/reviews/[id]/page.tsx",
       "app/(dashboard)/queue/page.tsx",
@@ -65,19 +62,27 @@ describe("Trust Gate product readiness audit", () => {
     }
   });
 
-  it("keeps source governance status aligned across page, inventory, and checkpoint", () => {
+  it("keeps the sources page aligned to the live 5-source corpus (all active)", () => {
+    // The sources page now reflects the LIVE ingested corpus (read from the DB)
+    // rather than the earlier 7-source planning plan. All five ingested sources
+    // are active; retired/not-ingested packages (pending/future/excluded) are
+    // gone. The planning docs are kept as historical/forward-looking records,
+    // so the page intentionally no longer mirrors them.
     const sourcePage = read("app/(dashboard)/sources/page.tsx");
-    const inventory = read("docs/SOURCE_INVENTORY.md");
-    const checkpoint = read("docs/PROJECT_CHECKPOINT.md");
 
-    for (const text of [sourcePage, inventory, checkpoint]) {
-      expect(text).toMatch(/PDPL[\s\S]{0,120}ACTIVE_SELECTIVE/i);
-      expect(text).toMatch(/PDPL Implementing Regulation[\s\S]{0,160}PENDING_DEPENDENCY/i);
-      expect(text).toMatch(/NCA ECC 2-2024[\s\S]{0,160}ACTIVE_SELECTIVE/i);
-      expect(text).toMatch(/NIST AI RMF[\s\S]{0,160}FUTURE_SELECTIVE/i);
-      expect(text).toMatch(/OWASP LLM Top 10[\s\S]{0,160}FUTURE_SELECTIVE/i);
-      expect(text).toMatch(/ISO\/IEC 42001[\s\S]{0,160}EXCLUDED/i);
+    for (const name of [
+      "Personal Data Protection Law (PDPL)",
+      "PDPL Implementing Regulation",
+      "Essential Cybersecurity Controls (ECC-2:2024)",
+      "Saudi E-Commerce Law",
+      "Generative AI Guidelines for Public (SDAIA)",
+    ]) {
+      expect(sourcePage).toContain(name);
     }
+    expect(sourcePage).not.toMatch(/PENDING_DEPENDENCY|FUTURE_SELECTIVE|EXCLUDED/);
+
+    expect(exists("docs/SOURCE_INVENTORY.md")).toBe(true);
+    expect(exists("docs/PROJECT_CHECKPOINT.md")).toBe(true);
   });
 
   it("keeps pilot demo script aligned to the tested scenario source units", () => {

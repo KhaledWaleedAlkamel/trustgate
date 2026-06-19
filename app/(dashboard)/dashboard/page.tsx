@@ -68,8 +68,8 @@ function IconShield() {
 function ZoneLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-center gap-2">
-      <span aria-hidden="true" className="h-px w-4 bg-slate-300" />
-      <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+      <span aria-hidden="true" className="h-px w-4 bg-white/20" />
+      <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
         {children}
       </span>
     </div>
@@ -122,25 +122,25 @@ export default async function DashboardPage() {
   return (
     <section className="space-y-8">
       {/* ── ZONE · Command header ─────────────────────────────────── */}
-      <header className="border-b border-slate-200 pb-6">
+      <header className="border-b border-white/10 pb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">
+              <h1 className="text-[26px] font-semibold tracking-tight text-white">
                 Dashboard
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-600">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-300">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Advisory · pending human review
               </span>
             </div>
-            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-slate-600">
+            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-slate-300">
               Pre-publication review. Findings are advisory and pending human review.
             </p>
           </div>
           <Link
             href="/reviews/new"
-            className="group inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-[13.5px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:-translate-y-[1px] hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            className="tg-btn-primary group inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-[13.5px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:-translate-y-[1px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
             New review
             <span className="transition-transform group-hover:translate-x-0.5"><IconArrow /></span>
@@ -149,61 +149,61 @@ export default async function DashboardPage() {
       </header>
 
       {/* ── ZONE · Attention strip ────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-amber-200/70 bg-gradient-to-r from-amber-50 via-amber-50/60 to-white">
-        <span aria-hidden="true" className="absolute left-0 top-0 h-full w-[3px] bg-amber-400" />
+      <div className="relative overflow-hidden rounded-2xl border border-amber-400/20 bg-amber-400/10">
+        <span aria-hidden="true" className="absolute start-0 top-0 h-full w-[3px] bg-amber-400" />
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white text-amber-700 ring-1 ring-inset ring-amber-200">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.03] text-amber-300 ring-1 ring-inset ring-amber-400/20">
               <IconAlert />
             </span>
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-800">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-300">
                 Attention
               </div>
-              <div className="text-[13px] font-medium text-slate-700">
+              <div className="text-[13px] font-medium text-slate-200">
                 What needs review now
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:ml-auto">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:ms-auto">
             <Link
-              href="/reviews"
-              className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-amber-100/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+              href="/queue"
+              className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-amber-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
             >
               <span
-                className="text-[22px] font-semibold leading-none tracking-tight text-slate-900"
+                className="text-[22px] font-semibold leading-none tracking-tight text-white"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {metrics.readyForReview}
               </span>
-              <span className="text-[12.5px] text-slate-600 group-hover:text-slate-900">
+              <span className="text-[12.5px] text-slate-300 group-hover:text-white">
                 ready for human review
               </span>
             </Link>
-            <span aria-hidden="true" className="hidden h-5 w-px bg-amber-200 sm:block" />
+            <span aria-hidden="true" className="hidden h-5 w-px bg-amber-400/20 sm:block" />
             <Link
-              href="/reviews"
-              className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-amber-100/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+              href="/queue"
+              className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-amber-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
             >
               <span
-                className="text-[22px] font-semibold leading-none tracking-tight text-rose-700"
+                className="text-[22px] font-semibold leading-none tracking-tight text-rose-400"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {metrics.highRisk}
               </span>
-              <span className="text-[12.5px] text-slate-600 group-hover:text-slate-900">
+              <span className="text-[12.5px] text-slate-300 group-hover:text-white">
                 high-risk reviews
               </span>
             </Link>
-            <span aria-hidden="true" className="hidden h-5 w-px bg-amber-200 sm:block" />
+            <span aria-hidden="true" className="hidden h-5 w-px bg-amber-400/20 sm:block" />
             <div className="flex items-center gap-2">
               <span
-                className="text-[22px] font-semibold leading-none tracking-tight text-emerald-700"
+                className="text-[22px] font-semibold leading-none tracking-tight text-emerald-400"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {metrics.decided}
               </span>
-              <span className="text-[12.5px] text-slate-600">
+              <span className="text-[12.5px] text-slate-300">
                 internal decisions recorded
               </span>
             </div>
@@ -212,7 +212,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* ── ZONE · Overview ───────────────────────────────────────── */}
-      <section className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 sm:p-6">
+      <section className="rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-6">
         <ZoneLabel>Overview</ZoneLabel>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
@@ -248,24 +248,24 @@ export default async function DashboardPage() {
       {/* ── ZONE · Work queue (primary) ───────────────────────────── */}
       <section>
         <ZoneLabel>Work queue</ZoneLabel>
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-200">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/5 text-slate-300 ring-1 ring-inset ring-white/10">
                 <IconStack />
               </span>
               <div>
-                <div className="text-[14px] font-semibold text-slate-900">
+                <div className="text-[14px] font-semibold text-white">
                   Recent reviews
                 </div>
-                <div className="text-[11.5px] text-slate-500">
+                <div className="text-[11.5px] text-slate-400">
                   Latest {reviewRows.length || DASHBOARD_LIST_LIMIT}
                 </div>
               </div>
             </div>
             <Link
-              href="/reviews"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              href="/queue"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
             >
               View all
               <IconArrow />
@@ -278,20 +278,20 @@ export default async function DashboardPage() {
       </section>
 
       {/* ── ZONE · Controls (secondary, calmer) ──────────────────── */}
-      <section className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 sm:p-6">
+      <section className="rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <ZoneLabel>Controls</ZoneLabel>
-            <div className="text-[14px] font-semibold text-slate-900">
+            <div className="text-[14px] font-semibold text-white">
               How Trust Gate works
             </div>
-            <p className="mt-0.5 text-[12.5px] text-slate-500">
+            <p className="mt-0.5 text-[12.5px] text-slate-400">
               A safety net before content moves forward.
             </p>
           </div>
           <Link
             href="/sources"
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-700 transition-colors hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:text-white"
           >
             Source library
             <IconArrow />
@@ -301,20 +301,20 @@ export default async function DashboardPage() {
           {CONTROLS.map((c) => (
             <div
               key={c.title}
-              className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
+              className="group rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/15"
             >
               <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-slate-50 text-slate-500 ring-1 ring-inset ring-slate-200">
+                <span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-white/5 text-slate-400 ring-1 ring-inset ring-white/10">
                   <IconCheck />
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                   {c.tag}
                 </span>
               </div>
-              <div className="mt-2 text-[13.5px] font-semibold leading-snug text-slate-900">
+              <div className="mt-2 text-[13.5px] font-semibold leading-snug text-white">
                 {c.title}
               </div>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">
+              <p className="mt-1 text-[12.5px] leading-relaxed text-slate-300">
                 {c.body}
               </p>
             </div>
@@ -325,24 +325,24 @@ export default async function DashboardPage() {
       {/* ── ZONE · Audit (secondary) ──────────────────────────────── */}
       <section>
         <ZoneLabel>Audit</ZoneLabel>
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-200">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/5 text-slate-300 ring-1 ring-inset ring-white/10">
                 <IconClock />
               </span>
               <div>
-                <div className="text-[14px] font-semibold text-slate-900">
+                <div className="text-[14px] font-semibold text-white">
                   Recent audit activity
                 </div>
-                <div className="text-[11.5px] text-slate-500">
+                <div className="text-[11.5px] text-slate-400">
                   Read-only · system-recorded
                 </div>
               </div>
             </div>
             <Link
               href="/audit"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
             >
               View all
               <IconArrow />
@@ -355,17 +355,17 @@ export default async function DashboardPage() {
       </section>
 
       {/* ── ZONE · Advisory boundary (compact strip) ──────────────── */}
-      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60">
-        <span aria-hidden="true" className="absolute left-0 top-0 h-full w-[3px] bg-slate-400" />
+      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-white/5">
+        <span aria-hidden="true" className="absolute start-0 top-0 h-full w-[3px] bg-slate-400" />
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-slate-600 ring-1 ring-inset ring-slate-200">
+          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.03] text-slate-300 ring-1 ring-inset ring-white/10">
             <IconShield />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
               Advisory boundary
             </div>
-            <p className="text-[12.5px] leading-relaxed text-slate-600">
+            <p className="text-[12.5px] leading-relaxed text-slate-300">
               Trust Gate produces advisory findings only. It does not publish,
               send, file, or authorize use. Every review remains pending a
               human reviewer&rsquo;s internal decision.

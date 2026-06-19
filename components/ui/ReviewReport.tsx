@@ -34,15 +34,15 @@ export function ReviewReport({ report }: { report: ReviewReport }) {
   );
 
   return (
-    <article className="review-report space-y-6 text-sm text-slate-800">
-      <header className="border-b border-slate-200 pb-4">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+    <article className="review-report space-y-6 text-sm text-slate-100">
+      <header className="border-b border-white/10 pb-4">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           Internal review report
         </div>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+        <h1 className="mt-1 text-xl font-semibold tracking-tight text-white">
           {report.review.title}
         </h1>
-        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs text-slate-600 sm:grid-cols-3">
+        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs text-slate-300 sm:grid-cols-3">
           <Meta label="Mode" value={report.review.mode} />
           <Meta label="Status" value={report.review.status} />
           <Meta
@@ -66,32 +66,32 @@ export function ReviewReport({ report }: { report: ReviewReport }) {
       <Section title="Human review decision">
         {report.finalDecision ? (
           <div>
-            <div className="text-base font-semibold text-slate-900">
+            <div className="text-base font-semibold text-white">
               {report.finalDecisionLabel}
             </div>
-            <div className="text-[11px] uppercase tracking-wide text-slate-500">
+            <div className="text-[11px] uppercase tracking-wide text-slate-400">
               {report.finalDecision}
             </div>
             <ul className="mt-3 space-y-2">
               {report.decisions.map((d) => (
-                <li key={d.id} className="text-xs text-slate-600">
+                <li key={d.id} className="text-xs text-slate-300">
                   Recorded {new Date(d.createdAt).toLocaleString()} by reviewer
                   {" "}
                   <span className="font-mono">{d.reviewerId}</span>
                   {d.comment ? (
-                    <p className="mt-1 text-slate-700">{d.comment}</p>
+                    <p className="mt-1 text-slate-200">{d.comment}</p>
                   ) : null}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-slate-400">
               This is an internal review decision recorded by a human reviewer.
               It is not external sign-off, not compliance certification, and
               not legal advice.
             </p>
           </div>
         ) : (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-slate-200">
             No final decision recorded yet. A REVIEWER or ADMIN must record an
             internal review decision before this report represents a closed
             review.
@@ -100,24 +100,24 @@ export function ReviewReport({ report }: { report: ReviewReport }) {
       </Section>
 
       <Section title="Submitted content">
-        <pre className="whitespace-pre-wrap rounded bg-slate-50 p-3 font-mono text-xs text-slate-700">
+        <pre className="whitespace-pre-wrap rounded bg-white/5 p-3 font-mono text-xs text-slate-200">
           {report.review.inputText}
         </pre>
       </Section>
 
       <Section title={`Claims (${report.claims.length})`}>
         {report.claims.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-400">
             No claims detected by analysis.
           </p>
         ) : (
           <ul className="space-y-2">
             {report.claims.map((c) => (
-              <li key={c.id} className="rounded border border-slate-200 px-3 py-2">
-                <div className="text-[11px] uppercase tracking-wide text-slate-500">
+              <li key={c.id} className="rounded border border-white/10 px-3 py-2">
+                <div className="text-[11px] uppercase tracking-wide text-slate-400">
                   {c.claimType} · {c.sourceStatus}
                 </div>
-                <div className="mt-0.5 text-slate-800">{c.text}</div>
+                <div className="mt-0.5 text-slate-100">{c.text}</div>
               </li>
             ))}
           </ul>
@@ -126,46 +126,46 @@ export function ReviewReport({ report }: { report: ReviewReport }) {
 
       <Section title={`Risk findings (${findings.length})`}>
         {findings.length === 0 ? (
-          <p className="text-xs text-slate-500">No risk findings.</p>
+          <p className="text-xs text-slate-400">No risk findings.</p>
         ) : (
           <ul className="space-y-4">
             {findings.map(({ finding: f, citations, recommendations }) => (
               <li
                 key={f.id}
-                className="rounded border border-slate-200 p-3"
+                className="rounded border border-white/10 p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <SeverityBadge severity={f.severity} />
-                  <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
                     {riskCategoryLabel(f.category)}
                   </span>
                   {f.escalationRequired ? (
-                    <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-rose-700">
+                    <span className="rounded bg-rose-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-rose-300">
                       Escalate
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-1 font-medium text-slate-900">{f.title}</div>
-                <p className="mt-1 text-slate-700">{f.explanation}</p>
+                <div className="mt-1 font-medium text-white">{f.title}</div>
+                <p className="mt-1 text-slate-200">{f.explanation}</p>
                 {f.evidence ? (
-                  <div className="mt-2 rounded bg-slate-50 px-2 py-1 font-mono text-xs text-slate-700">
+                  <div className="mt-2 rounded bg-white/5 px-2 py-1 font-mono text-xs text-slate-200">
                     Matched: {f.evidence}
                   </div>
                 ) : null}
 
                 {recommendations.length > 0 ? (
                   <div className="mt-3">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                       Recommendations
                     </div>
-                    <ul className="mt-1 space-y-1 text-xs text-slate-700">
+                    <ul className="mt-1 space-y-1 text-xs text-slate-200">
                       {recommendations.map((rec) => (
                         <li key={rec.id}>
                           <span className="font-medium">{rec.action}</span>
                           {rec.saferWording ? (
                             <span> — &ldquo;{rec.saferWording}&rdquo;</span>
                           ) : null}
-                          <span className="ml-1 text-slate-500">
+                          <span className="ms-1 text-slate-400">
                             (owner: {rec.ownerRole})
                           </span>
                         </li>
@@ -175,25 +175,25 @@ export function ReviewReport({ report }: { report: ReviewReport }) {
                 ) : null}
 
                 <div className="mt-3">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                     Source citations
                   </div>
                   {citations.length === 0 ? (
-                    <p className="mt-1 text-xs italic text-slate-500">
+                    <p className="mt-1 text-xs italic text-slate-400">
                       No source citation attached.
                     </p>
                   ) : (
-                    <ul className="mt-1 space-y-1 text-xs text-slate-700">
+                    <ul className="mt-1 space-y-1 text-xs text-slate-200">
                       {citations.map((c) => (
                         <li key={c.id}>
                           <span className="font-medium">
                             {c.policySource.name} · {c.unit.unitLabel}
                           </span>{" "}
                           — {c.unit.title}
-                          <div className="text-[10px] uppercase tracking-wide text-slate-500">
+                          <div className="text-[10px] uppercase tracking-wide text-slate-400">
                             {c.unit.unitType} · {c.unit.legalWeight}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-slate-400">
                             {LEGAL_WEIGHT_NOTE[c.unit.legalWeight] ??
                               "Source passage."}
                           </div>
@@ -208,8 +208,8 @@ export function ReviewReport({ report }: { report: ReviewReport }) {
         )}
       </Section>
 
-      <footer className="rounded border border-slate-300 bg-slate-50 p-3 text-xs text-slate-700">
-        <div className="font-semibold uppercase tracking-wide text-slate-500">
+      <footer className="rounded border border-white/15 bg-white/5 p-3 text-xs text-slate-200">
+        <div className="font-semibold uppercase tracking-wide text-slate-400">
           Boundary
         </div>
         <p className="mt-1">
@@ -237,7 +237,7 @@ function Section({
 }) {
   return (
     <section>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
         {title}
       </h2>
       <div className="mt-2">{children}</div>
@@ -248,10 +248,10 @@ function Section({
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+      <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
         {label}
       </dt>
-      <dd className="mt-0.5 text-slate-800">{value}</dd>
+      <dd className="mt-0.5 text-slate-100">{value}</dd>
     </div>
   );
 }

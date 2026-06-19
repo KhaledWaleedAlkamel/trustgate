@@ -40,20 +40,20 @@ const SEV_RAIL: Record<NonNullable<Severity>, string> = {
 };
 
 const SEV_CHIP: Record<NonNullable<Severity>, string> = {
-  GREEN: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  YELLOW: "bg-amber-50 text-amber-800 ring-amber-200",
-  RED: "bg-rose-50 text-rose-700 ring-rose-200",
-  BLACK: "bg-slate-900 text-white ring-slate-900",
+  GREEN: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
+  YELLOW: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
+  RED: "bg-rose-400/10 text-rose-300 ring-rose-400/20",
+  BLACK: "border border-white/15 bg-slate-900 text-white",
 };
 
 const STATUS_CHIP: Record<string, string> = {
-  DRAFT: "bg-slate-50 text-slate-600 ring-slate-200",
-  READY_FOR_REVIEW: "bg-amber-50 text-amber-800 ring-amber-200",
-  DECIDED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  DRAFT: "bg-white/5 text-slate-300 ring-white/10",
+  READY_FOR_REVIEW: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
+  DECIDED: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
 };
 
 function statusChip(status: string): string {
-  return STATUS_CHIP[status] ?? "bg-slate-50 text-slate-600 ring-slate-200";
+  return STATUS_CHIP[status] ?? "bg-white/5 text-slate-300 ring-white/10";
 }
 
 function modeLabel(mode: string): string {
@@ -191,14 +191,14 @@ export default async function ReviewDetailPage({
   return (
     <section className="space-y-6">
       {/* ── Top status bar ────────────────────────────────────────── */}
-      <header className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:px-6">
+      <header className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                 {modeLabel(review.mode)}
               </span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span aria-hidden="true" className="text-slate-500">·</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ring-1 ring-inset ${statusChip(review.status)}`}
               >
@@ -211,15 +211,15 @@ export default async function ReviewDetailPage({
                   Risk {humanizeEnum(review.riskLevel)}
                 </span>
               ) : null}
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-600">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-300">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Advisory · pending human review
               </span>
             </div>
-            <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-slate-900">
+            <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-white" dir="auto">
               {review.title}
             </h1>
-            <div className="mt-1 text-[11.5px] text-slate-500">
+            <div className="mt-1 text-[11.5px] text-slate-400">
               Created{" "}
               <time dateTime={new Date(review.createdAt).toISOString()}>
                 {new Date(review.createdAt).toLocaleString()}
@@ -228,7 +228,7 @@ export default async function ReviewDetailPage({
           </div>
           <Link
             href={`/reviews/${review.id}/report`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
           >
             View report
             <IconArrow />
@@ -241,38 +241,38 @@ export default async function ReviewDetailPage({
         {/* ── LEFT · Submitted content ───────────────────────────── */}
         <aside className="lg:col-span-3">
           <div className="sticky top-6 space-y-4">
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-              <div className="border-b border-slate-100 px-4 py-3">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <div className="border-b border-white/10 px-4 py-3">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                   Submitted content
                 </div>
-                <div className="mt-0.5 text-[11.5px] text-slate-500">
+                <div className="mt-0.5 text-[11.5px] text-slate-400">
                   Text under review.
                 </div>
               </div>
               <div className="max-h-[60vh] overflow-y-auto px-4 py-4">
-                <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-slate-800">
+                <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-slate-100" dir="auto">
                   {review.inputText}
                 </pre>
               </div>
               {review.audience || review.riskTolerance ? (
-                <dl className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 text-[11.5px]">
+                <dl className="grid grid-cols-2 gap-px border-t border-white/10 bg-white/10 text-[11.5px]">
                   {review.audience ? (
-                    <div className="bg-white px-4 py-2.5">
-                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <div className="bg-white/[0.03] px-4 py-2.5">
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                         Audience
                       </dt>
-                      <dd className="mt-0.5 truncate text-slate-700">
+                      <dd className="mt-0.5 truncate text-slate-200">
                         {review.audience}
                       </dd>
                     </div>
                   ) : null}
                   {review.riskTolerance ? (
-                    <div className="bg-white px-4 py-2.5">
-                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <div className="bg-white/[0.03] px-4 py-2.5">
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                         Risk tolerance
                       </dt>
-                      <dd className="mt-0.5 truncate text-slate-700">
+                      <dd className="mt-0.5 truncate text-slate-200">
                         {review.riskTolerance}
                       </dd>
                     </div>
@@ -287,12 +287,12 @@ export default async function ReviewDetailPage({
         <div className="space-y-6 lg:col-span-6">
           {/* Analysis action (DRAFT) */}
           {review.status === "DRAFT" ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 sm:px-5">
               <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                   Next step
                 </div>
-                <div className="mt-0.5 text-[13px] font-medium text-slate-900">
+                <div className="mt-0.5 text-[13px] font-medium text-white">
                   Run rule-based analysis · advisory output only.
                 </div>
               </div>
@@ -300,7 +300,7 @@ export default async function ReviewDetailPage({
                 <input type="hidden" name="reviewId" value={review.id} />
                 <button
                   type="submit"
-                  className="group inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:-translate-y-[1px] hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="tg-btn-primary group inline-flex items-center gap-2 rounded-md px-4 py-2 text-[13px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:-translate-y-[1px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                   Run analysis
                   <span className="transition-transform group-hover:translate-x-0.5"><IconArrow /></span>
@@ -311,9 +311,9 @@ export default async function ReviewDetailPage({
 
           {/* Analysis action (READY_FOR_REVIEW) — supplemental AI */}
           {review.status === "READY_FOR_REVIEW" ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 sm:px-5">
               {aiAdvisory ? (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12px] font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-[12px] font-semibold text-emerald-300">
                   <IconCheck />
                   AI review completed
                 </span>
@@ -322,7 +322,7 @@ export default async function ReviewDetailPage({
                   <input type="hidden" name="reviewId" value={review.id} />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-[13px] font-medium text-slate-800 transition-all hover:-translate-y-[1px] hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+                    className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-slate-200 transition-all hover:-translate-y-[1px] hover:border-white/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
                   >
                     Run AI review
                     <IconArrow />
@@ -330,10 +330,10 @@ export default async function ReviewDetailPage({
                 </form>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                   Supplemental analysis
                 </div>
-                <div className="mt-0.5 text-[12.5px] text-slate-500">
+                <div className="mt-0.5 text-[12.5px] text-slate-400">
                   {aiProviderLabel} · advisory output · human final decision required.
                 </div>
               </div>
@@ -341,57 +341,57 @@ export default async function ReviewDetailPage({
           ) : null}
 
           {aiReviewError ? (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900 sm:px-5">
+            <div className="rounded-2xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-[13px] leading-relaxed text-amber-300 sm:px-5">
               {aiReviewError}
             </div>
           ) : null}
 
           {aiAdvisory ? (
-            <section className="rounded-2xl border border-amber-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-              <div className="border-b border-amber-100 bg-amber-50/60 px-5 py-4 sm:px-6">
+            <section className="rounded-2xl border border-amber-400/20 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <div className="border-b border-amber-400/20 bg-amber-400/10 px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
                       Supplemental analysis
                     </div>
-                    <h2 className="mt-0.5 text-[15px] font-semibold text-slate-950">
+                    <h2 className="mt-0.5 text-[15px] font-semibold text-white">
                       AI advisory output
                     </h2>
                   </div>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-800 ring-1 ring-inset ring-amber-200">
+                  <span className="rounded-full bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-300 ring-1 ring-inset ring-amber-400/20">
                     Advisory only
                   </span>
                 </div>
-                <dl className="mt-3 grid gap-2 text-[11.5px] text-slate-600 sm:grid-cols-2">
+                <dl className="mt-3 grid gap-2 text-[11.5px] text-slate-300 sm:grid-cols-2">
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-400">
                       Provider
                     </dt>
-                    <dd className="mt-0.5 text-slate-800">
+                    <dd className="mt-0.5 text-slate-100">
                       {aiAdvisory.providerLabel}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-400">
                       Model
                     </dt>
-                    <dd className="mt-0.5 font-mono text-slate-800">
+                    <dd className="mt-0.5 font-mono text-slate-100">
                       {aiAdvisory.promptRun.model}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-400">
                       Prompt version
                     </dt>
-                    <dd className="mt-0.5 font-mono text-slate-800">
+                    <dd className="mt-0.5 font-mono text-slate-100">
                       {aiAdvisory.promptRun.promptVersion}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="font-semibold uppercase tracking-[0.14em] text-slate-400">
                       Completed
                     </dt>
-                    <dd className="mt-0.5 text-slate-800">
+                    <dd className="mt-0.5 text-slate-100">
                       <time dateTime={new Date(aiAdvisory.promptRun.createdAt).toISOString()}>
                         {new Date(aiAdvisory.promptRun.createdAt).toLocaleString()}
                       </time>
@@ -403,10 +403,10 @@ export default async function ReviewDetailPage({
               <div className="space-y-4 px-5 py-4 sm:px-6">
                 {aiAdvisory.promptRun.executiveSummary ? (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                       Executive summary
                     </div>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700">
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-slate-200">
                       {aiAdvisory.promptRun.executiveSummary}
                     </p>
                   </div>
@@ -414,10 +414,10 @@ export default async function ReviewDetailPage({
 
                 {aiAdvisory.promptRun.questionsForReviewer.length > 0 ? (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                       Reviewer questions
                     </div>
-                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-slate-700 marker:text-slate-400">
+                    <ul className="mt-1.5 list-disc space-y-1 ps-5 text-[13px] leading-relaxed text-slate-200 marker:text-slate-400">
                       {aiAdvisory.promptRun.questionsForReviewer.map((q, i) => (
                         <li key={i}>{q}</li>
                       ))}
@@ -427,10 +427,10 @@ export default async function ReviewDetailPage({
 
                 {aiAdvisory.claims.length > 0 ? (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                       Advisory summary
                     </div>
-                    <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">
                       Citation support below is scoped to the AI claim only.
                       Deterministic findings below remain the main
                       source-grounded layer.
@@ -441,12 +441,12 @@ export default async function ReviewDetailPage({
                         return (
                           <li
                             key={claim.id}
-                            className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
+                            className="rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5"
                           >
-                            <div className="text-[13px] leading-relaxed text-slate-800">
+                            <div className="text-[13px] leading-relaxed text-slate-100">
                               {claim.text}
                             </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                               <span>{humanizeEnum(claim.claimType)}</span>
                               <span>·</span>
                               <span
@@ -459,7 +459,7 @@ export default async function ReviewDetailPage({
                                   <span>·</span>
                                   <span
                                     title={`Provider-reported confidence ${band.numeric}`}
-                                    className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-600 ring-1 ring-inset ring-slate-200"
+                                    className="rounded-full bg-white/[0.03] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300 ring-1 ring-inset ring-white/10"
                                   >
                                     Confidence {band.label}
                                   </span>
@@ -475,7 +475,7 @@ export default async function ReviewDetailPage({
 
                 {aiAdvisory.findings.length > 0 ? (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                       Supplemental advisory findings
                     </div>
                     <ul className="mt-2 space-y-3">
@@ -484,25 +484,25 @@ export default async function ReviewDetailPage({
                         return (
                           <li
                             key={finding.id}
-                            className="rounded-lg border border-slate-200 bg-white px-3.5 py-3"
+                            className="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-3"
                           >
-                            <div className="text-[13.5px] font-semibold text-slate-900">
+                            <div className="text-[13.5px] font-semibold text-white">
                               {finding.title}
                             </div>
-                            <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
+                            <p className="mt-1 text-[13px] leading-relaxed text-slate-300">
                               {finding.explanation}
                             </p>
                             {recommendations.length > 0 ? (
-                              <ul className="mt-2 space-y-2 text-[12.5px] leading-relaxed text-slate-600">
+                              <ul className="mt-2 space-y-2 text-[12.5px] leading-relaxed text-slate-300">
                                 {recommendations.map((rec) => (
                                   <li key={rec.id}>
                                     <div>{rec.action}</div>
                                     {rec.saferWording ? (
-                                      <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2">
-                                        <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                                      <div className="mt-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-2">
+                                        <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                           Suggested wording for reviewer consideration
                                         </div>
-                                        <p className="mt-1 text-[12.5px] italic leading-relaxed text-slate-700">
+                                        <p className="mt-1 text-[12.5px] italic leading-relaxed text-slate-200">
                                           “{rec.saferWording}”
                                         </p>
                                       </div>
@@ -516,7 +516,7 @@ export default async function ReviewDetailPage({
                                 {cites.map((citation) => (
                                   <span
                                     key={citation.id}
-                                    className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200"
+                                    className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/20"
                                   >
                                     {citation.unit.unitKey}
                                   </span>
@@ -531,17 +531,17 @@ export default async function ReviewDetailPage({
                 ) : null}
 
                 {aiAdvisory.claims.length === 0 && aiAdvisory.findings.length === 0 ? (
-                  <p className="text-[13px] leading-relaxed text-slate-600">
+                  <p className="text-[13px] leading-relaxed text-slate-300">
                     AI advisory provider completed. No additional persisted advisory items were returned.
                   </p>
                 ) : null}
 
                 {aiAdvisory.promptRun.boundaryNotice ? (
-                  <div className="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-800">
+                  <div className="rounded-md border border-amber-400/20 bg-amber-400/10 px-3 py-2">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-300">
                       Boundary notice
                     </div>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-amber-900">
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-amber-300">
                       {aiAdvisory.promptRun.boundaryNotice}
                     </p>
                   </div>
@@ -551,16 +551,16 @@ export default async function ReviewDetailPage({
           ) : null}
 
           {/* Advisory findings */}
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-6">
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                   Advisory findings
                 </div>
-                <div className="mt-0.5 text-[14px] font-semibold text-slate-900">
+                <div className="mt-0.5 text-[14px] font-semibold text-white">
                   {findings.length}{" "}
                   {findings.length === 1 ? "finding" : "findings"}
-                  <span className="ml-1 font-normal text-slate-500">
+                  <span className="ms-1 font-normal text-slate-400">
                     · pending human review
                   </span>
                 </div>
@@ -568,12 +568,12 @@ export default async function ReviewDetailPage({
               {findings.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
                   {groundedCount > 0 ? (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                    <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 font-medium uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/20">
                       {groundedCount} source-grounded
                     </span>
                   ) : null}
                   {escalateCount > 0 ? (
-                    <span className="rounded-full bg-rose-50 px-2 py-0.5 font-medium uppercase tracking-wider text-rose-700 ring-1 ring-inset ring-rose-200">
+                    <span className="rounded-full bg-rose-400/10 px-2 py-0.5 font-medium uppercase tracking-wider text-rose-300 ring-1 ring-inset ring-rose-400/20">
                       {escalateCount} escalate
                     </span>
                   ) : null}
@@ -583,22 +583,22 @@ export default async function ReviewDetailPage({
 
             {findings.length === 0 ? (
               <div className="px-5 py-10 text-center sm:px-6">
-                <div className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-500 ring-1 ring-inset ring-slate-200">
+                <div className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-slate-400 ring-1 ring-inset ring-white/10">
                   <IconCheck />
                 </div>
-                <div className="mt-3 text-[14px] font-semibold text-slate-900">
+                <div className="mt-3 text-[14px] font-semibold text-white">
                   {review.status === "DRAFT"
                     ? "No analysis run yet."
                     : "No risky patterns detected."}
                 </div>
-                <p className="mx-auto mt-1 max-w-md text-[12.5px] leading-relaxed text-slate-500">
+                <p className="mx-auto mt-1 max-w-md text-[12.5px] leading-relaxed text-slate-400">
                   {review.status === "DRAFT"
                     ? "Run analysis to generate advisory findings."
                     : "A human reviewer can still record an internal decision."}
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-white/10">
                 {findings.map((f) => {
                   const cites = citationsByFinding.get(f.id) ?? [];
                   const rail = f.severity ? SEV_RAIL[f.severity] : "bg-slate-200";
@@ -608,7 +608,7 @@ export default async function ReviewDetailPage({
                     : [];
                   return (
                     <li key={f.id} className="relative px-5 py-5 sm:px-6">
-                      <span aria-hidden="true" className={`absolute left-0 top-5 bottom-5 w-[3px] rounded-full ${rail}`} />
+                      <span aria-hidden="true" className={`absolute start-0 top-5 bottom-5 w-[3px] rounded-full ${rail}`} />
                       <div className="flex flex-wrap items-center gap-2">
                         {f.severity ? (
                           <span
@@ -617,49 +617,49 @@ export default async function ReviewDetailPage({
                             {f.severity}
                           </span>
                         ) : null}
-                        <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-600 ring-1 ring-inset ring-slate-200">
+                        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300 ring-1 ring-inset ring-white/10">
                           {riskCategoryLabel(f.category)}
                         </span>
                         {f.escalationRequired ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-rose-700 ring-1 ring-inset ring-rose-200">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-rose-300 ring-1 ring-inset ring-rose-400/20">
                             <IconAlert />
                             Escalate
                           </span>
                         ) : null}
                       </div>
-                      <h3 className="mt-2.5 text-[15px] font-semibold leading-snug text-slate-900">
+                      <h3 className="mt-2.5 text-[15px] font-semibold leading-snug text-white">
                         {f.title}
                       </h3>
-                      <p className="mt-1 text-[13.5px] leading-relaxed text-slate-600">
+                      <p className="mt-1 text-[13.5px] leading-relaxed text-slate-300">
                         {f.explanation}
                       </p>
 
                       {f.evidence ? (
                         <figure className="mt-4">
-                          <figcaption className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                          <figcaption className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                             Matched text
                           </figcaption>
-                          <blockquote className="mt-1.5 rounded-md border-l-2 border-slate-300 bg-slate-50/80 px-3.5 py-2.5 text-[13px] italic leading-relaxed text-slate-700">
+                          <blockquote className="mt-1.5 rounded-md border-s-2 border-white/15 bg-white/5 px-3.5 py-2.5 text-[13px] italic leading-relaxed text-slate-200">
                             “{f.evidence}”
                           </blockquote>
                         </figure>
                       ) : null}
 
                       {metadata ? (
-                        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-3">
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                        <div className="mt-4 rounded-lg border border-white/10 bg-white/5 px-3.5 py-3">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                             Why this was flagged
                           </div>
                           {metadata.detectedSignals.length > 0 ? (
                             <div className="mt-2">
-                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                                 Detected signals
                               </div>
                               <div className="mt-1.5 flex flex-wrap gap-1.5">
                                 {metadata.detectedSignals.map((s, i) => (
                                   <span
                                     key={`${s}-${i}`}
-                                    className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-700 ring-1 ring-inset ring-slate-200"
+                                    className="rounded-full bg-white/[0.03] px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-inset ring-white/10"
                                   >
                                     {s}
                                   </span>
@@ -669,10 +669,10 @@ export default async function ReviewDetailPage({
                           ) : null}
                           {activeTags.length > 0 ? (
                             <div className="mt-3">
-                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                                 Rule-derived tags
                               </div>
-                              <ul className="mt-1.5 grid gap-x-3 gap-y-1 text-[12px] leading-relaxed text-slate-700 sm:grid-cols-2">
+                              <ul className="mt-1.5 grid gap-x-3 gap-y-1 text-[12px] leading-relaxed text-slate-200 sm:grid-cols-2">
                                 {activeTags.map(({ key, label }) => (
                                   <li key={key} className="flex items-start gap-1.5">
                                     <span
@@ -687,17 +687,17 @@ export default async function ReviewDetailPage({
                           ) : null}
                           {metadata.reviewerFocus.length > 0 ? (
                             <div className="mt-3">
-                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                                 Reviewer focus
                               </div>
-                              <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[12px] leading-relaxed text-slate-700 marker:text-slate-400">
+                              <ul className="mt-1.5 list-disc space-y-0.5 ps-5 text-[12px] leading-relaxed text-slate-200 marker:text-slate-400">
                                 {metadata.reviewerFocus.map((item, i) => (
                                   <li key={`${item}-${i}`}>{item}</li>
                                 ))}
                               </ul>
                             </div>
                           ) : null}
-                          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                          <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
                             Rule-derived tags only. Not a risk score and not a
                             compliance attestation.
                           </p>
@@ -706,10 +706,10 @@ export default async function ReviewDetailPage({
 
                       {cites.length > 0 ? (
                         <div className="mt-4">
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                             Primary source units
                           </div>
-                          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
                             Directly supporting this finding. Required context
                             and related source units are not rendered
                             separately yet.
@@ -726,40 +726,40 @@ export default async function ReviewDetailPage({
                               return (
                                 <li
                                   key={c.id}
-                                  className="group relative rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
+                                  className="group relative rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
                                 >
                                   <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-slate-700">
-                                      <span className="font-semibold text-slate-900">
+                                    <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-slate-200">
+                                      <span className="font-semibold text-white">
                                         {sourceName}
                                       </span>
-                                      <span className="text-slate-400"> · </span>
-                                      <span className="cursor-help font-medium text-slate-900 underline decoration-dotted decoration-slate-400 underline-offset-4">
+                                      <span className="text-slate-500"> · </span>
+                                      <span className="cursor-help font-medium text-white underline decoration-dotted decoration-slate-400 underline-offset-4">
                                         {c.unit.unitLabel}
                                       </span>
-                                      <span className="text-slate-400"> — </span>
+                                      <span className="text-slate-500"> — </span>
                                       <span>{c.unit.title}</span>
                                       {pages ? (
-                                        <span className="ml-1 text-[11.5px] text-slate-500">
+                                        <span className="ms-1 text-[11.5px] text-slate-400">
                                           ({pages})
                                         </span>
                                       ) : null}
                                     </div>
                                     <span
                                       title="Retrieval/citation eligibility only"
-                                      className="hidden shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200 sm:inline-flex"
+                                      className="hidden shrink-0 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/20 sm:inline-flex"
                                     >
                                       Approved
                                     </span>
                                   </div>
                                   {c.quote ? (
-                                    <blockquote className="mt-2 rounded-md border-l-2 border-slate-300 bg-slate-50/70 px-3 py-1.5 text-[12.5px] italic leading-relaxed text-slate-700">
+                                    <blockquote className="mt-2 rounded-md border-s-2 border-white/15 bg-white/5 px-3 py-1.5 text-[12.5px] italic leading-relaxed text-slate-200">
                                       “{c.quote}”
                                     </blockquote>
                                   ) : null}
                                   {c.relevanceNote ? (
-                                    <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
-                                      <span className="font-semibold text-slate-700">
+                                    <p className="mt-1.5 text-[12px] leading-relaxed text-slate-300">
+                                      <span className="font-semibold text-slate-200">
                                         Why this source unit:
                                       </span>{" "}
                                       {c.relevanceNote}
@@ -768,7 +768,7 @@ export default async function ReviewDetailPage({
                                   {/* Hover-citation surface: the exact, human-
                                       verified regulation wording. Hidden until
                                       hover so the list stays scannable. */}
-                                  <div className="pointer-events-none absolute left-3.5 right-3.5 top-full z-20 mt-1 hidden max-h-72 overflow-auto rounded-lg border border-slate-200 bg-white p-3 text-[12.5px] leading-relaxed text-slate-700 shadow-xl group-hover:block">
+                                  <div className="pointer-events-none absolute start-3.5 end-3.5 top-full z-20 mt-1 hidden max-h-72 overflow-auto rounded-lg border border-white/10 bg-slate-900 p-3 text-[12.5px] leading-relaxed text-slate-200 shadow-xl group-hover:block">
                                     <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                                       {c.unit.unitLabel} · verbatim text
                                     </div>
@@ -793,35 +793,35 @@ export default async function ReviewDetailPage({
           <div className="sticky top-6 space-y-4">
             {/* Source evidence summary */}
             {findings.length > 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                   Source evidence
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-3">
                   <div>
-                    <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                    <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
                       Findings
                     </dt>
                     <dd
-                      className="mt-0.5 text-[20px] font-semibold tracking-tight text-slate-900"
+                      className="mt-0.5 text-[20px] font-semibold tracking-tight text-white"
                       style={{ fontVariantNumeric: "tabular-nums" }}
                     >
                       {findings.length}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] font-medium uppercase tracking-wider text-emerald-700">
+                    <dt className="text-[10px] font-medium uppercase tracking-wider text-emerald-300">
                       Source-grounded
                     </dt>
                     <dd
-                      className="mt-0.5 text-[20px] font-semibold tracking-tight text-slate-900"
+                      className="mt-0.5 text-[20px] font-semibold tracking-tight text-white"
                       style={{ fontVariantNumeric: "tabular-nums" }}
                     >
                       {groundedCount}
                     </dd>
                   </div>
                 </dl>
-                <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500">
+                <p className="mt-3 text-[11.5px] leading-relaxed text-slate-400">
                   Source approval controls retrieval and citation eligibility only.
                 </p>
               </div>
@@ -829,16 +829,16 @@ export default async function ReviewDetailPage({
 
             {/* Human decision panel */}
             {canDecide ? (
-              <div className="rounded-2xl border border-slate-300 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3">
+              <div className="rounded-2xl border border-white/15 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-slate-900 text-white">
                     <IconShield />
                   </span>
                   <div>
-                    <div className="text-[12.5px] font-semibold text-slate-900">
+                    <div className="text-[12.5px] font-semibold text-white">
                       Human decision
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-400">
                       REVIEWER · ADMIN only
                     </div>
                   </div>
@@ -854,39 +854,39 @@ export default async function ReviewDetailPage({
 
             {/* Recorded decision */}
             {decisions.length > 0 ? (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                <div className="flex items-center gap-2.5 border-b border-emerald-100 px-4 py-3">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-emerald-100 text-emerald-700 ring-1 ring-inset ring-emerald-200">
+              <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div className="flex items-center gap-2.5 border-b border-emerald-400/20 px-4 py-3">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/20">
                     <IconCheck />
                   </span>
                   <div>
-                    <div className="text-[12.5px] font-semibold text-slate-900">
+                    <div className="text-[12.5px] font-semibold text-white">
                       Recorded decision
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-400">
                       Final internal decision · audit-trailed
                     </div>
                   </div>
                 </div>
-                <ul className="divide-y divide-emerald-100 px-4">
+                <ul className="divide-y divide-emerald-400/20 px-4">
                   {decisions.map((d) => (
                     <li key={d.id} className="py-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[13.5px] font-semibold text-slate-900">
+                        <span className="text-[13.5px] font-semibold text-white">
                           {FINAL_DECISION_LABEL[d.decision]}
                         </span>
-                        <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-600 ring-1 ring-inset ring-slate-200">
+                        <span className="rounded-full bg-white/[0.03] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300 ring-1 ring-inset ring-white/10">
                           {d.decision}
                         </span>
                       </div>
-                      <div className="mt-1 text-[11px] text-slate-500">
+                      <div className="mt-1 text-[11px] text-slate-400">
                         Recorded{" "}
                         <time dateTime={new Date(d.createdAt).toISOString()}>
                           {new Date(d.createdAt).toLocaleString()}
                         </time>
                       </div>
                       {d.comment ? (
-                        <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-700">
+                        <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-200">
                           {d.comment}
                         </p>
                       ) : null}
@@ -897,12 +897,12 @@ export default async function ReviewDetailPage({
             ) : null}
 
             {/* Advisory boundary */}
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
-              <span aria-hidden="true" className="absolute left-0 top-0 h-full w-[3px] bg-slate-400" />
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+              <span aria-hidden="true" className="absolute start-0 top-0 h-full w-[3px] bg-slate-400" />
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                 Advisory boundary
               </div>
-              <p className="mt-1 text-[12px] leading-relaxed text-slate-600">
+              <p className="mt-1 text-[12px] leading-relaxed text-slate-300">
                 Advisory findings only. A human reviewer records the final
                 internal decision. Trust Gate does not publish, send, file, or
                 authorize use.

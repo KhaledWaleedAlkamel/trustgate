@@ -131,15 +131,30 @@ describe("normalized source package docs", () => {
 });
 
 describe("docs/SOURCE_INVENTORY.md source status table", () => {
-  it("lists all six active/planned source families with expected treatment and limitations", () => {
+  it("lists the five live ingested sources as ACTIVE and live for retrieval", () => {
     const text = fs.readFileSync(SOURCE_INVENTORY, "utf8");
 
-    expect(text).toMatch(/PDPL[\s\S]{0,120}`ACTIVE_SELECTIVE`[\s\S]{0,80}Partially implemented/i);
-    expect(text).toMatch(/PDPL Implementing Regulation[\s\S]{0,120}`PENDING_DEPENDENCY`[\s\S]{0,140}package ready[\s\S]{0,80}not implemented[\s\S]{0,80}production_eligible=false/i);
-    expect(text).toMatch(/NCA ECC 2-2024[\s\S]{0,120}`ACTIVE_SELECTIVE`[\s\S]{0,80}Partially implemented/i);
+    expect(text).toMatch(/Personal Data Protection Law \(PDPL\)[\s\S]{0,120}`ACTIVE_SELECTIVE`[\s\S]{0,80}live for retrieval/i);
+    expect(text).toMatch(/PDPL Implementing Regulation[\s\S]{0,120}`ACTIVE_SELECTIVE`[\s\S]{0,80}live for retrieval/i);
+    expect(text).toMatch(/Saudi E-Commerce Law[\s\S]{0,120}`ACTIVE_SELECTIVE`[\s\S]{0,80}live for retrieval/i);
+    expect(text).toMatch(/Essential Cybersecurity Controls \(ECC-2:2024\)[\s\S]{0,120}`ACTIVE_SELECTIVE`[\s\S]{0,80}live for retrieval/i);
+    expect(text).toMatch(/Generative AI Guidelines for Public \(SDAIA\)[\s\S]{0,120}`ACTIVE_SELECTIVE`[\s\S]{0,80}live for retrieval/i);
+
+    // The new SDAIA GenAI doc and its sourceKey are present.
+    expect(text).toContain("sa-genai-guidelines");
+    // The Implementing Regulation is no longer marked pending dependency anywhere
+    // in the live inventory — it is ingested and active.
+    expect(text).not.toMatch(/PENDING_DEPENDENCY/);
+  });
+
+  it("keeps NIST/OWASP/MoC/ISO documented as out-of-scope future/excluded candidates", () => {
+    const text = fs.readFileSync(SOURCE_INVENTORY, "utf8");
+
+    expect(text).toMatch(/Out-of-scope \/ future candidates/i);
     expect(text).toMatch(/MoC[\s\S]{0,80}(Trader.?s Guide|advertising|misleading-advertising)[\s\S]{0,120}`REFERENCE_ONLY`[\s\S]{0,120}citation_eligible=false[\s\S]{0,80}production_eligible=false/i);
     expect(text).toMatch(/NIST AI RMF[\s\S]{0,120}`FUTURE_SELECTIVE`[\s\S]{0,80}Source package ready[\s\S]{0,80}not implemented[\s\S]{0,80}production_eligible=false/i);
     expect(text).toMatch(/OWASP LLM Top 10[\s\S]{0,120}`FUTURE_SELECTIVE`[\s\S]{0,80}Source package ready[\s\S]{0,80}not implemented[\s\S]{0,80}production_eligible=false/i);
+    expect(text).toMatch(/ISO\/IEC 42001[\s\S]{0,120}`EXCLUDED`/i);
 
     expect(text).toMatch(/OWASP and NIST are non-binding international guidance/i);
     expect(text).toMatch(/Source\s+approval means retrieval\/citation eligibility only/i);

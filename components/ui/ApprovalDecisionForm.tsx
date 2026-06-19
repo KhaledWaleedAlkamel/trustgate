@@ -47,23 +47,23 @@ export function ApprovalDecisionForm({
   const escalateHint = riskLevel === "RED" || riskLevel === "BLACK";
   return (
     <Card className="mt-6">
-      <h3 className="text-sm font-semibold text-slate-900">
+      <h3 className="text-sm font-semibold text-white">
         Record internal review decision
       </h3>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-slate-400">
         This records a human reviewer&rsquo;s internal decision. It does not
         publish, send, file, or authorize external use.
       </p>
       <form action={decisionFormAction} className="mt-4 grid gap-3">
         <input type="hidden" name="reviewRequestId" value={reviewRequestId} />
         <fieldset className="grid gap-2 text-sm">
-          <legend className="text-xs font-medium text-slate-500">
+          <legend className="text-xs font-medium text-slate-400">
             Decision
           </legend>
           {OPTIONS.map((opt) => (
             <label
               key={opt.value}
-              className="flex items-start gap-2 rounded border border-slate-200 px-3 py-2"
+              className="flex items-start gap-2 rounded border border-white/10 px-3 py-2"
             >
               <input
                 type="radio"
@@ -78,12 +78,12 @@ export function ApprovalDecisionForm({
                     {FINAL_DECISION_LABEL[opt.value]}
                   </span>
                   {opt.emphasis && escalateHint ? (
-                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-800">
+                    <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-300">
                       Suggested for high-risk content
                     </span>
                   ) : null}
                 </span>
-                <span className="mt-0.5 block text-xs text-slate-600">
+                <span className="mt-0.5 block text-xs text-slate-300">
                   {FINAL_DECISION_HELPER_TEXT[opt.value]}
                 </span>
               </span>
@@ -91,21 +91,21 @@ export function ApprovalDecisionForm({
           ))}
         </fieldset>
         <label className="grid gap-1 text-sm">
-          <span className="text-xs font-medium text-slate-500">
+          <span className="text-xs font-medium text-slate-400">
             Reviewer note (optional)
           </span>
           <textarea
             name="reviewerNote"
             rows={3}
             maxLength={2000}
-            className="rounded border border-slate-300 px-2 py-1.5 text-sm"
+            className="rounded border border-white/10 bg-white/[0.03] px-2 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
             placeholder="Context for the decision, edits requested, escalation reason..."
           />
         </label>
         <div>
           <button
             type="submit"
-            className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white"
+            className="tg-btn-primary rounded px-3 py-1.5 text-sm font-semibold"
           >
             Record decision
           </button>

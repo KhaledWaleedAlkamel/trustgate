@@ -56,10 +56,13 @@ describe("dashboard page — placeholder cards replaced with live lists", () => 
     expect(src).toMatch(/<RecentAuditList\b/);
   });
 
-  it("retains 'View all' affordances to the reviews and audit pages", () => {
+  it("retains 'View all' affordances to the queue and audit pages", () => {
     const src = read();
-    expect(src).toMatch(/href=["']\/reviews["']/);
+    // The standalone /reviews list was removed; review affordances now point to
+    // the approval queue (the remaining list of reviews to act on).
+    expect(src).toMatch(/href=["']\/queue["']/);
     expect(src).toMatch(/href=["']\/audit["']/);
+    expect(src).not.toMatch(/href=["']\/reviews["']/);
     const occurrences = src.match(/View all/g) ?? [];
     expect(occurrences.length).toBeGreaterThanOrEqual(2);
   });

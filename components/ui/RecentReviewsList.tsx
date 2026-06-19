@@ -28,20 +28,20 @@ function statusLabel(status: string): string {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  DRAFT: "bg-slate-50 text-slate-600 ring-slate-200",
-  READY_FOR_REVIEW: "bg-amber-50 text-amber-800 ring-amber-200",
-  DECIDED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  DRAFT: "bg-white/5 text-slate-300 ring-white/10",
+  READY_FOR_REVIEW: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
+  DECIDED: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
 };
 
 const RISK_TONE: Record<string, string> = {
-  GREEN: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  YELLOW: "bg-amber-50 text-amber-800 ring-amber-200",
-  RED: "bg-rose-50 text-rose-700 ring-rose-200",
-  BLACK: "bg-slate-900 text-white ring-slate-900",
+  GREEN: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
+  YELLOW: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
+  RED: "bg-rose-400/10 text-rose-300 ring-rose-400/20",
+  BLACK: "bg-slate-900 text-white ring-white/15",
 };
 
 function chipClass(map: Record<string, string>, key: string): string {
-  return map[key] ?? "bg-slate-50 text-slate-600 ring-slate-200";
+  return map[key] ?? "bg-white/5 text-slate-300 ring-white/10";
 }
 
 function relativeTime(date: Date): string {
@@ -65,25 +65,25 @@ export function RecentReviewsList({
 }) {
   if (reviews.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+      <div className="rounded-lg border border-dashed border-white/10 px-4 py-6 text-center text-sm text-slate-400">
         No recent reviews yet.
       </div>
     );
   }
   return (
-    <ul className="divide-y divide-slate-100">
+    <ul className="divide-y divide-white/10">
       {reviews.map((r) => (
         <li key={r.id} className="first:pt-0 last:pb-0">
           <Link
             href={`/reviews/${r.id}`}
-            className="-mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+            className="-mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[14px] font-medium text-slate-900">
+                <div className="truncate text-[14px] font-medium text-white">
                   {r.title}
                 </div>
-                <div className="mt-1 text-[12px] text-slate-500">
+                <div className="mt-1 text-[12px] text-slate-400">
                   {modeLabel(r.mode)}
                 </div>
               </div>
@@ -102,7 +102,7 @@ export function RecentReviewsList({
                 ) : null}
               </div>
             </div>
-            <div className="mt-1.5 text-[11px] text-slate-400">
+            <div className="mt-1.5 text-[11px] text-slate-500">
               <time dateTime={new Date(r.createdAt).toISOString()}>
                 {relativeTime(r.createdAt)}
               </time>

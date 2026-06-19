@@ -3,11 +3,35 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+
+  /* Type — Latin primary with an Arabic fallback. Per-glyph font fallback
+     means pasted Arabic content renders in a real Arabic face automatically,
+     with no webfont fetch (keeps `next build`/dev offline-safe). */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-arabic: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic",
+    "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+
+  /* Severity — single source of truth shared by the dark-glass utilities and
+     any inline use, so the palette never drifts between surfaces. */
+  --tg-sev-red: 220 180 188;
+  --tg-sev-yellow: 218 200 162;
+  --tg-sev-green: 167 213 200;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply text-slate-200 antialiased;
+  background:
+    radial-gradient(
+      100% 60% at 50% -10%,
+      rgba(99, 124, 168, 0.08),
+      transparent 70%
+    ),
+    linear-gradient(180deg, #060b18 0%, #0a1124 55%, #060b18 100%);
+  background-attachment: fixed;
+  min-height: 100dvh;
+  font-family: var(--font-sans), var(--font-arabic), sans-serif;
   font-feature-settings: "ss01", "cv11";
 }
 
@@ -83,6 +107,26 @@ body {
   .tg-tabular {
     font-variant-numeric: tabular-nums;
   }
+  /* Horizontal card rail — slim, theme-matched scrollbar (RTL-safe; the
+     browser flips scroll origin with dir). */
+  .tg-scroll-rail {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+    scroll-padding-inline: 0.25rem;
+  }
+  .tg-scroll-rail::-webkit-scrollbar {
+    height: 6px;
+  }
+  .tg-scroll-rail::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.28);
+    border-radius: 9999px;
+  }
+  .tg-scroll-rail::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.45);
+  }
+  .tg-scroll-rail::-webkit-scrollbar-track {
+    background: transparent;
+  }
   .tg-hover-lift {
     transition:
       transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
@@ -90,7 +134,7 @@ body {
       border-color 220ms ease;
   }
   .tg-hover-lift:hover {
-    transform: translateY(-1px);
+    transform: translateY(-3px) scale(1.015);
     border-color: rgba(148, 163, 184, 0.22);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.05) inset,
@@ -153,17 +197,17 @@ body {
   .tg-sev-red {
     background-color: rgba(110, 65, 76, 0.22);
     border: 1px solid rgba(170, 110, 124, 0.3);
-    color: rgb(220 180 188);
+    color: rgb(var(--tg-sev-red));
   }
   .tg-sev-yellow {
     background-color: rgba(94, 80, 53, 0.22);
     border: 1px solid rgba(146, 124, 84, 0.3);
-    color: rgb(218 200 162);
+    color: rgb(var(--tg-sev-yellow));
   }
   .tg-sev-green {
     background-color: rgba(45, 91, 86, 0.18);
     border: 1px solid rgba(94, 145, 138, 0.28);
-    color: rgb(167 213 200);
+    color: rgb(var(--tg-sev-green));
   }
 }
 
@@ -214,6 +258,23 @@ body {
     stroke-dashoffset: 0;
   }
 }
+/* Top nav panel — "stretch in from both sides" reveal (clip-path keeps text
+   undistorted, unlike a scaleX). */
+@keyframes tg-nav-reveal {
+  0% {
+    clip-path: inset(0 46% 0 46%);
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
 @layer utilities {
   .tg-fade-up {
@@ -241,6 +302,50 @@ body {
     stroke-dasharray: 360;
     animation: tg-rail-draw 1600ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both;
   }
+  .tg-nav-reveal {
+    animation: tg-nav-reveal 560ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .tg-nav-leaving {
+    transform: translateY(-130%);
+    opacity: 0;
+    transition:
+      transform 300ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 240ms ease-in;
+  }
+}
+
+/* ─── Scroll reveal ──────────────────────────────────────────────────
+   `sr-on` is set on <html> before paint (root layout). It hides the landing's
+   animated blocks and swaps the one-shot mount animation for a transition;
+   ScrollReveal toggles `.tg-reveal-in` as each block enters/leaves the
+   viewport, so blocks reveal on scroll-down AND re-reveal on scroll-up. */
+.sr-on .tg-fade-up {
+  animation: none;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 600ms ease-out,
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+.sr-on .tg-fade-up.tg-reveal-in {
+  opacity: 1;
+  transform: none;
+}
+/* Reuse the existing stagger classes as reveal transition delays. */
+.sr-on .tg-delay-1 { transition-delay: 40ms; }
+.sr-on .tg-delay-2 { transition-delay: 80ms; }
+.sr-on .tg-delay-3 { transition-delay: 120ms; }
+.sr-on .tg-delay-4 { transition-delay: 160ms; }
+.sr-on .tg-delay-5 { transition-delay: 200ms; }
+.sr-on .tg-delay-6 { transition-delay: 240ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-on .tg-fade-up {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -249,6 +354,8 @@ body {
   .tg-beam-drift,
   .tg-shimmer,
   .tg-rail-draw,
+  .tg-nav-reveal,
+  .tg-nav-leaving,
   .tg-hover-lift,
   .tg-btn-primary,
   .tg-btn-ghost {

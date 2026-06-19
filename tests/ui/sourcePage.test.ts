@@ -17,28 +17,32 @@ function read(): string {
 }
 
 describe("source units page", () => {
-  it("shows the required source inventory statuses", () => {
+  it("lists the five live sources, all active and ready for retrieval", () => {
     const src = read();
 
-    expect(src).toMatch(/PDPL[\s\S]{0,240}ACTIVE_SELECTIVE[\s\S]{0,160}partially implemented/);
-    expect(src).toMatch(/PDPL Implementing Regulation[\s\S]{0,240}PENDING_DEPENDENCY[\s\S]{0,180}package ready, not implemented/);
-    expect(src).toMatch(/production_eligible=false/);
-    expect(src).toMatch(/Requires exact regulation location verification/);
-    expect(src).toMatch(/Arabic binding verification pending/);
-    expect(src).toMatch(/NCA ECC 2-2024[\s\S]{0,240}ACTIVE_SELECTIVE[\s\S]{0,160}partially implemented/);
-    expect(src).toMatch(/MoC Trader's Guide \/ advertising reference[\s\S]{0,240}REFERENCE_ONLY[\s\S]{0,180}package ready \/ context only/);
-    expect(src).toMatch(/citation_eligible=false/);
-    expect(src).toMatch(/NIST AI RMF[\s\S]{0,240}FUTURE_SELECTIVE[\s\S]{0,180}does not prove KSA legal or regulatory compliance/);
-    expect(src).toMatch(/OWASP LLM Top 10[\s\S]{0,240}FUTURE_SELECTIVE[\s\S]{0,180}does not prove KSA legal or regulatory compliance/);
+    for (const name of [
+      "Personal Data Protection Law (PDPL)",
+      "PDPL Implementing Regulation",
+      "Essential Cybersecurity Controls (ECC-2:2024)",
+      "Saudi E-Commerce Law",
+      "Generative AI Guidelines for Public (SDAIA)",
+    ]) {
+      expect(src).toContain(name);
+    }
+    // Every inventory source is ACTIVE_SELECTIVE now (no pending/future/excluded).
+    expect(src).toMatch(/Personal Data Protection Law \(PDPL\)[\s\S]{0,200}ACTIVE_SELECTIVE/);
+    expect(src).toMatch(/Generative AI Guidelines for Public \(SDAIA\)[\s\S]{0,200}ACTIVE_SELECTIVE/);
   });
 
-  it("shows ISO/IEC 42001 as excluded, licensed, and not ingested", () => {
+  it("no longer carries retired packages (pending dependency, future selective, excluded)", () => {
     const src = read();
 
-    expect(src).toMatch(/ISO\/IEC 42001[\s\S]{0,220}EXCLUDED/);
-    expect(src).toMatch(/licensed standard, not ingested unless access rights are obtained/);
-    expect(src).toMatch(/no source units; citation_eligible=false/);
-    expect(src).toMatch(/production_eligible=false/);
+    expect(src).not.toMatch(/PENDING_DEPENDENCY/);
+    expect(src).not.toMatch(/FUTURE_SELECTIVE/);
+    expect(src).not.toMatch(/EXCLUDED/);
+    expect(src).not.toMatch(/ISO\/IEC 42001/);
+    expect(src).not.toMatch(/NIST AI RMF/);
+    expect(src).not.toMatch(/OWASP LLM Top 10/);
   });
 
   it("shows selective PDPL and NCA active coverage", () => {

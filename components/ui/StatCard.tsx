@@ -16,10 +16,10 @@ const ACCENT: Record<NonNullable<StatCardProps["tone"]>, string> = {
 };
 
 const ICON_BG: Record<NonNullable<StatCardProps["tone"]>, string> = {
-  neutral: "bg-slate-50 text-slate-500 ring-slate-200",
-  amber: "bg-amber-50 text-amber-700 ring-amber-200",
-  rose: "bg-rose-50 text-rose-700 ring-rose-200",
-  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  neutral: "bg-white/5 text-slate-300 ring-white/10",
+  amber: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
+  rose: "bg-rose-400/10 text-rose-300 ring-rose-400/20",
+  emerald: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
 };
 
 export function StatCard({
@@ -30,13 +30,13 @@ export function StatCard({
   icon,
 }: StatCardProps) {
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-[1px] hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)]">
+    <div className="group relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-[2px] hover:scale-[1.01] hover:border-white/20 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)]">
       <span
         aria-hidden="true"
-        className={`absolute left-0 top-0 h-full w-[3px] ${ACCENT[tone]}`}
+        className={`absolute start-0 top-0 h-full w-[3px] ${ACCENT[tone]}`}
       />
       <div className="flex items-start justify-between gap-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
           {label}
         </div>
         {icon ? (
@@ -48,13 +48,13 @@ export function StatCard({
         ) : null}
       </div>
       <div
-        className="mt-3 text-[28px] font-semibold leading-none tracking-tight text-slate-900"
+        className="mt-3 text-[28px] font-semibold leading-none tracking-tight text-white"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
         {value}
       </div>
       {hint ? (
-        <div className="mt-2 text-[12px] leading-relaxed text-slate-500">{hint}</div>
+        <div className="mt-2 text-[12px] leading-relaxed text-slate-400">{hint}</div>
       ) : null}
     </div>
   );
