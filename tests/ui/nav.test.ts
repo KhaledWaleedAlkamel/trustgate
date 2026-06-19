@@ -22,7 +22,7 @@ describe("dashboard sidebar navigation", () => {
     // item was removed). The real-review pages (/reviews/new, /reviews/[id])
     // still exist and are reachable from the dashboard / queue CTAs.
     expect(t).toMatch(/["']\/["'],\s*label:\s*["']Home["']/);
-    expect(t).toMatch(/["']\/demo["'],\s*label:\s*["']Review["']/);
+    expect(t).toMatch(/["']\/review["'],\s*label:\s*["']Review["']/);
     expect(t).toMatch(/["']\/queue["']/);
     expect(t).toMatch(/["']\/sources["']/);
     expect(t).toMatch(/["']\/audit["']/);

@@ -36,7 +36,7 @@ const RTL_READY_FILES = [
   "components/ui/ApprovalDecisionForm.tsx",
   "components/ui/ReviewReport.tsx",
   // Pages
-  "app/(dashboard)/demo/page.tsx",
+  "app/(dashboard)/review/page.tsx",
   "app/(dashboard)/dashboard/page.tsx",
   "app/(dashboard)/reviews/new/page.tsx",
   "app/(dashboard)/reviews/[id]/page.tsx",
@@ -69,7 +69,7 @@ describe("RTL readiness", () => {
   });
 
   it("the front-door input accepts mixed direction (dir=\"auto\") for Arabic paste", () => {
-    const page = read("app/(dashboard)/demo/page.tsx");
+    const page = read("app/(dashboard)/review/page.tsx");
     expect(page).toMatch(/dir=["']auto["']/);
   });
 

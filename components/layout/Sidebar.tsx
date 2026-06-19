@@ -80,7 +80,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
     label: "Workspace",
     items: [
       { href: "/", label: "Home", Icon: IconHome },
-      { href: "/demo", label: "Review", Icon: IconSearch },
+      { href: "/review", label: "Review", Icon: IconSearch },
       { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
       { href: "/queue", label: "Approval queue", Icon: IconQueue },
     ],
@@ -163,7 +163,7 @@ export function Sidebar() {
       {/* Bottom CTA */}
       <div className="border-t border-white/10 p-3">
         <Link
-          href="/reviews/new"
+          href="/review"
           className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-400 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.6)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
         >
           <IconPlus className="h-4 w-4" />

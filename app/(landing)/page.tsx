@@ -288,7 +288,7 @@ export default function IntroPage() {
               Open dashboard
             </Link>
             <Link
-              href="/reviews/new"
+              href="/review"
               className="tg-btn-primary inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               Start review
@@ -329,7 +329,7 @@ export default function IntroPage() {
 
             <div className="tg-fade-up tg-delay-3 mt-9 flex flex-wrap items-center gap-3">
               <Link
-                href="/reviews/new"
+                href="/review"
                 className="tg-btn-primary group inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Start review
@@ -635,7 +635,7 @@ export default function IntroPage() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Link
-                href="/reviews/new"
+                href="/review"
                 className="tg-btn-primary group inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Start review

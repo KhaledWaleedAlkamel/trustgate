@@ -1,102 +1,149 @@
-# Next-Session Handoff — UI/UX (RTL-ready) → Arabic input
+# Next-Session Handoff — UX / UI focus
 
-Self-contained pickup notes for a fresh session. Full history lives in
-[BUILD_PLAN.md](BUILD_PLAN.md); this file is the "what now."
+Self-contained pickup notes for a fresh session. The next session's aim is
+**more UX/UI work**. This file is the "what now + how the design system works."
+Older product history lives in [PROJECT_CHECKPOINT.md](PROJECT_CHECKPOINT.md).
 
-## First actions (orient in 2 minutes)
+## First actions (orient in ~2 minutes)
 
 ```bash
-npm test            # expect ~799 passing
+npm test            # expect 804 passing
 npm run typecheck   # clean
-npm run dev         # NOT AI_MODE=mock — uses .env.local DeepSeek for the AI-review step
+npm run build       # passes (11 routes)
+npm run dev         # uses .env.local DeepSeek for the AI-review step (NOT mock)
 ```
-- The **home page `/` is the retrieval demo** (the product's front door).
-- If routes look stale after a pull, restart `npm run dev` (route files moved).
 
-## Where the project is now
+- The dev server's **first `/review` request is slow (~15–20s)**: it loads the
+  on-device embedding model once, then is fast.
+- After a route change, restart `npm run dev` and/or `rm -rf .next` (stale
+  `.next/types` reference moved files).
+- **Verify visually with the `preview_*` tools** (preview_start / preview_eval /
+  preview_screenshot / preview_fill / preview_click), never raw Bash servers.
+  The dev server already runs on :3000; preview auto-picks another port.
 
-- **5 documents ingested, 151 retrievable units** (BGE-small on-device embeddings,
-  Postgres `Float[]`): PDPL (42), PDPL Implementing Regulation (38), E-Commerce
-  Law (26), NCA ECC (28), SDAIA GenAI Guidelines (17, interpretive).
-- **Pipeline:** paste ad → semantic retrieval (cosine) → **hybrid category boost**
-  (deterministic topic nudge) → grounded LLM review (DeepSeek) → citations with
-  **verbatim hover text**. Real review flow wired (rule findings → semantic
-  citations). Demo at `/`, marketing at `/welcome`.
-- **Eval harness:** `npm run eval:retrieval` (recall@k vs. gold cases; current
-  core 0.60/0.78, genai 1.00). Use it to prove any retrieval change helps.
-- **State:** 799 tests green, typecheck clean, `next build` passes.
+## The app in one paragraph
 
-## Decided next steps (in priority order)
+LeenAI **Trust Gate** — a pre-publication/pre-commitment **review-support** gate
+for Saudi regulatory frameworks (PDPL, PDPL Implementing Regulation, NCA ECC,
+E-Commerce Law, SDAIA GenAI Guidelines — **5 live docs, 151 retrievable units**).
+Paste an ad/announcement → semantic retrieval finds relevant articles → grounded
+AI advisory (DeepSeek) → a **human** records the final internal decision. Advisory
+only; never publishes/authorizes. Dark-glass aesthetic, RTL-ready.
 
-### 1. UI/UX enhancement — build RTL/bilingual-READY from the start
-This is the agreed next move. Arabic is coming (input), so do NOT build
-English-only or you'll redo layout for RTL.
-- **Priority surface:** the home/demo at `app/(dashboard)/page.tsx` — it's the
-  front door and currently plain (light cards/badges).
-- **Aesthetic reference already in the repo:** `app/welcome/page.tsx` (polished
-  dark "glass" hero: gradients, `tg-glass`, subtle animation, custom SVG icons).
-  Decide whether to carry that look into the app or refine a calmer light system.
-- **Design system:** `components/ui/*`, Tailwind. Keep it coherent end-to-end.
-- **RTL readiness:** use logical CSS properties + a `dir` toggle so Arabic slots
-  in with no rework. (Open question for the user: full bilingual UI chrome, or
-  just RTL-correct rendering of Arabic *content*?)
-- Skills available to help: `frontend-design`, `ui-ux-pro-max`.
+## Routing map (CHANGED a lot this session — read this)
 
-### 2. Arabic — INPUT ONLY (user decision, 2026-06-18)
-Scope is deliberately narrow: handle an **Arabic announcement pasted by the
-user**. Match it cross-lingually against the existing **English** article text.
-**No Arabic source PDFs, no Arabic citation text** — that's explicitly out of scope.
-- The multilingual engine is **already built and preserved** on branch
-  `backup/realflow-arabic-wip` (commit `0cc372b`) — use it as a reference, not a
-  merge (that branch predates docs #4/#5 + later work, so re-apply, don't cherry-pick).
-- **Re-apply (small):** in `lib/sources/fastembedEmbedder.ts` add
-  `createMultilingualEmbedder()` (`EmbeddingModel.MLE5Large`, 1024-dim) +
-  `createConfiguredEmbedder()` reading `EMBEDDING_MODEL` (bge|e5); make
-  `lib/sources/retrievalConfig.ts` model-aware. Seed + query engine both call the
-  configured embedder (they MUST share one model).
-- **Activate:** `EMBEDDING_MODEL=e5 npm run db:seed:semantic` (downloads ~2.2 GB
-  E5 model once, re-embeds 151 units to 1024-dim). Run the app with the same env.
-- **KNOWN LIMITATION (don't re-discover it):** E5 cosines compress to ~0.86–0.91
-  for everything, so the absolute relevance floor canNOT separate in/out-of-domain.
-  Set the E5 floor to **0 (disabled)** and rely on the LLM for precision. Cross-
-  lingual *recall* works (Arabic ad → right article in the pool); precision is the
-  LLM's job. (All documented in BUILD_PLAN conclusions.)
-- **Verify with the eval harness:** add a few Arabic gold cases to
-  `scripts/evalRetrieval.ts` and confirm Arabic queries retrieve the right
-  article; confirm the English `core` group is unchanged.
-
-## Guardrails / preferences (also in persistent memory)
-
-- **TDD:** tests first; the full suite stays green at every step boundary.
-- **Match existing patterns** (especially doc ingestion: fixture + one
-  conformance test + seed entry; no bespoke extras).
-- **No relevance floor on the rule/AI attach path** — a fired finding must keep
-  its best-matching citations. Guarded by `tests/architecture.test.ts`. (The
-  0.62 floor is demo-only, on the home page.)
-- **fastembed stays OUT of the test suite** — load it via dynamic `import()`;
-  guarded by `tests/architecture.test.ts`.
-- **Security (keep AS-IS for now):** there is **no real auth** — dev returns a
-  hardcoded ADMIN session; production throws (`lib/auth/session.ts`). The data
-  layer (org-isolation, RBAC, audit, no-external-action, Zod) is solid and tested.
-  **Pre-deploy checklist before any public URL:** real auth → rate-limit the AI
-  endpoint (DeepSeek) → security headers (CSP/HSTS/X-Frame). Not blocking local
-  dev/UX work.
-
-## Backups / restore points (LOCAL branches — no git remote configured)
-
-| Branch | Commit | State |
+| Route | File | Notes |
 |---|---|---|
-| `backup/mvp-stable-pre-ui-arabic` | db67c4e | current stable (this handoff's base) |
-| `backup/realflow-arabic-wip` | 0cc372b | the E5 Arabic engine reference |
-| `backup/mvp-5docs-complete` | 54ff273 | 5-doc MVP |
-| `backup/4docs-pre-citation-hardening` | a2585c1 | earlier |
+| `/` | `app/(landing)/page.tsx` + `(landing)/layout.tsx` | **Home = the Introduction/landing.** Full-bleed marketing page **with the sidebar** (not standalone). Its own animated top nav panel. |
+| `/review` | `app/(dashboard)/review/page.tsx` | **The connector.** Paste text → retrieval rails + AI advisory. Has the "Save as a review record" form (optional title) that creates a persistent review. **All "New review" CTAs point here.** (was `/demo`, before that `/`.) |
+| `/dashboard` | `app/(dashboard)/dashboard/page.tsx` | metrics + recent reviews + recent audit (live). |
+| `/queue` | `app/(dashboard)/queue/page.tsx` | approval queue (READY_FOR_REVIEW reviews). |
+| `/sources` | `app/(dashboard)/sources/page.tsx` | live corpus + inventory + coverage, all **horizontal rails**. |
+| `/audit` | `app/(dashboard)/audit/page.tsx` | audit log table. |
+| `/reviews/[id]` | `app/(dashboard)/reviews/[id]/page.tsx` | **review detail** — 3-column (submitted / advisory findings / decision). Redesigned for calm (de-ambered, fewer borders). |
+| `/reviews/[id]/report` | …/report/page.tsx | printable report (⚠ print CSS is a known follow-up — it's light text on a white print bg). |
+| `/reviews/new` | `app/(dashboard)/reviews/new/page.tsx` | **orphaned** detailed form (title/mode/audience/risk). Still works; no longer linked. Candidate to fold into `/review` or delete. |
 
-⚠ No remote = backups survive bad edits but NOT disk loss. Push to a private
-remote (or copy the folder off-machine) before risky work if that matters.
+Removed this session: `/welcome` (→ became `/`), `/demo` (→ `/review`), `/reviews`
+(the list — redundant). The dead `components/layout/Nav.tsx` was deleted.
 
-## Handy commands
-```bash
-npm run db:seed:semantic   # re-seed all docs (idempotent); EMBEDDING_MODEL=e5 for Arabic
-npm run eval:retrieval     # retrieval quality scorecard (recall@k)
-scripts/smokeRealFlowSemantic.ts   # live real-flow citation smoke test (npx tsx --env-file=.env)
-```
+**Sidebar** (`components/layout/Sidebar.tsx`): Home `/` · Review `/review` ·
+Dashboard `/dashboard` · Approval queue `/queue` ‖ Source units `/sources` ·
+Audit log `/audit`, plus a bottom **gradient "+ New review" CTA → `/review`**.
+Active item = vivid cyan→blue gradient pill; per-item icons; sticky `h-dvh`.
+
+## Design system (everything is in `app/globals.css`)
+
+Dark-glass cockpit. Reuse these utilities — don't invent parallel ones.
+
+- **Surfaces:** `tg-glass`, `tg-glass-soft`, `tg-page-dark`, `tg-grid`,
+  `tg-edge-top`/`tg-edge-bottom`.
+- **Buttons/chips:** `tg-btn-primary` (light gradient on dark), `tg-btn-ghost`,
+  `tg-chip-active/pending/planned/ref`, `tg-sev-red/yellow/green` (severity;
+  colors come from `--tg-sev-*` CSS vars — single source of truth).
+- **Motion:** `tg-fade-up` + `tg-delay-1..6` (entrance stagger), `tg-hover-lift`
+  (now lifts **and scales 1.015** on hover), `tg-pulse-soft`, `tg-rail-draw`,
+  `tg-nav-reveal`/`tg-nav-leaving` (the landing top-nav stretch-in / slide-out).
+- **Type:** `--font-sans` + `--font-arabic` (per-glyph Arabic fallback, no
+  webfont fetch), `tg-tabular` (tabular nums).
+- **All motion respects `prefers-reduced-motion`** (one block at the bottom of
+  globals.css — add new animations to that list).
+
+### Key UX patterns (reuse these)
+
+1. **Horizontal card rails** — the house style for "lots of info, little space."
+   `<div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto py-2">`
+   with cards `w-[NNNpx] shrink-0 snap-start flex-col` (+ `mt-auto` to pin a
+   footer). **`tg-scroll-rail` forces horizontal-only scroll (overflow-y hidden)**
+   — never a vertical scrollbar inside a rail; `py-2` gives room for the hover
+   lift. Used on: landing (workflow/coverage), `/review` (article + findings),
+   `/sources` (corpus/inventory/coverage chips).
+2. **Scroll-reveal** — `app/layout.tsx` sets `sr-on` on `<html>` before paint;
+   `components/layout/ScrollReveal.tsx` (mounted on the landing) toggles
+   `.tg-reveal-in` on `.tg-fade-up` blocks as they enter/leave the viewport
+   (re-animates on scroll up/down). Globals: `.sr-on .tg-fade-up { … }`.
+3. **Landing top nav** — `components/layout/LandingTopNav.tsx` (client): stretch-in
+   on mount, slide-up + fade on ANY navigation away (capture-phase click intercept).
+4. **Async-pending buttons** — `components/review/RunAIReviewButton.tsx` uses
+   `useTransition` so a slow server round-trip shows an animated spinner
+   ("Running AI review…") that resolves to a green "completed" state. Good
+   template for any other slow action (e.g. the detail page's "Run AI review").
+5. **RTL** — logical CSS only (`ms/me`, `ps/pe`, `start/end`, `border-s/e`,
+   `text-start/end`). A `dir` dev toggle (`components/dev/DirToggle.tsx`, dev-only)
+   flips the doc. `dir="auto"` on any user-content echo.
+
+## Test guards that constrain UI (don't break these)
+
+UI tests are mostly **static source assertions** (read the file, regex). If you
+restructure, you may need to update them — they encode intentional invariants:
+
+- `tests/ui/rtl.test.ts` — **RTL guard**: a list of ~26 "converted" files must
+  contain **zero physical-direction classes** (`ml-/pr-/border-r/left-/text-right/
+  rounded-l…`). Add any new converted file to `RTL_READY_FILES`.
+- `tests/ui/reviewDetailExposure.test.ts` — pins ~30 strings/structures on the
+  review-detail page (security + wording). Redesign visuals freely, but keep the
+  copy/logic strings.
+- `tests/ui/copy.test.ts` (the `/dashboard` page), `tests/ui/introPage.test.ts`
+  (landing structure/CTAs/sidebar), `tests/ui/nav.test.ts` (sidebar labels/hrefs),
+  `tests/ui/sourcePage.test.ts` (5 sources + PDPL/NCA coverage strings),
+  `tests/product-readiness.test.ts` (route files exist + sidebar hrefs + sources
+  page is live-aligned), `tests/architecture.test.ts` (pages stay thin; fastembed
+  stays out of the import graph; the rule/AI attach path keeps no demo floor).
+- Banned wording (checked in several tests): no "legal opinion / certified
+  compliant / automatic approval / auto-approval / chunk". Use "source unit",
+  "advisory", "human decision", "retrieval/citation eligibility only".
+
+## Data / connectivity (so UI changes stay truthful)
+
+- All dashboard pages are `force-dynamic` + DB-backed → they reflect new data on
+  navigation. Creating a review (via `/review`'s "Submit for review" or
+  `/reviews/new`) **auto-analyzes** it (`features/reviews/actions.ts`), so it
+  immediately appears in queue + dashboard + audit. Verified end-to-end.
+- **Reset the transactional data** (start fresh) any time:
+  `npm run db:reset:transactional` (clears audit + reviews; keeps the source corpus).
+
+## Backup / restore (LOCAL branches — no git remote)
+
+| Branch | State |
+|---|---|
+| `backup/ux-session-end` | **this handoff's commit** — full UX overhaul, 804 green |
+| `backup/ui-overhaul-stable` | mid-overhaul checkpoint (commit 7a99edb) |
+| `backup/mvp-stable-pre-ui-arabic` | pre-UI MVP |
+
+⚠ No remote = branches survive bad edits but NOT disk loss.
+
+## Open UX / UI directions (menu for next session)
+
+- **Review-detail density** — the findings column can still collapse "why
+  flagged / source units" into an expandable detail to cut density further.
+- **`/reviews/new`** — fold its richer fields (mode/audience/risk) into `/review`,
+  or delete the orphan. (User leaned toward `/review` as the single entry.)
+- **Print styles** for the review report (`components/ui/ReviewReport.tsx`) — a
+  background-task chip was filed earlier.
+- **Palette decision** — nav uses **blue/cyan**, content accents use **emerald**.
+  Decide whether to unify or keep nav as the one blue accent.
+- **i18n scaffold** — `lib/i18n/strings.ts` exists (English dict). Arabic is still
+  **input-only** scope (paste Arabic → mirror via `dir="auto"`); full Arabic UI
+  chrome was deferred. The multilingual embedder reference lives on branch
+  `backup/realflow-arabic-wip` if Arabic retrieval is ever revisited.
+- **Mobile** — the sidebar is `hidden md:flex`; there is no mobile drawer yet.

@@ -139,7 +139,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <Link
-            href="/reviews/new"
+            href="/review"
             className="tg-btn-primary group inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-[13.5px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:-translate-y-[1px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
             New review

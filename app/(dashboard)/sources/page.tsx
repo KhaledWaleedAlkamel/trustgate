@@ -161,11 +161,11 @@ export default async function SourcesPage() {
               {retrievableTotal} retrievable unit(s) across {visibleCorpus.length} document(s)
             </p>
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto py-2">
             {visibleCorpus.map((doc) => (
               <div
                 key={doc.id}
-                className="rounded-xl border border-white/10 bg-white/[0.03] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.01] hover:border-white/20"
+                className="tg-hover-lift flex w-[260px] shrink-0 snap-start flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:w-[280px]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="text-sm font-semibold text-white">{doc.name}</h3>
@@ -181,7 +181,7 @@ export default async function SourcesPage() {
                     .filter(Boolean)
                     .join(" · ") || "—"}
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold">
+                <div className="mt-auto flex flex-wrap gap-2 pt-3 text-[11px] font-semibold">
                   <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-slate-300">
                     {doc.total} unit(s)
                   </span>
@@ -244,100 +244,104 @@ export default async function SourcesPage() {
             All five ingested sources are approved and live for retrieval.
           </p>
         </div>
-        <div className="grid gap-3">
+        <div className="tg-scroll-rail flex snap-x gap-3 overflow-x-auto py-2">
           {sources.map((source) => (
-            <Card
+            <div
               key={source.name}
-              className="border-white/10 bg-white/[0.03] p-0 shadow-sm backdrop-blur"
+              className="tg-hover-lift flex w-[300px] shrink-0 snap-start flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:w-[320px]"
             >
-              <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)] lg:items-start">
-                <div>
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-white">
-                      {source.name}
-                    </h3>
-                    <TreatmentChip label={source.treatment} tone={source.tone} />
-                  </div>
-                  <p className="text-sm text-slate-200">{source.status}</p>
-                </div>
-
-                <div className="grid gap-2 text-xs text-slate-300 md:grid-cols-3">
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <p className="font-semibold text-slate-100">Eligibility</p>
-                    <p className="mt-1">{source.eligibility}</p>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <p className="font-semibold text-slate-100">Production</p>
-                    <p className="mt-1">{source.production}</p>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <p className="font-semibold text-slate-100">Limitation</p>
-                    <p className="mt-1">{source.limitation}</p>
-                  </div>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-semibold text-white">{source.name}</h3>
+                <TreatmentChip label={source.treatment} tone={source.tone} />
               </div>
-            </Card>
+              <p className="mt-1.5 text-[12.5px] text-slate-200">{source.status}</p>
+              <dl className="mt-3 space-y-2 text-[11.5px] leading-5 text-slate-300">
+                <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                  <dt className="font-semibold text-slate-100">Eligibility</dt>
+                  <dd className="mt-0.5">{source.eligibility}</dd>
+                </div>
+                <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                  <dt className="font-semibold text-slate-100">Production</dt>
+                  <dd className="mt-0.5">{source.production}</dd>
+                </div>
+                <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                  <dt className="font-semibold text-slate-100">Limitation</dt>
+                  <dd className="mt-0.5">{source.limitation}</dd>
+                </div>
+              </dl>
+            </div>
           ))}
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <Card className="bg-white/[0.03] backdrop-blur">
-          <div className="mb-3">
-            <h2 className="text-base font-semibold text-white">
-              Source unit principles
-            </h2>
-            <p className="mt-1 text-sm text-slate-300">
-              Retrieval quality depends on source governance before ingestion.
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {principles.map((principle) => (
-              <div
-                key={principle.title}
-                className="rounded-xl border border-white/10 bg-white/5 p-3"
-              >
-                <h3 className="text-sm font-semibold text-white">
-                  {principle.title}
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-slate-300">
-                  {principle.copy}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Card>
+      <Card className="bg-white/[0.03] backdrop-blur">
+        <div className="mb-3">
+          <h2 className="text-base font-semibold text-white">
+            Source unit principles
+          </h2>
+          <p className="mt-1 text-sm text-slate-300">
+            Retrieval quality depends on source governance before ingestion.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {principles.map((principle) => (
+            <div
+              key={principle.title}
+              className="rounded-xl border border-white/10 bg-white/5 p-3"
+            >
+              <h3 className="text-sm font-semibold text-white">
+                {principle.title}
+              </h3>
+              <p className="mt-1 text-xs leading-5 text-slate-300">
+                {principle.copy}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Card>
 
-        <Card className="bg-white/[0.03] backdrop-blur">
-          <div className="mb-3">
-            <h2 className="text-base font-semibold text-white">
-              Active selective coverage
-            </h2>
-            <p className="mt-1 text-sm text-slate-300">
-              Implemented coverage is selective and source-backed; it is not
-              full legal or compliance coverage.
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3">
-              <h3 className="text-sm font-semibold text-emerald-300">PDPL</h3>
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-emerald-300/80">
-                {pdplCoverage.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+      {/* Active selective coverage — article/control chips in horizontal rails
+          so a long list stays one compact row instead of a tall column. */}
+      <Card className="bg-white/[0.03] backdrop-blur">
+        <div className="mb-3">
+          <h2 className="text-base font-semibold text-white">
+            Active selective coverage
+          </h2>
+          <p className="mt-1 text-sm text-slate-300">
+            Article- and control-level coverage for the source-grounded docs. All
+            five ingested documents are live (see the corpus above); this is not
+            full legal or compliance coverage.
+          </p>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <h3 className="text-[13px] font-semibold text-emerald-300">PDPL</h3>
+            <div className="tg-scroll-rail mt-2 flex snap-x gap-2 overflow-x-auto py-1">
+              {pdplCoverage.map((item) => (
+                <span
+                  key={item}
+                  className="shrink-0 snap-start whitespace-nowrap rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-200"
+                >
+                  {item}
+                </span>
+              ))}
             </div>
-            <div className="rounded-xl border border-sky-400/20 bg-sky-400/10 p-3">
-              <h3 className="text-sm font-semibold text-sky-300">NCA ECC</h3>
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-sky-300/80">
-                {ncaCoverage.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+          </div>
+          <div>
+            <h3 className="text-[13px] font-semibold text-sky-300">NCA ECC</h3>
+            <div className="tg-scroll-rail mt-2 flex snap-x gap-2 overflow-x-auto py-1">
+              {ncaCoverage.map((item) => (
+                <span
+                  key={item}
+                  className="shrink-0 snap-start whitespace-nowrap rounded-lg border border-sky-400/20 bg-sky-400/10 px-3 py-1.5 text-xs font-medium text-sky-200"
+                >
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
-        </Card>
-      </section>
+        </div>
+      </Card>
 
       <section className="rounded-2xl border border-white/15 bg-slate-950 p-4 text-white shadow-sm">
         <div className="grid gap-3 text-sm md:grid-cols-4">

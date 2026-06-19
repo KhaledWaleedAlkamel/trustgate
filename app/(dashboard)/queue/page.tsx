@@ -226,7 +226,7 @@ export default async function QueuePage() {
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <Link
-              href="/reviews/new"
+              href="/review"
               className="group inline-flex items-center gap-2 rounded-md tg-btn-primary px-4 py-2 text-[13px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:-translate-y-[1px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
               New review

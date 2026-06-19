@@ -110,6 +110,11 @@ body {
   /* Horizontal card rail — slim, theme-matched scrollbar (RTL-safe; the
      browser flips scroll origin with dir). */
   .tg-scroll-rail {
+    /* Horizontal scroll ONLY — never a vertical scrollbar inside a rail. The
+       rail is exactly as tall as its (uniform-height) cards; this clips the
+       transient hover-lift overflow instead of spawning a vertical scrollbar.
+       Rails carry vertical padding (py-2) so the lift is never visibly cut. */
+    overflow-y: hidden;
     scrollbar-width: thin;
     scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
     scroll-padding-inline: 0.25rem;

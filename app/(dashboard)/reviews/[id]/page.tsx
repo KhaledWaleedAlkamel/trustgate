@@ -189,7 +189,7 @@ export default async function ReviewDetailPage({
   const escalateCount = findings.filter((f) => f.escalationRequired).length;
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-8">
       {/* ── Top status bar ────────────────────────────────────────── */}
       <header className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -237,10 +237,10 @@ export default async function ReviewDetailPage({
       </header>
 
       {/* ── 3-zone workspace ──────────────────────────────────────── */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-8 lg:grid-cols-12">
         {/* ── LEFT · Submitted content ───────────────────────────── */}
         <aside className="lg:col-span-3">
-          <div className="sticky top-6 space-y-4">
+          <div className="sticky top-6 space-y-6">
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <div className="border-b border-white/10 px-4 py-3">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
@@ -284,7 +284,7 @@ export default async function ReviewDetailPage({
         </aside>
 
         {/* ── CENTER · Advisory findings ─────────────────────────── */}
-        <div className="space-y-6 lg:col-span-6">
+        <div className="space-y-8 lg:col-span-6">
           {/* Analysis action (DRAFT) */}
           {review.status === "DRAFT" ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 sm:px-5">
@@ -347,18 +347,18 @@ export default async function ReviewDetailPage({
           ) : null}
 
           {aiAdvisory ? (
-            <section className="rounded-2xl border border-amber-400/20 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-              <div className="border-b border-amber-400/20 bg-amber-400/10 px-5 py-4 sm:px-6">
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <div className="border-b border-white/10 px-5 py-5 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                       Supplemental analysis
                     </div>
                     <h2 className="mt-0.5 text-[15px] font-semibold text-white">
                       AI advisory output
                     </h2>
                   </div>
-                  <span className="rounded-full bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-300 ring-1 ring-inset ring-amber-400/20">
+                  <span className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300 ring-1 ring-inset ring-white/10">
                     Advisory only
                   </span>
                 </div>
@@ -400,7 +400,7 @@ export default async function ReviewDetailPage({
                 </dl>
               </div>
 
-              <div className="space-y-4 px-5 py-4 sm:px-6">
+              <div className="space-y-6 px-5 py-5 sm:px-6">
                 {aiAdvisory.promptRun.executiveSummary ? (
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
@@ -441,7 +441,7 @@ export default async function ReviewDetailPage({
                         return (
                           <li
                             key={claim.id}
-                            className="rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5"
+                            className="rounded-lg bg-white/[0.05] px-3.5 py-2.5"
                           >
                             <div className="text-[13px] leading-relaxed text-slate-100">
                               {claim.text}
@@ -484,7 +484,7 @@ export default async function ReviewDetailPage({
                         return (
                           <li
                             key={finding.id}
-                            className="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-3"
+                            className="rounded-lg bg-white/[0.04] px-3.5 py-3"
                           >
                             <div className="text-[13.5px] font-semibold text-white">
                               {finding.title}
@@ -498,7 +498,7 @@ export default async function ReviewDetailPage({
                                   <li key={rec.id}>
                                     <div>{rec.action}</div>
                                     {rec.saferWording ? (
-                                      <div className="mt-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-2">
+                                      <div className="mt-2 rounded-md bg-white/[0.07] px-3 py-2.5">
                                         <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                           Suggested wording for reviewer consideration
                                         </div>
@@ -516,7 +516,7 @@ export default async function ReviewDetailPage({
                                 {cites.map((citation) => (
                                   <span
                                     key={citation.id}
-                                    className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/20"
+                                    className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300 ring-1 ring-inset ring-white/10"
                                   >
                                     {citation.unit.unitKey}
                                   </span>
@@ -537,11 +537,11 @@ export default async function ReviewDetailPage({
                 ) : null}
 
                 {aiAdvisory.promptRun.boundaryNotice ? (
-                  <div className="rounded-md border border-amber-400/20 bg-amber-400/10 px-3 py-2">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-300">
+                  <div className="rounded-md bg-white/[0.04] px-3 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                       Boundary notice
                     </div>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-amber-300">
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-slate-400">
                       {aiAdvisory.promptRun.boundaryNotice}
                     </p>
                   </div>
@@ -568,7 +568,7 @@ export default async function ReviewDetailPage({
               {findings.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
                   {groundedCount > 0 ? (
-                    <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 font-medium uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/20">
+                    <span className="rounded-full bg-white/5 px-2 py-0.5 font-medium uppercase tracking-wider text-slate-300 ring-1 ring-inset ring-white/10">
                       {groundedCount} source-grounded
                     </span>
                   ) : null}
@@ -646,7 +646,7 @@ export default async function ReviewDetailPage({
                       ) : null}
 
                       {metadata ? (
-                        <div className="mt-4 rounded-lg border border-white/10 bg-white/5 px-3.5 py-3">
+                        <div className="mt-4 rounded-lg bg-white/[0.05] px-3.5 py-3">
                           <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                             Why this was flagged
                           </div>
@@ -710,7 +710,8 @@ export default async function ReviewDetailPage({
                             Primary source units
                           </div>
                           <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                            Directly supporting this finding. Required context
+                            Directly supporting this finding · all approved for
+                            retrieval. Required context
                             and related source units are not rendered
                             separately yet.
                           </p>
@@ -726,31 +727,23 @@ export default async function ReviewDetailPage({
                               return (
                                 <li
                                   key={c.id}
-                                  className="group relative rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
+                                  className="group relative rounded-lg bg-white/[0.04] px-3.5 py-2.5"
                                 >
-                                  <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-slate-200">
-                                      <span className="font-semibold text-white">
-                                        {sourceName}
-                                      </span>
-                                      <span className="text-slate-500"> · </span>
-                                      <span className="cursor-help font-medium text-white underline decoration-dotted decoration-slate-400 underline-offset-4">
-                                        {c.unit.unitLabel}
-                                      </span>
-                                      <span className="text-slate-500"> — </span>
-                                      <span>{c.unit.title}</span>
-                                      {pages ? (
-                                        <span className="ms-1 text-[11.5px] text-slate-400">
-                                          ({pages})
-                                        </span>
-                                      ) : null}
-                                    </div>
-                                    <span
-                                      title="Retrieval/citation eligibility only"
-                                      className="hidden shrink-0 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/20 sm:inline-flex"
-                                    >
-                                      Approved
+                                  <div className="text-[13px] leading-relaxed text-slate-200">
+                                    <span className="font-semibold text-white">
+                                      {sourceName}
                                     </span>
+                                    <span className="text-slate-500"> · </span>
+                                    <span className="cursor-help font-medium text-white underline decoration-dotted decoration-slate-400 underline-offset-4">
+                                      {c.unit.unitLabel}
+                                    </span>
+                                    <span className="text-slate-500"> — </span>
+                                    <span>{c.unit.title}</span>
+                                    {pages ? (
+                                      <span className="ms-1 text-[11.5px] text-slate-400">
+                                        ({pages})
+                                      </span>
+                                    ) : null}
                                   </div>
                                   {c.quote ? (
                                     <blockquote className="mt-2 rounded-md border-s-2 border-white/15 bg-white/5 px-3 py-1.5 text-[12.5px] italic leading-relaxed text-slate-200">
@@ -790,7 +783,7 @@ export default async function ReviewDetailPage({
 
         {/* ── RIGHT · Decision / Source summary / Boundary ───────── */}
         <aside className="lg:col-span-3">
-          <div className="sticky top-6 space-y-4">
+          <div className="sticky top-6 space-y-6">
             {/* Source evidence summary */}
             {findings.length > 0 ? (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -810,7 +803,7 @@ export default async function ReviewDetailPage({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] font-medium uppercase tracking-wider text-emerald-300">
+                    <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
                       Source-grounded
                     </dt>
                     <dd
@@ -854,8 +847,8 @@ export default async function ReviewDetailPage({
 
             {/* Recorded decision */}
             {decisions.length > 0 ? (
-              <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                <div className="flex items-center gap-2.5 border-b border-emerald-400/20 px-4 py-3">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/20">
                     <IconCheck />
                   </span>
@@ -868,7 +861,7 @@ export default async function ReviewDetailPage({
                     </div>
                   </div>
                 </div>
-                <ul className="divide-y divide-emerald-400/20 px-4">
+                <ul className="divide-y divide-white/10 px-4">
                   {decisions.map((d) => (
                     <li key={d.id} className="py-3">
                       <div className="flex flex-wrap items-center gap-2">

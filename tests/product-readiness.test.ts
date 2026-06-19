@@ -16,7 +16,7 @@ describe("Trust Gate product readiness audit", () => {
   it("has the expected pilot/demo routes and sidebar links", () => {
     for (const routeFile of [
       "app/(landing)/page.tsx",
-      "app/(dashboard)/demo/page.tsx",
+      "app/(dashboard)/review/page.tsx",
       "app/(dashboard)/dashboard/page.tsx",
       "app/(dashboard)/reviews/new/page.tsx",
       "app/(dashboard)/reviews/[id]/page.tsx",
@@ -32,7 +32,7 @@ describe("Trust Gate product readiness audit", () => {
     // the primary entry); the route file still exists and is checked above.
     for (const href of [
       "/",
-      "/demo",
+      "/review",
       "/dashboard",
       "/queue",
       "/sources",
@@ -47,7 +47,7 @@ describe("Trust Gate product readiness audit", () => {
   it("keeps visible polished pages free from stale approval wording", () => {
     const files = [
       "app/(landing)/page.tsx",
-      "app/(dashboard)/demo/page.tsx",
+      "app/(dashboard)/review/page.tsx",
       "app/(dashboard)/dashboard/page.tsx",
       "app/(dashboard)/reviews/new/page.tsx",
       "app/(dashboard)/reviews/[id]/page.tsx",

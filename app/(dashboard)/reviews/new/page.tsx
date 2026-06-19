@@ -126,13 +126,12 @@ export default function NewReviewPage() {
             />
             <div className="grid gap-5">
               <div>
-                <FieldLabel htmlFor="nr-title">Title</FieldLabel>
+                <FieldLabel htmlFor="nr-title" optional>Title</FieldLabel>
                 <input
                   id="nr-title"
                   name="title"
-                  required
                   maxLength={200}
-                  placeholder="Short, internal label for this review record"
+                  placeholder="Optional — a default is derived from the content"
                   className={INPUT}
                 />
               </div>

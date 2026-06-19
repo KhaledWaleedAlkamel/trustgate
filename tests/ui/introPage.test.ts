@@ -50,9 +50,10 @@ describe("intro page — structure and CTAs", () => {
     expect(src).toMatch(/records an internal decision/i);
   });
 
-  it("links to the three CTAs: new review, queue, sources", () => {
+  it("links to the three CTAs: review, queue, sources", () => {
     const src = read(PAGE);
-    expect(src).toMatch(/href=["']\/reviews\/new["']/);
+    // The single review-entry page is /review (all "Start/New review" CTAs).
+    expect(src).toMatch(/href=["']\/review["']/);
     expect(src).toMatch(/href=["']\/queue["']/);
     expect(src).toMatch(/href=["']\/sources["']/);
   });
@@ -118,9 +119,9 @@ describe("sidebar — Home (intro) is the root, demo moved to /demo", () => {
     expect(homeIdx).toBeLessThan(dashIdx);
   });
 
-  it("puts the retrieval page (Review) at /demo, no separate /welcome entry", () => {
+  it("puts the retrieval page (Review) at /review, no separate /welcome entry", () => {
     const src = read(SIDEBAR);
-    expect(src).toMatch(/href:\s*["']\/demo["'],\s*label:\s*["']Review["']/);
+    expect(src).toMatch(/href:\s*["']\/review["'],\s*label:\s*["']Review["']/);
     // the intro now owns the root, so there is no separate /welcome entry
     expect(src).not.toMatch(/["']\/welcome["']/);
   });

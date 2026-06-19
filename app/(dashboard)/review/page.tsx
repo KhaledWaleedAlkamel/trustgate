@@ -12,6 +12,8 @@ import {
   SEMANTIC_BUNDLE_K,
   SEMANTIC_RELEVANCE_FLOOR,
 } from "@/lib/sources/retrievalConfig";
+import { createReviewFromDemoAction } from "@/features/reviews/actions";
+import { RunAIReviewButton } from "@/components/review/RunAIReviewButton";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +84,7 @@ function CardRail({ title, units, topScore }: { title: string; units: RetrievedU
       <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
         {title} <span className="text-slate-600">({units.length})</span>
       </div>
-      <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-1">
+      <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-2">
         {units.map((u) => (
           <ArticleCard key={`${u.role}-${u.unitKey}`} unit={u} topScore={topScore} />
         ))}
@@ -100,7 +102,7 @@ function FindingsBlock({ output }: { output: AIReviewOutput }) {
         AI advisory · pending human decision
       </div>
       <p className="max-w-3xl text-[13px] leading-relaxed text-slate-300">{output.executiveSummary}</p>
-      <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-1">
+      <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-2">
         {output.findings.map((f, i) => {
           const rec = output.recommendations.find((r) => r.findingTitle === f.title);
           return (
@@ -195,7 +197,7 @@ export default async function ReviewPage({
     bundle.context.length === 0 &&
     bundle.related.length === 0;
   const refScore = bundle?.primary[0]?.score ?? 1;
-  const reviewHref = `/demo?q=${encodeURIComponent(q)}&review=1`;
+  const reviewHref = `/review?q=${encodeURIComponent(q)}&review=1`;
 
   return (
     <section className="space-y-6">
@@ -212,6 +214,35 @@ export default async function ReviewPage({
           Paste an ad or announcement to check it against the approved sources.
         </p>
       </header>
+
+      {/* Save as a review record — placed above the input. Shown once there is
+          reviewed text; creates a connected record (queue / dashboard / audit). */}
+      {q.trim() ? (
+        <form
+          action={createReviewFromDemoAction}
+          className="flex flex-col gap-3 rounded-xl border border-cyan-400/20 bg-gradient-to-r from-cyan-400/[0.08] to-blue-500/[0.06] p-4 sm:flex-row sm:items-center"
+        >
+          <input type="hidden" name="inputText" value={q} />
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-semibold text-white">Save as a review record</div>
+            <p className="mt-0.5 text-[11.5px] text-slate-400">
+              Creates a connected record — it appears in the queue, dashboard, and audit log.
+            </p>
+          </div>
+          <input
+            name="title"
+            maxLength={200}
+            placeholder="Title (optional)…"
+            className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/40 focus:outline-none focus:ring-2 focus:ring-cyan-400/15 sm:w-56"
+          />
+          <button
+            type="submit"
+            className="tg-btn-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-4 py-2 text-[13px] font-semibold"
+          >
+            Submit for review
+          </button>
+        </form>
+      ) : null}
 
       {/* Input */}
       <form method="get" className="space-y-3">
@@ -238,7 +269,7 @@ export default async function ReviewPage({
           {EXAMPLES.map((ex) => (
             <Link
               key={ex}
-              href={`/demo?q=${encodeURIComponent(ex)}`}
+              href={`/review?q=${encodeURIComponent(ex)}`}
               className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11.5px] text-slate-400 transition-colors hover:border-white/20 hover:text-white"
             >
               {ex.length > 32 ? `${ex.slice(0, 32)}…` : ex}
@@ -263,15 +294,21 @@ export default async function ReviewPage({
           ) : (
             <>
               {review ? (
-                <FindingsBlock output={review} />
+                <div className="space-y-3">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-[13px] font-semibold text-emerald-300">
+                    <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 10.5l3.5 3.5L16 6" />
+                    </svg>
+                    AI review completed
+                  </span>
+                  <FindingsBlock output={review} />
+                </div>
               ) : reviewError ? (
                 <div className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-4 text-[12.5px] text-rose-200">
                   AI review unavailable: {reviewError}. (Articles still shown below.)
                 </div>
               ) : (
-                <Link href={reviewHref} className={PRIMARY_BTN}>
-                  Run AI review →
-                </Link>
+                <RunAIReviewButton href={reviewHref} />
               )}
 
               <CardRail title="Relevant articles" units={bundle.primary} topScore={refScore} />
