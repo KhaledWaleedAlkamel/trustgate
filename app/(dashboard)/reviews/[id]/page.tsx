@@ -147,6 +147,16 @@ function IconCheck() {
     </svg>
   );
 }
+// Direction-neutral disclosure chevron: points down when closed, rotates up
+// on open (handled by .tg-disclosure-chevron in globals.css). No left/right
+// orientation, so it mirrors safely under RTL.
+function IconChevron() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="tg-disclosure-chevron h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 7.5l5 5 5-5" />
+    </svg>
+  );
+}
 
 // ── Page ──────────────────────────────────────────────────────────────
 
@@ -606,6 +616,7 @@ export default async function ReviewDetailPage({
                   const activeTags = metadata
                     ? TAG_LABELS.filter(({ key }) => metadata.tags[key])
                     : [];
+                  const signalCount = metadata?.detectedSignals.length ?? 0;
                   return (
                     <li key={f.id} className="relative px-5 py-5 sm:px-6">
                       <span aria-hidden="true" className={`absolute start-0 top-5 bottom-5 w-[3px] rounded-full ${rail}`} />
@@ -646,70 +657,91 @@ export default async function ReviewDetailPage({
                       ) : null}
 
                       {metadata ? (
-                        <div className="mt-4 rounded-lg bg-white/[0.05] px-3.5 py-3">
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                            Why this was flagged
-                          </div>
-                          {metadata.detectedSignals.length > 0 ? (
-                            <div className="mt-2">
-                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                                Detected signals
-                              </div>
-                              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                {metadata.detectedSignals.map((s, i) => (
-                                  <span
-                                    key={`${s}-${i}`}
-                                    className="rounded-full bg-white/[0.03] px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-inset ring-white/10"
-                                  >
-                                    {s}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          ) : null}
-                          {activeTags.length > 0 ? (
-                            <div className="mt-3">
-                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                                Rule-derived tags
-                              </div>
-                              <ul className="mt-1.5 grid gap-x-3 gap-y-1 text-[12px] leading-relaxed text-slate-200 sm:grid-cols-2">
-                                {activeTags.map(({ key, label }) => (
-                                  <li key={key} className="flex items-start gap-1.5">
+                        <details className="tg-disclosure mt-4 overflow-hidden rounded-lg bg-white/[0.05]">
+                          <summary className="flex select-none items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-white/[0.03]">
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                              Why this was flagged
+                            </span>
+                            {signalCount > 0 ? (
+                              <span className="rounded-full bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-400 ring-1 ring-inset ring-white/10">
+                                {signalCount} {signalCount === 1 ? "signal" : "signals"}
+                              </span>
+                            ) : null}
+                            <span aria-hidden="true" className="ms-auto text-slate-400">
+                              <IconChevron />
+                            </span>
+                          </summary>
+                          <div className="tg-disclosure-body space-y-3 border-t border-white/5 px-3.5 pb-3 pt-3">
+                            {metadata.detectedSignals.length > 0 ? (
+                              <div>
+                                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                  Detected signals
+                                </div>
+                                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                  {metadata.detectedSignals.map((s, i) => (
                                     <span
-                                      aria-hidden="true"
-                                      className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400"
-                                    />
-                                    <span>{label}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          ) : null}
-                          {metadata.reviewerFocus.length > 0 ? (
-                            <div className="mt-3">
-                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                                Reviewer focus
+                                      key={`${s}-${i}`}
+                                      className="rounded-full bg-white/[0.03] px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-inset ring-white/10"
+                                    >
+                                      {s}
+                                    </span>
+                                  ))}
+                                </div>
                               </div>
-                              <ul className="mt-1.5 list-disc space-y-0.5 ps-5 text-[12px] leading-relaxed text-slate-200 marker:text-slate-400">
-                                {metadata.reviewerFocus.map((item, i) => (
-                                  <li key={`${item}-${i}`}>{item}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          ) : null}
-                          <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
-                            Rule-derived tags only. Not a risk score and not a
-                            compliance attestation.
-                          </p>
-                        </div>
+                            ) : null}
+                            {activeTags.length > 0 ? (
+                              <div>
+                                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                  Rule-derived tags
+                                </div>
+                                <ul className="mt-1.5 grid gap-x-3 gap-y-1 text-[12px] leading-relaxed text-slate-200 sm:grid-cols-2">
+                                  {activeTags.map(({ key, label }) => (
+                                    <li key={key} className="flex items-start gap-1.5">
+                                      <span
+                                        aria-hidden="true"
+                                        className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400"
+                                      />
+                                      <span>{label}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ) : null}
+                            {metadata.reviewerFocus.length > 0 ? (
+                              <div>
+                                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                  Reviewer focus
+                                </div>
+                                <ul className="mt-1.5 list-disc space-y-0.5 ps-5 text-[12px] leading-relaxed text-slate-200 marker:text-slate-400">
+                                  {metadata.reviewerFocus.map((item, i) => (
+                                    <li key={`${item}-${i}`}>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ) : null}
+                            <p className="text-[11px] leading-relaxed text-slate-400">
+                              Rule-derived tags only. Not a risk score and not a
+                              compliance attestation.
+                            </p>
+                          </div>
+                        </details>
                       ) : null}
 
                       {cites.length > 0 ? (
-                        <div className="mt-4">
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                            Primary source units
-                          </div>
-                          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                        <details className="tg-disclosure mt-4 overflow-hidden rounded-lg bg-white/[0.04]">
+                          <summary className="flex select-none items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-white/[0.03]">
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                              Primary source units
+                            </span>
+                            <span className="rounded-full bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-400 ring-1 ring-inset ring-white/10">
+                              {cites.length} cited
+                            </span>
+                            <span aria-hidden="true" className="ms-auto text-slate-400">
+                              <IconChevron />
+                            </span>
+                          </summary>
+                          <div className="tg-disclosure-body border-t border-white/5 px-3.5 pb-3 pt-3">
+                          <p className="text-[11px] leading-relaxed text-slate-400">
                             Directly supporting this finding · all approved for
                             retrieval. Required context
                             and related source units are not rendered
@@ -771,7 +803,8 @@ export default async function ReviewDetailPage({
                               );
                             })}
                           </ul>
-                        </div>
+                          </div>
+                        </details>
                       ) : null}
                     </li>
                   );

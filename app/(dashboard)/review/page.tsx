@@ -41,6 +41,11 @@ const ROLE_LABEL: Record<string, string> = {
   CONTEXT: "Context",
   RELATED: "Related",
 };
+const ROLE_DOT: Record<string, string> = {
+  PRIMARY: "bg-white",
+  CONTEXT: "bg-amber-300",
+  RELATED: "bg-slate-500",
+};
 
 const SEVERITY_STYLE: Record<string, string> = {
   GREEN: "tg-sev-green",
@@ -49,28 +54,40 @@ const SEVERITY_STYLE: Record<string, string> = {
   BLACK: "border border-white/15 bg-slate-900 text-white",
 };
 
-// One retrieved article, as a rail card (no popover — the source text is shown
-// as a short preview so it reads at a glance and never clips inside the rail).
-function ArticleCard({ unit, topScore }: { unit: RetrievedUnit; topScore: number }) {
+// One retrieved article as a COMPACT chip: just the document name + article
+// number. The full article text is hidden until hover/focus, so a page with many
+// citations stays scannable instead of becoming a wall of text. The popover is
+// rendered inside a non-clipping wrap container (see CardRail) so it isn't cut
+// off the way an absolute popover would be inside an overflow scroll rail.
+function ArticleChip({ unit, topScore }: { unit: RetrievedUnit; topScore: number }) {
   const relative = topScore > 0 ? Math.round((unit.score / topScore) * 100) : 0;
   return (
-    <div className="tg-hover-lift flex w-[290px] shrink-0 snap-start flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:w-[310px]">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[12px] font-semibold text-white">
-          {unit.sourceName} — {unit.unitLabel}
-        </span>
-        <span className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] ${ROLE_TAG[unit.role] ?? ROLE_TAG.RELATED}`}>
-          {ROLE_LABEL[unit.role] ?? "Related"}
-        </span>
-        <span className="ms-auto text-[11px] tabular-nums text-slate-500">{relative}%</span>
-      </div>
-      <div className="mt-2 text-[13.5px] font-medium text-slate-100" dir="auto">{unit.title}</div>
-      <p className="mt-1.5 line-clamp-3 text-[12px] leading-relaxed text-slate-400" dir="auto">
-        {unit.text}
-      </p>
-      <div className="mt-auto pt-3">
-        <div className="h-1 w-full overflow-hidden rounded-full bg-white/5" aria-hidden>
-          <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" style={{ width: `${relative}%` }} />
+    <div className="group relative inline-block">
+      <span
+        tabIndex={0}
+        className="inline-flex cursor-help items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:border-white/25 hover:bg-white/[0.07] focus:outline-none focus-visible:border-white/30"
+      >
+        <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${ROLE_DOT[unit.role] ?? ROLE_DOT.RELATED}`} />
+        <span className="font-medium text-white" dir="auto">{unit.sourceName}</span>
+        <span aria-hidden className="text-slate-500">·</span>
+        <span className="font-semibold text-white">{unit.unitLabel}</span>
+      </span>
+      {/* Hover/focus popover with the article text. `pt-2` bridges the gap to the
+          chip so moving the cursor into the popover keeps it open and scrollable. */}
+      <div className="absolute start-0 top-full z-50 hidden pt-2 group-hover:block group-focus-within:block">
+        <div className="w-[min(380px,85vw)] rounded-xl border border-white/10 bg-slate-900/95 p-3.5 text-start shadow-2xl backdrop-blur">
+          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            <span className="text-slate-200" dir="auto">{unit.sourceName} · {unit.unitLabel}</span>
+            <span className="ms-auto shrink-0 rounded-full bg-white/5 px-1.5 py-0.5 text-slate-300 ring-1 ring-inset ring-white/10">
+              {ROLE_LABEL[unit.role] ?? "Related"} · {relative}%
+            </span>
+          </div>
+          {unit.title ? (
+            <div className="mt-1.5 text-[13px] font-semibold text-white" dir="auto">{unit.title}</div>
+          ) : null}
+          <p className="mt-1.5 max-h-60 overflow-y-auto text-[12.5px] leading-relaxed text-slate-300" dir="auto">
+            {unit.text}
+          </p>
         </div>
       </div>
     </div>
@@ -84,9 +101,9 @@ function CardRail({ title, units, topScore }: { title: string; units: RetrievedU
       <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
         {title} <span className="text-slate-600">({units.length})</span>
       </div>
-      <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-2">
+      <div className="flex flex-wrap gap-2">
         {units.map((u) => (
-          <ArticleCard key={`${u.role}-${u.unitKey}`} unit={u} topScore={topScore} />
+          <ArticleChip key={`${u.role}-${u.unitKey}`} unit={u} topScore={topScore} />
         ))}
       </div>
     </div>
