@@ -22,6 +22,7 @@ const RTL_READY_FILES = [
   "app/(landing)/page.tsx",
   "components/layout/Sidebar.tsx",
   "components/layout/Header.tsx",
+  "components/layout/MobileNav.tsx",
   "components/layout/LandingTopNav.tsx",
   // Shared UI components
   "components/ui/Card.tsx",

@@ -70,14 +70,17 @@ const IconPlus = (p: IconProps) => (
 );
 
 // ── Nav data ──────────────────────────────────────────────────────────
-interface NavItem {
+// SECTIONS lives here (not a shared module) so nav.test can pin the routes to
+// the sidebar. It's exported so the mobile drawer (MobileNav) renders the exact
+// same items — one source of truth, no drift as nav grows.
+export interface NavItem {
   href: string;
   label: string;
   tKey: string;
   Icon: ComponentType<IconProps>;
 }
 
-const SECTIONS: { label: string; tKey: string; items: NavItem[] }[] = [
+export const SECTIONS: { label: string; tKey: string; items: NavItem[] }[] = [
   {
     label: "Workspace",
     tKey: "nav.workspace",
@@ -98,7 +101,7 @@ const SECTIONS: { label: string; tKey: string; items: NavItem[] }[] = [
   },
 ];
 
-function isActive(pathname: string | null, href: string): boolean {
+export function isActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
@@ -111,9 +114,7 @@ export function Sidebar({ locale }: { locale: Locale }) {
       {/* Brand */}
       <div className="border-b border-white/10 px-5 py-4">
         <Link href="/" className="block">
-          <div className="text-xs font-medium uppercase tracking-wider text-slate-500">
-            LeenAI
-          </div>
+          <div className="text-xs font-medium uppercase tracking-wider text-slate-500">LeenAI</div>
           <div className="bg-gradient-to-r from-indigo-300 via-sky-300 to-cyan-200 bg-clip-text text-base font-semibold tracking-tight text-transparent">
             Trust Gate
           </div>
@@ -149,9 +150,7 @@ export function Sidebar({ locale }: { locale: Locale }) {
                       <Icon
                         className={
                           "h-[18px] w-[18px] shrink-0 transition-colors " +
-                          (active
-                            ? "text-slate-950"
-                            : "text-slate-500 group-hover:text-slate-200")
+                          (active ? "text-slate-950" : "text-slate-500 group-hover:text-slate-200")
                         }
                       />
                       <span>{t(locale, item.tKey, item.label)}</span>

@@ -71,6 +71,8 @@ export const AR: Record<string, string> = {
   "nav.sources": "وحدات المصدر",
   "nav.audit": "سجل التدقيق",
   "nav.newReview": "مراجعة جديدة",
+  "nav.openMenu": "فتح قائمة التنقّل",
+  "nav.closeMenu": "إغلاق قائمة التنقّل",
   "brand.advisory": "استشاري · بانتظار مراجعة بشرية",
   // Header
   "header.tagline": "مراجعة ما قبل النشر والالتزام",
