@@ -45,25 +45,18 @@ describe("source units page", () => {
     expect(src).not.toMatch(/OWASP LLM Top 10/);
   });
 
-  it("shows selective PDPL and NCA active coverage", () => {
+  it("renders article/control coverage live from the corpus, not a hardcoded subset", () => {
     const src = read();
 
-    for (const expected of [
-      "Article 5 — Consent",
-      "Article 10 — Collection source / purpose limitation",
-      "Article 12 — Privacy policy transparency",
-      "Article 13 — Notice at collection",
-      "Article 15 — Disclosure",
-      "Article 19 — Security safeguards",
-      "Article 20 — Breach notification",
-      "Scope applicability",
-      "2.2 — Identity and access management",
-      "2.7 — Data/information protection",
-      "2.13 — Incident and threat management",
-      "4.1 — Third-party cybersecurity",
-    ]) {
-      expect(src).toContain(expected);
-    }
+    // Coverage is now read live per document (every retrievable unit), so it
+    // reflects the real corpus instead of a fixed list of article strings.
+    expect(src).toMatch(/listCoverageByDocument/);
+    expect(src).toMatch(/coverage\.map/);
+    expect(src).toMatch(/unitLabel/);
+
+    // The previous hardcoded subset must be gone.
+    expect(src).not.toContain("Article 20 — Breach notification");
+    expect(src).not.toContain("4.1 — Third-party cybersecurity");
   });
 
   it("preserves product/source boundaries and avoids unsafe wording", () => {

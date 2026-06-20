@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
+import { t, type Locale } from "@/lib/i18n/strings";
 
 // ── Icons (stroke style, 24px grid) ───────────────────────────────────
 type IconProps = { className?: string };
@@ -72,24 +73,27 @@ const IconPlus = (p: IconProps) => (
 interface NavItem {
   href: string;
   label: string;
+  tKey: string;
   Icon: ComponentType<IconProps>;
 }
 
-const SECTIONS: { label: string; items: NavItem[] }[] = [
+const SECTIONS: { label: string; tKey: string; items: NavItem[] }[] = [
   {
     label: "Workspace",
+    tKey: "nav.workspace",
     items: [
-      { href: "/", label: "Home", Icon: IconHome },
-      { href: "/review", label: "Review", Icon: IconSearch },
-      { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
-      { href: "/queue", label: "Approval queue", Icon: IconQueue },
+      { href: "/", label: "Home", tKey: "nav.home", Icon: IconHome },
+      { href: "/review", label: "Review", tKey: "nav.review", Icon: IconSearch },
+      { href: "/dashboard", label: "Dashboard", tKey: "nav.dashboard", Icon: IconGrid },
+      { href: "/queue", label: "Approval queue", tKey: "nav.queue", Icon: IconQueue },
     ],
   },
   {
     label: "Knowledge",
+    tKey: "nav.knowledge",
     items: [
-      { href: "/sources", label: "Source units", Icon: IconBook },
-      { href: "/audit", label: "Audit log", Icon: IconClock },
+      { href: "/sources", label: "Source units", tKey: "nav.sources", Icon: IconBook },
+      { href: "/audit", label: "Audit log", tKey: "nav.audit", Icon: IconClock },
     ],
   },
 ];
@@ -100,7 +104,7 @@ function isActive(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export function Sidebar() {
+export function Sidebar({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col self-start border-e border-white/10 bg-slate-950/40 backdrop-blur-xl md:flex">
@@ -115,7 +119,7 @@ export function Sidebar() {
           </div>
         </Link>
         <div className="mt-2 inline-flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-300">
-          Advisory · pending human review
+          {t(locale, "brand.advisory", "Advisory · pending human review")}
         </div>
       </div>
 
@@ -124,7 +128,7 @@ export function Sidebar() {
         {SECTIONS.map((section) => (
           <div key={section.label} className="mb-5">
             <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              {section.label}
+              {t(locale, section.tKey, section.label)}
             </div>
             <ul className="space-y-1">
               {section.items.map((item) => {
@@ -150,7 +154,7 @@ export function Sidebar() {
                             : "text-slate-500 group-hover:text-slate-200")
                         }
                       />
-                      <span>{item.label}</span>
+                      <span>{t(locale, item.tKey, item.label)}</span>
                     </Link>
                   </li>
                 );
@@ -167,7 +171,7 @@ export function Sidebar() {
           className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-400 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.6)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
         >
           <IconPlus className="h-4 w-4" />
-          New review
+          {t(locale, "nav.newReview", "New review")}
         </Link>
       </div>
     </aside>

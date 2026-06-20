@@ -89,6 +89,54 @@ function actionTone(action: string): string {
   return "border-white/10 bg-white/[0.03] text-slate-300";
 }
 
+// Decorative, color-coded glyph per action type. The action's human LABEL is
+// always rendered alongside, so meaning is never conveyed by icon/color alone.
+function ActionIcon({ action }: { action: string }) {
+  const p = {
+    className: "h-4 w-4",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.75,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  switch (action) {
+    case "REVIEW_REQUEST_CREATED":
+      return (
+        <svg {...p}>
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" /><path d="M12 18v-5" /><path d="M9.5 15.5h5" />
+        </svg>
+      );
+    case "REVIEW_REQUEST_ANALYZED":
+      return (
+        <svg {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.8-3.8" /></svg>
+      );
+    case "AI_REVIEW_COMPLETED":
+    case "PROMPT_RUN_RECORDED":
+      return (
+        <svg {...p}><path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7z" /></svg>
+      );
+    case "REVIEW_DECISION_RECORDED":
+    case "APPROVAL_RECORDED":
+      return (
+        <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M8.5 12.5l2.4 2.4L15.5 10" /></svg>
+      );
+    case "SOURCE_UNIT_APPROVED":
+    case "SOURCE_UNIT_DEPRECATED":
+      return (
+        <svg {...p}>
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" />
+        </svg>
+      );
+    default:
+      return <svg {...p}><circle cx="12" cy="12" r="3" /></svg>;
+  }
+}
+
 export function reviewModeLabel(value: unknown): string | null {
   if (typeof value !== "string") return null;
   return REVIEW_MODE_LABEL[value] ?? humanizeEnum(value);
@@ -183,31 +231,37 @@ export function AuditEventRow({ event }: { event: AuditViewEvent }) {
   const summary = summarize(event);
   const actorDisplay = event.actorEmail ?? event.actorId ?? "—";
   return (
-    <tr className="group border-t border-white/10 transition-colors hover:bg-white/5">
-      <td className="px-4 py-3 align-top">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-white">
-            {actionLabel(event.action)}
-          </span>
+    <tr className="group border-t border-white/[0.07] transition-colors hover:bg-white/[0.04]">
+      <td className="px-4 py-3.5 align-top">
+        <div className="flex items-start gap-3">
           <span
-            className={`w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${actionTone(event.action)}`}
+            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${actionTone(event.action)}`}
+            aria-hidden
           >
-            {event.entityType}
+            <ActionIcon action={event.action} />
           </span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[13px] font-semibold text-white">
+              {actionLabel(event.action)}
+            </span>
+            <span className="w-fit rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-slate-400">
+              {event.entityType}
+            </span>
+          </div>
         </div>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-300">
+      <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-slate-300">
         <div className="font-medium text-slate-100">{actorDisplay}</div>
-        <div className="mt-1 text-[11px] text-slate-400">
+        <div className="mt-1 text-[11px] tabular-nums text-slate-500">
           {new Date(event.createdAt).toLocaleString()}
         </div>
       </td>
-      <td className="px-4 py-3 align-top">
+      <td className="px-4 py-3.5 align-top">
         <div className="max-w-[16rem] truncate font-mono text-[11px] text-slate-500">
           {event.entityId}
         </div>
       </td>
-      <td className="px-4 py-3 align-top text-xs leading-5 text-slate-200">
+      <td className="px-4 py-3.5 align-top text-xs leading-5 text-slate-200">
         {summary}
       </td>
     </tr>
@@ -219,11 +273,11 @@ export function AuditLogTable({ events }: { events: AuditViewEvent[] }) {
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-start">
         <thead>
-          <tr className="bg-white/5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-            <th className="px-4 py-2.5">Action</th>
-            <th className="px-4 py-2.5">Actor / time</th>
-            <th className="px-4 py-2.5">Entity id</th>
-            <th className="px-4 py-2.5">Details</th>
+          <tr className="bg-white/[0.04] text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 backdrop-blur">
+            <th className="px-4 py-3 text-start font-semibold">Action</th>
+            <th className="px-4 py-3 text-start font-semibold">Actor / time</th>
+            <th className="px-4 py-3 text-start font-semibold">Entity id</th>
+            <th className="px-4 py-3 text-start font-semibold">Details</th>
           </tr>
         </thead>
         <tbody>

@@ -231,3 +231,40 @@ export async function listIngestedCorpus(
     (a, b) => b.embedded - a.embedded || a.name.localeCompare(b.name),
   );
 }
+
+export interface CoverageDoc {
+  id: string;
+  name: string;
+  units: { unitLabel: string; title: string }[];
+}
+
+// Per-document list of retrievable source units (approved + embedded), read
+// live so the coverage view reflects the real corpus instead of a hardcoded
+// subset. Documents with the most units first.
+export async function listCoverageByDocument(
+  organizationId: string,
+): Promise<CoverageDoc[]> {
+  const docs = await prisma.policySource.findMany({
+    where: { organizationId },
+    select: { id: true, name: true },
+  });
+  const out = await Promise.all(
+    docs.map(async (d) => {
+      const units = await prisma.sourceUnit.findMany({
+        where: {
+          policySourceId: d.id,
+          approvalStatus: "APPROVED",
+          embeddedAt: { not: null },
+        },
+        orderBy: { unitKey: "asc" },
+        select: { unitLabel: true, title: true },
+      });
+      return { id: d.id, name: d.name, units };
+    }),
+  );
+  return out
+    .filter((d) => d.units.length > 0)
+    .sort(
+      (a, b) => b.units.length - a.units.length || a.name.localeCompare(b.name),
+    );
+}

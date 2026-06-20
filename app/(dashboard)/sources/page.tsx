@@ -3,10 +3,21 @@ import { Card } from "@/components/ui/Card";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   listIngestedCorpus,
+  listCoverageByDocument,
   type IngestedCorpusDoc,
+  type CoverageDoc,
 } from "@/features/sources/repository";
 
 export const dynamic = "force-dynamic";
+
+// Per-document accent for the live coverage chips (cycled by document order).
+const COVERAGE_TONES = [
+  "border-emerald-400/20 bg-emerald-400/10 text-emerald-200",
+  "border-sky-400/20 bg-sky-400/10 text-sky-200",
+  "border-violet-400/20 bg-violet-400/10 text-violet-200",
+  "border-amber-400/20 bg-amber-400/10 text-amber-200",
+  "border-white/10 bg-white/[0.04] text-slate-200",
+];
 
 // Live view of what has actually been ingested for semantic retrieval, via the
 // sources repository (pages do not touch Prisma directly). "Retrievable" =
@@ -19,6 +30,18 @@ async function loadIngestedCorpus(): Promise<IngestedCorpusDoc[] | null> {
     return await listIngestedCorpus(user.organizationId);
   } catch {
     return null;
+  }
+}
+
+// Live article/control coverage per document (every retrievable source unit),
+// so the page reflects the real corpus rather than a fixed hardcoded subset.
+async function loadCoverage(): Promise<CoverageDoc[]> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return [];
+    return await listCoverageByDocument(user.organizationId);
+  } catch {
+    return [];
   }
 }
 
@@ -98,24 +121,6 @@ const principles = [
   },
 ];
 
-const pdplCoverage = [
-  "Article 5 — Consent",
-  "Article 10 — Collection source / purpose limitation",
-  "Article 12 — Privacy policy transparency",
-  "Article 13 — Notice at collection",
-  "Article 15 — Disclosure",
-  "Article 19 — Security safeguards",
-  "Article 20 — Breach notification",
-];
-
-const ncaCoverage = [
-  "Scope applicability",
-  "2.2 — Identity and access management",
-  "2.7 — Data/information protection",
-  "2.13 — Incident and threat management",
-  "4.1 — Third-party cybersecurity",
-];
-
 function TreatmentChip({ label, tone }: { label: string; tone: string }) {
   return (
     <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${tone}`}>
@@ -126,6 +131,7 @@ function TreatmentChip({ label, tone }: { label: string; tone: string }) {
 
 export default async function SourcesPage() {
   const corpus = await loadIngestedCorpus();
+  const coverage = await loadCoverage();
   // Show only the real semantic corpus (approved units that carry an embedding).
   // Legacy pre-semantic demo seeds (embedded=0) are filtered out so the live
   // registry isn't cluttered with non-retrievable duplicates.
@@ -300,48 +306,57 @@ export default async function SourcesPage() {
         </div>
       </Card>
 
-      {/* Active selective coverage — article/control chips in horizontal rails
-          so a long list stays one compact row instead of a tall column. */}
-      <Card className="bg-white/[0.03] backdrop-blur">
-        <div className="mb-3">
-          <h2 className="text-base font-semibold text-white">
-            Active selective coverage
-          </h2>
-          <p className="mt-1 text-sm text-slate-300">
-            Article- and control-level coverage for the source-grounded docs. All
-            five ingested documents are live (see the corpus above); this is not
-            full legal or compliance coverage.
-          </p>
-        </div>
-        <div className="space-y-3">
-          <div>
-            <h3 className="text-[13px] font-semibold text-emerald-300">PDPL</h3>
-            <div className="tg-scroll-rail mt-2 flex snap-x gap-2 overflow-x-auto py-1">
-              {pdplCoverage.map((item) => (
-                <span
-                  key={item}
-                  className="shrink-0 snap-start whitespace-nowrap rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-200"
-                >
-                  {item}
-                </span>
-              ))}
+      {/* Article & control coverage — read live per document, so it shows the
+          real corpus (every retrievable unit) instead of a hardcoded subset.
+          Each document is one horizontal rail of chips. */}
+      {coverage.length > 0 ? (
+        <Card className="bg-white/[0.03] backdrop-blur">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-white">
+                Article &amp; control coverage
+              </h2>
+              <p className="mt-1 text-sm text-slate-300">
+                Every retrievable source unit, grouped by document and read live
+                from the corpus. Selective ingestion — this is not full legal or
+                compliance coverage.
+              </p>
             </div>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold tabular-nums text-slate-300">
+              {coverage.reduce((n, d) => n + d.units.length, 0)} units ·{" "}
+              {coverage.length} documents
+            </span>
           </div>
-          <div>
-            <h3 className="text-[13px] font-semibold text-sky-300">NCA ECC</h3>
-            <div className="tg-scroll-rail mt-2 flex snap-x gap-2 overflow-x-auto py-1">
-              {ncaCoverage.map((item) => (
-                <span
-                  key={item}
-                  className="shrink-0 snap-start whitespace-nowrap rounded-lg border border-sky-400/20 bg-sky-400/10 px-3 py-1.5 text-xs font-medium text-sky-200"
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
+          <div className="space-y-4">
+            {coverage.map((doc, di) => {
+              const tone = COVERAGE_TONES[di % COVERAGE_TONES.length];
+              return (
+                <div key={doc.id}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-[13px] font-semibold text-white" dir="auto">
+                      {doc.name}
+                    </h3>
+                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-slate-400">
+                      {doc.units.length} units
+                    </span>
+                  </div>
+                  <div className="tg-scroll-rail mt-2 flex snap-x gap-2 overflow-x-auto py-1">
+                    {doc.units.map((u, i) => (
+                      <span
+                        key={`${doc.id}-${i}`}
+                        className={`shrink-0 snap-start whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium ${tone}`}
+                        dir="auto"
+                      >
+                        {u.title ? `${u.unitLabel} — ${u.title}` : u.unitLabel}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
-      </Card>
+        </Card>
+      ) : null}
 
       <section className="rounded-2xl border border-white/15 bg-slate-950 p-4 text-white shadow-sm">
         <div className="grid gap-3 text-sm md:grid-cols-4">
