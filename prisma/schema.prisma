@@ -90,6 +90,10 @@ model User {
   organizationId String
   email          String   @unique
   name           String?
+  // Scrypt-hashed password (see lib/auth/password.ts). Nullable: existing/demo
+  // rows have no password and simply cannot log in; only manually provisioned
+  // login users get one. We NEVER store the plaintext password.
+  hashedPassword String?
   role           UserRole @default(CONTRIBUTOR)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

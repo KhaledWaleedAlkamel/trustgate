@@ -1,7 +1,15 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // Single auth gate for every dashboard route. In dev this returns the demo
+  // user (unless DEMO_AUTH_ENABLED=false); in production an anonymous visitor
+  // gets null and is sent to the login page.
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
   return (
     <div className="relative flex min-h-dvh">
       <Sidebar />
