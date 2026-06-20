@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { DirToggle } from "@/components/dev/DirToggle";
 import { getLocale, dirFor } from "@/lib/i18n/locale";
 
 export const metadata: Metadata = {
@@ -27,7 +26,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         {children}
-        {process.env.NODE_ENV !== "production" ? <DirToggle /> : null}
       </body>
     </html>
   );

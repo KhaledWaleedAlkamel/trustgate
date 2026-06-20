@@ -20,7 +20,6 @@ const RTL_READY_FILES = [
   "app/layout.tsx",
   "app/(dashboard)/layout.tsx",
   "app/(landing)/page.tsx",
-  "components/dev/DirToggle.tsx",
   "components/layout/Sidebar.tsx",
   "components/layout/Header.tsx",
   "components/layout/LandingTopNav.tsx",

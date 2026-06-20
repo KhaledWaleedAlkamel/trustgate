@@ -4,38 +4,41 @@ import { LandingTopNav } from "@/components/layout/LandingTopNav";
 import { ScrollReveal } from "@/components/layout/ScrollReveal";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listIngestedCorpus } from "@/features/sources/repository";
+import { getLocale } from "@/lib/i18n/locale";
+import { t, type Locale } from "@/lib/i18n/strings";
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 
 export const dynamic = "force-dynamic";
 
 // ── Content ───────────────────────────────────────────────────────────
 
-const NAV_LINKS: { href: string; label: string }[] = [
-  { href: "#workflow", label: "Workflow" },
-  { href: "#coverage", label: "Coverage" },
-  { href: "#boundary", label: "Boundary" },
-  { href: "#pilots", label: "Pilots" },
+const NAV_LINKS: { href: string; label: string; tKey: string }[] = [
+  { href: "#workflow", label: "Workflow", tKey: "landing.nav.workflow" },
+  { href: "#coverage", label: "Coverage", tKey: "landing.nav.coverage" },
+  { href: "#boundary", label: "Boundary", tKey: "landing.nav.boundary" },
+  { href: "#pilots", label: "Pilots", tKey: "landing.nav.pilots" },
 ];
 
-const HERO_METRICS: { k: string; v: string }[] = [
-  { k: "Review modes", v: "4" },
-  { k: "Source documents", v: "5 live" },
-  { k: "Pilot scenarios", v: "4 tested" },
-  { k: "Final decision", v: "Human" },
+const HERO_METRICS: { k: string; v: string; kKey: string; vKey?: string }[] = [
+  { k: "Review modes", v: "4", kKey: "landing.metric.modes" },
+  { k: "Source documents", v: "5 live", kKey: "landing.metric.docs", vKey: "landing.metric.docsVal" },
+  { k: "Pilot scenarios", v: "4 tested", kKey: "landing.metric.pilots", vKey: "landing.metric.pilotsVal" },
+  { k: "Final decision", v: "Human", kKey: "landing.metric.decision", vKey: "landing.metric.decisionVal" },
 ];
 
-const WORKFLOW: { n: string; label: string; sub: string }[] = [
-  { n: "01", label: "Submit text", sub: "Submit content for review" },
-  { n: "02", label: "Advisory findings", sub: "Trust Gate detects risk signals" },
-  { n: "03", label: "Source units", sub: "Findings link to approved source units" },
-  { n: "04", label: "Reviewer checks", sub: "A reviewer checks findings and sources" },
-  { n: "05", label: "Final decision", sub: "The reviewer records an internal decision" },
+const WORKFLOW: { n: string; label: string; sub: string; lKey: string; sKey: string }[] = [
+  { n: "01", label: "Submit text", sub: "Submit content for review", lKey: "landing.workflow.s1", sKey: "landing.workflow.s1sub" },
+  { n: "02", label: "Advisory findings", sub: "Trust Gate detects risk signals", lKey: "landing.workflow.s2", sKey: "landing.workflow.s2sub" },
+  { n: "03", label: "Source units", sub: "Findings link to approved source units", lKey: "landing.workflow.s3", sKey: "landing.workflow.s3sub" },
+  { n: "04", label: "Reviewer checks", sub: "A reviewer checks findings and sources", lKey: "landing.workflow.s4", sKey: "landing.workflow.s4sub" },
+  { n: "05", label: "Final decision", sub: "The reviewer records an internal decision", lKey: "landing.workflow.s5", sKey: "landing.workflow.s5sub" },
 ];
 
-const BOUNDARIES: { title: string; body: string }[] = [
-  { title: "Review-support only", body: "Advisory findings. No publish, send, file, or authorize external use." },
-  { title: "Human decision required", body: "Every review remains pending a human reviewer's final internal decision." },
-  { title: "Not legal advice", body: "Trust Gate does not provide legal advice or let AI or rules make the final decision." },
-  { title: "Not a compliance sign-off", body: "Source approval controls retrieval and citation eligibility only." },
+const BOUNDARIES: { title: string; body: string; tKey: string; bKey: string }[] = [
+  { title: "Review-support only", body: "Advisory findings. No publish, send, file, or authorize external use.", tKey: "landing.boundary.b1t", bKey: "landing.boundary.b1b" },
+  { title: "Human decision required", body: "Every review remains pending a human reviewer's final internal decision.", tKey: "landing.boundary.b2t", bKey: "landing.boundary.b2b" },
+  { title: "Not legal advice", body: "Trust Gate does not provide legal advice or let AI or rules make the final decision.", tKey: "landing.boundary.b3t", bKey: "landing.boundary.b3b" },
+  { title: "Not a compliance sign-off", body: "Source approval controls retrieval and citation eligibility only.", tKey: "landing.boundary.b4t", bKey: "landing.boundary.b4b" },
 ];
 
 type CoverageCard = {
@@ -49,13 +52,14 @@ type CoverageCard = {
 // Fallback only — used when the live source registry can't be read (e.g. no DB
 // session in production). The Coverage rail normally renders the LIVE ingested
 // corpus via <CoverageRail/> so it never drifts from the Sources page. Keep
-// these counts roughly aligned with the seeded corpus.
+// these counts roughly aligned with the seeded corpus. `units` is the count;
+// the "source units" suffix is added (and translated) at render.
 const COVERAGE_FALLBACK: CoverageCard[] = [
-  { name: "Personal Data Protection Law", scope: "Saudi Arabia · SDAIA", units: "42 source units", status: "Active · selective", tone: "active" },
-  { name: "PDPL Implementing Regulation", scope: "Saudi Arabia · SDAIA", units: "38 source units", status: "Active · selective", tone: "active" },
-  { name: "Essential Cybersecurity Controls (ECC-2:2024)", scope: "Saudi Arabia · NCA", units: "28 source units", status: "Active · selective", tone: "active" },
-  { name: "Saudi E-Commerce Law", scope: "Saudi Arabia · Bureau of Experts", units: "26 source units", status: "Active · selective", tone: "active" },
-  { name: "Generative AI Guidelines (SDAIA)", scope: "Saudi Arabia · SDAIA", units: "17 source units", status: "Active · selective", tone: "active" },
+  { name: "Personal Data Protection Law", scope: "Saudi Arabia · SDAIA", units: "42", status: "Active · selective", tone: "active" },
+  { name: "PDPL Implementing Regulation", scope: "Saudi Arabia · SDAIA", units: "38", status: "Active · selective", tone: "active" },
+  { name: "Essential Cybersecurity Controls (ECC-2:2024)", scope: "Saudi Arabia · NCA", units: "28", status: "Active · selective", tone: "active" },
+  { name: "Saudi E-Commerce Law", scope: "Saudi Arabia · Bureau of Experts", units: "26", status: "Active · selective", tone: "active" },
+  { name: "Generative AI Guidelines (SDAIA)", scope: "Saudi Arabia · SDAIA", units: "17", status: "Active · selective", tone: "active" },
 ];
 
 const CHIP_TONE: Record<string, string> = {
@@ -100,7 +104,7 @@ async function loadCoverageCards(): Promise<{
       scope:
         [d.jurisdiction, d.publisher].filter(Boolean).join(" · ") ||
         "Approved source units",
-      units: `${d.embedded} source units`,
+      units: String(d.embedded),
       status: "Active · selective",
       tone: "active",
     }));
@@ -112,14 +116,16 @@ async function loadCoverageCards(): Promise<{
 }
 
 // Async server child so IntroPage itself stays a thin, synchronous component.
-async function CoverageRail() {
+async function CoverageRail({ locale }: { locale: Locale }) {
   const { cards, live, total } = await loadCoverageCards();
+  const unitsSuffix = t(locale, "landing.coverage.unitsSuffix", "source units");
   return (
     <>
       {live ? (
         <p className="tg-fade-up mt-4 text-[12px] font-medium text-slate-500">
-          {total} retrievable source units across {cards.length} live document(s)
-          {" · "}read from the source registry
+          {locale === "ar"
+            ? `${total} ${t(locale, "landing.coverage.livePrefix", "retrievable source units across")} ${cards.length} ${t(locale, "landing.coverage.liveSuffix", "live document(s) · read from the source registry")}`
+            : `${total} retrievable source units across ${cards.length} live document(s) · read from the source registry`}
         </p>
       ) : null}
       {/* Horizontal scroll-snap rail of larger, tone-accented coverage cards */}
@@ -131,15 +137,15 @@ async function CoverageRail() {
           >
             <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-[2px] ${TONE_EDGE[c.tone]}`} />
             <div className="flex items-start justify-between gap-3">
-              <div className="text-[16px] font-semibold leading-snug tracking-tight text-white">{c.name}</div>
+              <div className="text-[16px] font-semibold leading-snug tracking-tight text-white" dir="auto">{c.name}</div>
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${CHIP_TONE[c.tone]}`}>
-                {c.status}
+                {c.status === "Active · selective" ? t(locale, "landing.coverage.statusActive", c.status) : c.status}
               </span>
             </div>
-            <div className="mt-2.5 text-[13px] leading-relaxed text-slate-400">{c.scope}</div>
+            <div className="mt-2.5 text-[13px] leading-relaxed text-slate-400" dir="auto">{c.scope}</div>
             <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/10 pt-3.5 text-[11.5px] text-slate-500">
-              <span className="flex items-center gap-1.5"><span className="text-slate-400"><IconDoc /></span><span className="tg-tabular">{c.units}</span></span>
-              <span className="shrink-0 text-slate-500">Retrieval-only</span>
+              <span className="flex items-center gap-1.5"><span className="text-slate-400"><IconDoc /></span><span className="tg-tabular">{c.units} {unitsSuffix}</span></span>
+              <span className="shrink-0 text-slate-500">{t(locale, "landing.coverage.retrievalOnly", "Retrieval-only")}</span>
             </div>
           </div>
         ))}
@@ -148,11 +154,11 @@ async function CoverageRail() {
   );
 }
 
-const PILOTS: { title: string; tag: string }[] = [
-  { title: "PDPL purpose limitation", tag: "Privacy" },
-  { title: "PDPL breach notification", tag: "Privacy" },
-  { title: "NCA incident management", tag: "Cybersecurity" },
-  { title: "Open-ended commercial commitment", tag: "Commercial" },
+const PILOTS: { title: string; tag: string; tKey: string; tagKey: string }[] = [
+  { title: "PDPL purpose limitation", tag: "Privacy", tKey: "landing.pilots.p1", tagKey: "landing.pilots.tagPrivacy" },
+  { title: "PDPL breach notification", tag: "Privacy", tKey: "landing.pilots.p2", tagKey: "landing.pilots.tagPrivacy" },
+  { title: "NCA incident management", tag: "Cybersecurity", tKey: "landing.pilots.p3", tagKey: "landing.pilots.tagCyber" },
+  { title: "Open-ended commercial commitment", tag: "Commercial", tKey: "landing.pilots.p4", tagKey: "landing.pilots.tagCommercial" },
 ];
 
 // ── Brand & Icons (inline SVG) ────────────────────────────────────────
@@ -244,6 +250,7 @@ function IconClock() {
 // ── Page ──────────────────────────────────────────────────────────────
 
 export default function IntroPage() {
+  const locale = getLocale();
   return (
     <main className="tg-page-dark relative min-h-dvh overflow-x-hidden">
       <ScrollReveal />
@@ -265,7 +272,7 @@ export default function IntroPage() {
                 Trust Gate
               </div>
               <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                Compliance command center
+                {t(locale, "landing.nav.commandCenter", "Compliance command center")}
               </div>
             </div>
           </Link>
@@ -276,22 +283,23 @@ export default function IntroPage() {
                 href={l.href}
                 className="rounded-md px-3 py-1.5 text-[13px] font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
               >
-                {l.label}
+                {t(locale, l.tKey, l.label)}
               </Link>
             ))}
           </div>
           <div className="flex items-center gap-2">
+            <LanguageToggle locale={locale} />
             <Link
               href="/dashboard"
               className="hidden rounded-md px-3 py-1.5 text-[13px] font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white sm:inline-flex"
             >
-              Open dashboard
+              {t(locale, "landing.nav.openDashboard", "Open dashboard")}
             </Link>
             <Link
               href="/review"
               className="tg-btn-primary inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              Start review
+              {t(locale, "landing.nav.startReview", "Start review")}
               <IconArrow />
             </Link>
           </div>
@@ -308,23 +316,23 @@ export default function IntroPage() {
                   <span className="absolute inline-flex h-full w-full rounded-full bg-slate-300/40 tg-pulse-soft" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-slate-300" />
                 </span>
-                Advisory · pending human review
+                {t(locale, "landing.hero.badge1", "Advisory · pending human review")}
               </span>
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">
-                Review-support · human decision required
+                {t(locale, "landing.hero.badge2", "Review-support · human decision required")}
               </span>
             </div>
 
             <h1 className="tg-fade-up tg-delay-1 mt-7 text-[44px] font-semibold tracking-[-0.02em] leading-[1.05] text-white sm:text-[56px] lg:text-[64px]">
-              {`Source-backed review before risky content goes out.`}
+              {t(locale, "landing.hero.h1", "Source-backed review before risky content goes out.")}
             </h1>
 
             <p className="tg-fade-up tg-delay-2 mt-6 max-w-[36rem] text-[17px] leading-relaxed text-slate-300">
-              {`Trust Gate detects risky wording, creates advisory findings, and links them to approved source units. It is designed to keep the final decision with a human reviewer — the final internal decision.`}
+              {t(locale, "landing.hero.p", "Trust Gate detects risky wording, creates advisory findings, and links them to approved source units. It is designed to keep the final decision with a human reviewer — the final internal decision.")}
             </p>
 
             <p className="tg-fade-up tg-delay-2 mt-3 max-w-[32rem] text-[13px] italic leading-relaxed text-slate-500">
-              {`"Review risky wording before it becomes a commitment."`}
+              {t(locale, "landing.hero.quote", '"Review risky wording before it becomes a commitment."')}
             </p>
 
             <div className="tg-fade-up tg-delay-3 mt-9 flex flex-wrap items-center gap-3">
@@ -332,21 +340,21 @@ export default function IntroPage() {
                 href="/review"
                 className="tg-btn-primary group inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Start review
+                {t(locale, "landing.nav.startReview", "Start review")}
                 <span className="transition-transform group-hover:translate-x-0.5"><IconArrow /></span>
               </Link>
               <Link
                 href="/dashboard"
                 className="tg-btn-ghost inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Open dashboard
+                {t(locale, "landing.nav.openDashboard", "Open dashboard")}
               </Link>
               <span aria-hidden="true" className="h-6 w-px bg-white/10" />
               <Link href="/queue" className="text-sm font-medium text-slate-400 transition-colors hover:text-white">
-                Review queue
+                {t(locale, "landing.hero.reviewQueue", "Review queue")}
               </Link>
               <Link href="/sources" className="text-sm font-medium text-slate-400 transition-colors hover:text-white">
-                Source library
+                {t(locale, "landing.hero.sourceLibrary", "Source library")}
               </Link>
             </div>
 
@@ -354,10 +362,10 @@ export default function IntroPage() {
               {HERO_METRICS.map((m) => (
                 <div key={m.k} className="bg-slate-950/40 px-4 py-3.5 backdrop-blur-sm">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                    {m.k}
+                    {t(locale, m.kKey, m.k)}
                   </div>
                   <div className="mt-1 text-lg font-semibold tracking-tight text-white tg-tabular">
-                    {m.v}
+                    {m.vKey ? t(locale, m.vKey, m.v) : m.v}
                   </div>
                 </div>
               ))}
@@ -376,57 +384,57 @@ export default function IntroPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <TGLogo size={22} />
-                    <div className="text-[12px] font-medium text-white">Review · proposal draft</div>
+                    <div className="text-[12px] font-medium text-white">{t(locale, "landing.cockpit.title", "Review · proposal draft")}</div>
                     <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 tg-tabular">REV-4821</span>
                   </div>
                   <span className="tg-chip-pending inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-                    Pending human
+                    {t(locale, "landing.cockpit.pendingHuman", "Pending human")}
                   </span>
                 </div>
 
                 {/* Search/filter bar */}
                 <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
                   <span className="text-slate-500"><IconSearch /></span>
-                  <span className="text-[12px] text-slate-500">Filter findings · category, severity, status</span>
+                  <span className="text-[12px] text-slate-500">{t(locale, "landing.cockpit.filter", "Filter findings · category, severity, status")}</span>
                 </div>
 
                 {/* Advisory findings */}
                 <div className="mt-4 space-y-2.5">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                    Advisory findings
+                    {t(locale, "landing.cockpit.advisoryFindings", "Advisory findings")}
                   </div>
                   <div className="tg-hover-lift rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
                     <div className="flex items-center gap-2">
-                      <span className="tg-sev-red rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">Red</span>
-                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Commercial commitment</span>
+                      <span className="tg-sev-red rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">{t(locale, "landing.cockpit.sevRed", "Red")}</span>
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{t(locale, "landing.cockpit.catCommercial", "Commercial commitment")}</span>
                     </div>
-                    <div className="mt-2 text-[13.5px] font-medium leading-snug text-white">
-                      Open-ended free support implied.
+                    <div className="mt-2 text-[13.5px] font-medium leading-snug text-white" dir="auto">
+                      {t(locale, "landing.cockpit.finding1", "Open-ended free support implied.")}
                     </div>
                     <div className="mt-2 flex items-start gap-2 text-[11.5px] leading-relaxed text-slate-400">
                       <span aria-hidden="true" className="mt-1.5 inline-block h-1 w-1 shrink-0 rounded-full bg-slate-500" />
-                      <span>
-                        <span className="font-medium text-slate-200">Internal Proposal Policy</span>
+                      <span dir="auto">
+                        <span className="font-medium text-slate-200">{t(locale, "landing.cockpit.finding1policy", "Internal Proposal Policy")}</span>
                         <span className="text-slate-500"> · </span>
-                        <span>Section 3 — Indefinite support</span>
+                        <span>{t(locale, "landing.cockpit.finding1src", "Section 3 — Indefinite support")}</span>
                       </span>
                     </div>
                   </div>
                   <div className="tg-hover-lift rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
                     <div className="flex items-center gap-2">
-                      <span className="tg-sev-yellow rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">Yellow</span>
-                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Privacy / confidentiality</span>
+                      <span className="tg-sev-yellow rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">{t(locale, "landing.cockpit.sevYellow", "Yellow")}</span>
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{t(locale, "landing.cockpit.catPrivacy", "Privacy / confidentiality")}</span>
                     </div>
-                    <div className="mt-2 text-[13.5px] font-medium leading-snug text-white">
-                      Personal data disclosure not bounded.
+                    <div className="mt-2 text-[13.5px] font-medium leading-snug text-white" dir="auto">
+                      {t(locale, "landing.cockpit.finding2", "Personal data disclosure not bounded.")}
                     </div>
                     <div className="mt-2 flex items-start gap-2 text-[11.5px] leading-relaxed text-slate-400">
                       <span aria-hidden="true" className="mt-1.5 inline-block h-1 w-1 shrink-0 rounded-full bg-slate-500" />
-                      <span>
-                        <span className="font-medium text-slate-200">Personal Data Protection Law</span>
+                      <span dir="auto">
+                        <span className="font-medium text-slate-200">{t(locale, "landing.cockpit.finding2policy", "Personal Data Protection Law")}</span>
                         <span className="text-slate-500"> · </span>
-                        <span>Article 15 — Disclosure</span>
+                        <span>{t(locale, "landing.cockpit.finding2src", "Article 15 — Disclosure")}</span>
                       </span>
                     </div>
                   </div>
@@ -436,24 +444,24 @@ export default function IntroPage() {
                 <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
                   <div className="flex items-center justify-between">
                     <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                      Audit trail
+                      {t(locale, "landing.cockpit.auditTrail", "Audit trail")}
                     </div>
                     <span className="text-[10px] text-slate-500 tg-tabular">today · 14:32</span>
                   </div>
                   <ol className="mt-2 space-y-1.5 text-[11.5px] text-slate-400">
                     <li className="flex items-center gap-2">
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                      <span className="text-slate-200">Review submitted</span>
+                      <span className="text-slate-200" dir="auto">{t(locale, "landing.cockpit.audit1", "Review submitted")}</span>
                       <span className="ms-auto tg-tabular">14:28</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                      <span className="text-slate-200">Findings generated · 2 advisory</span>
+                      <span className="text-slate-200" dir="auto">{t(locale, "landing.cockpit.audit2", "Findings generated · 2 advisory")}</span>
                       <span className="ms-auto tg-tabular">14:29</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300 tg-pulse-soft" />
-                      <span className="text-slate-200">Awaiting reviewer</span>
+                      <span className="text-slate-200" dir="auto">{t(locale, "landing.cockpit.audit3", "Awaiting reviewer")}</span>
                       <span className="ms-auto tg-tabular">14:32</span>
                     </li>
                   </ol>
@@ -465,12 +473,12 @@ export default function IntroPage() {
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-900">
                       <IconShield />
                     </span>
-                    <span>
-                      <span className="font-semibold text-white">Final internal decision</span>
-                      <span className="text-slate-500"> · pending reviewer</span>
+                    <span dir="auto">
+                      <span className="font-semibold text-white">{t(locale, "landing.cockpit.finalDecision", "Final internal decision")}</span>
+                      <span className="text-slate-500">{t(locale, "landing.cockpit.pendingReviewer", " · pending reviewer")}</span>
                     </span>
                   </div>
-                  <span className="text-[11px] font-medium text-slate-500">Citation transparency</span>
+                  <span className="text-[11px] font-medium text-slate-500">{t(locale, "landing.cockpit.citationTransparency", "Citation transparency")}</span>
                 </div>
               </div>
             </div>
@@ -482,10 +490,10 @@ export default function IntroPage() {
       <section id="workflow" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up max-w-3xl">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-            Workflow
+            {t(locale, "landing.workflow.kicker", "Workflow")}
           </div>
           <h2 className="mt-3 text-[28px] font-semibold tracking-tight text-white sm:text-[36px]">
-            Submit text → advisory findings → source units → final internal decision.
+            {t(locale, "landing.workflow.h2", "Submit text → advisory findings → source units → final internal decision.")}
           </h2>
         </div>
 
@@ -518,13 +526,13 @@ export default function IntroPage() {
                     <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 text-[13px] font-semibold text-emerald-200 tg-tabular">
                       {s.n}
                     </span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Step</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{t(locale, "landing.workflow.step", "Step")}</span>
                   </div>
-                  <div className="mt-4 text-[15.5px] font-semibold leading-snug text-white">
-                    {s.label}
+                  <div className="mt-4 text-[15.5px] font-semibold leading-snug text-white" dir="auto">
+                    {t(locale, s.lKey, s.label)}
                   </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
-                    {s.sub}
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400" dir="auto">
+                    {t(locale, s.sKey, s.sub)}
                   </p>
                 </li>
               ))}
@@ -537,32 +545,32 @@ export default function IntroPage() {
       <section id="coverage" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Coverage</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t(locale, "landing.coverage.kicker", "Coverage")}</div>
             <h2 className="mt-3 text-[28px] font-semibold tracking-tight text-white sm:text-[36px]">
-              Findings link to approved source units.
+              {t(locale, "landing.coverage.h2", "Findings link to approved source units.")}
             </h2>
             <p className="mt-3 text-[14.5px] leading-relaxed text-slate-400">
-              The approved source documents currently live for retrieval. Source approval controls retrieval and citation eligibility only — not content approval.
+              {t(locale, "landing.coverage.p", "The approved source documents currently live for retrieval. Source approval controls retrieval and citation eligibility only — not content approval.")}
             </p>
           </div>
           <Link href="/sources" className="group inline-flex items-center gap-1.5 text-[13.5px] font-medium text-slate-300 transition-colors hover:text-white">
-            Source library
+            {t(locale, "landing.hero.sourceLibrary", "Source library")}
             <span className="transition-transform group-hover:translate-x-0.5"><IconArrow /></span>
           </Link>
         </div>
 
-        <CoverageRail />
+        <CoverageRail locale={locale} />
       </section>
 
       {/* ─── TRUST BOUNDARY ──────────────────────────────────────── */}
       <section id="boundary" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up max-w-3xl">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Trust boundary</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t(locale, "landing.boundary.kicker", "Trust boundary")}</div>
           <h2 className="mt-3 text-[28px] font-semibold tracking-tight text-white sm:text-[36px]">
-            Designed for advisory review, not a decision engine.
+            {t(locale, "landing.boundary.h2", "Designed for advisory review, not a decision engine.")}
           </h2>
           <p className="mt-3 text-[14.5px] leading-relaxed text-slate-400">
-            {`Trust Gate does not provide legal advice. Trust Gate does not publish, send, file, or authorize external use. Trust Gate does not let AI or rules make the final decision.`}
+            {t(locale, "landing.boundary.p", "Trust Gate does not provide legal advice. Trust Gate does not publish, send, file, or authorize external use. Trust Gate does not let AI or rules make the final decision.")}
           </p>
         </div>
 
@@ -577,9 +585,9 @@ export default function IntroPage() {
                 <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-900">
                   <IconCheck />
                 </span>
-                <div className="text-[14px] font-semibold text-white">{b.title}</div>
+                <div className="text-[14px] font-semibold text-white" dir="auto">{t(locale, b.tKey, b.title)}</div>
               </div>
-              <p className="mt-3 text-[13px] leading-relaxed text-slate-400">{b.body}</p>
+              <p className="mt-3 text-[13px] leading-relaxed text-slate-400" dir="auto">{t(locale, b.bKey, b.body)}</p>
             </div>
           ))}
         </div>
@@ -588,12 +596,12 @@ export default function IntroPage() {
       {/* ─── PILOT SCENARIOS ─────────────────────────────────────── */}
       <section id="pilots" className="relative z-10 mx-auto max-w-[1600px] px-6 py-12 sm:py-14 lg:px-10">
         <div className="tg-fade-up max-w-3xl">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Pilot scenarios</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t(locale, "landing.pilots.kicker", "Pilot scenarios")}</div>
           <h2 className="mt-3 text-[28px] font-semibold tracking-tight text-white sm:text-[36px]">
-            Tested against curated review scenarios.
+            {t(locale, "landing.pilots.h2", "Tested against curated review scenarios.")}
           </h2>
           <p className="mt-3 text-[14px] leading-relaxed text-slate-400">
-            A regression suite exercises representative review scenarios so advisory behavior stays consistent.
+            {t(locale, "landing.pilots.p", "A regression suite exercises representative review scenarios so advisory behavior stays consistent.")}
           </p>
         </div>
 
@@ -607,10 +615,10 @@ export default function IntroPage() {
                 <IconCheck />
               </span>
               <div className="min-w-0">
-                <div className="text-[13.5px] font-medium leading-snug text-white">{p.title}</div>
+                <div className="text-[13.5px] font-medium leading-snug text-white" dir="auto">{t(locale, p.tKey, p.title)}</div>
                 <div className="mt-1 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-500">
                   <IconClock />
-                  <span>{p.tag}</span>
+                  <span dir="auto">{t(locale, p.tagKey, p.tag)}</span>
                 </div>
               </div>
             </li>
@@ -625,12 +633,12 @@ export default function IntroPage() {
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px tg-edge-top" />
           <div className="relative flex flex-wrap items-start justify-between gap-8">
             <div className="max-w-xl">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">Ready when you are</div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{t(locale, "landing.cta.kicker", "Ready when you are")}</div>
               <h2 className="mt-3 text-[32px] font-semibold tracking-tight text-white sm:text-[40px]">
-                Try a review.
+                {t(locale, "landing.cta.h2", "Try a review.")}
               </h2>
               <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-slate-300">
-                Submit a draft. See advisory findings linked to approved source units. The final internal decision stays with a human reviewer.
+                {t(locale, "landing.cta.p", "Submit a draft. See advisory findings linked to approved source units. The final internal decision stays with a human reviewer.")}
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -638,14 +646,14 @@ export default function IntroPage() {
                 href="/review"
                 className="tg-btn-primary group inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Start review
+                {t(locale, "landing.nav.startReview", "Start review")}
                 <span className="transition-transform group-hover:translate-x-0.5"><IconArrow /></span>
               </Link>
               <Link
                 href="/dashboard"
                 className="tg-btn-ghost inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Open dashboard
+                {t(locale, "landing.nav.openDashboard", "Open dashboard")}
               </Link>
             </div>
           </div>
@@ -666,12 +674,12 @@ export default function IntroPage() {
             <TGLogo size={20} />
             <span className="font-medium text-slate-300">Trust Gate</span>
             <span className="text-slate-600">·</span>
-            <span>Compliance command center</span>
+            <span>{t(locale, "landing.nav.commandCenter", "Compliance command center")}</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="hover:text-slate-300">Dashboard</Link>
-            <Link href="/queue" className="hover:text-slate-300">Queue</Link>
-            <Link href="/sources" className="hover:text-slate-300">Sources</Link>
+            <Link href="/dashboard" className="hover:text-slate-300">{t(locale, "landing.footer.dashboard", "Dashboard")}</Link>
+            <Link href="/queue" className="hover:text-slate-300">{t(locale, "landing.footer.queue", "Queue")}</Link>
+            <Link href="/sources" className="hover:text-slate-300">{t(locale, "landing.footer.sources", "Sources")}</Link>
           </div>
         </div>
       </footer>
