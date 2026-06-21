@@ -452,16 +452,16 @@ export default function IntroPage() {
       {/* Floating glass navigation — animated: stretches in from both sides on
           arrival, slides up + fades when leaving home (see LandingTopNav). */}
       <LandingTopNav>
-        <div className="tg-glass flex items-center justify-between rounded-2xl px-3 py-2.5 sm:px-4">
+        <div className="tg-glass flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 sm:px-5">
           <div className="flex items-center gap-2.5">
             <MobileNav locale={locale} />
             <Link href="/" className="flex items-center gap-2.5 focus-visible:outline-none">
               <TGLogo />
               <div className="leading-tight">
-                <div className="text-[13px] font-semibold tracking-tight text-white">
+                <div className="text-[14px] font-semibold tracking-tight text-white">
                   Trust Gate
                 </div>
-                <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-slate-400">
+                <div className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-slate-300">
                   {t(locale, "landing.nav.commandCenter", "Compliance command center")}
                 </div>
               </div>
@@ -472,7 +472,7 @@ export default function IntroPage() {
               <Link
                 key={l.href}
                 href={l.href}
-                className="rounded-md px-3 py-1.5 text-[13px] font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+                className="rounded-lg px-3.5 py-2 text-[15px] font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {t(locale, l.tKey, l.label)}
               </Link>
@@ -482,13 +482,13 @@ export default function IntroPage() {
             <LanguageToggle locale={locale} />
             <Link
               href="/dashboard"
-              className="hidden rounded-md px-3 py-1.5 text-[13px] font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white sm:inline-flex"
+              className="hidden rounded-lg px-3.5 py-2 text-[14px] font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
             >
               {t(locale, "landing.nav.openDashboard", "Open dashboard")}
             </Link>
             <Link
               href="/review"
-              className="tg-btn-primary inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="tg-btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {t(locale, "landing.nav.startReview", "Start review")}
               <IconArrow />

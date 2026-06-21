@@ -7,6 +7,10 @@ import { LOCALE_COOKIE, type Locale } from "@/lib/i18n/strings";
 // direction/lang immediately (no flash), then refreshes so server components
 // re-render their translated strings. Only the UI language changes — retrieval
 // and AI content are unaffected.
+//
+// The label names the *other* language in the *current* page language (EN page →
+// "Arabic", AR page → "الإنجليزية") rather than in its own script, so a single
+// foreign word never sits inside an otherwise one-language bar.
 export function LanguageToggle({ locale }: { locale: Locale }) {
   const router = useRouter();
   const next: Locale = locale === "en" ? "ar" : "en";
@@ -23,12 +27,23 @@ export function LanguageToggle({ locale }: { locale: Locale }) {
     <button
       type="button"
       onClick={switchTo}
-      aria-label={
-        next === "ar" ? "التبديل إلى العربية" : "Switch to English"
-      }
-      className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[12px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+      aria-label={locale === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
+      className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-[13px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
     >
-      {locale === "en" ? "العربية" : "English"}
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4 text-slate-400"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3.5 9h17M3.5 15h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+      </svg>
+      {locale === "en" ? "Arabic" : "الإنجليزية"}
     </button>
   );
 }
