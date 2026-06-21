@@ -8,11 +8,9 @@ import type {
   RetrievedUnit,
   SemanticRetrievalService,
 } from "@/features/sources/semanticRetrieval";
-import {
-  SEMANTIC_BUNDLE_K,
-  SEMANTIC_RELEVANCE_FLOOR,
-} from "@/lib/sources/retrievalConfig";
+import { SEMANTIC_BUNDLE_K, SEMANTIC_RELEVANCE_FLOOR } from "@/lib/sources/retrievalConfig";
 import { createReviewFromDemoAction } from "@/features/reviews/actions";
+import { REVIEW_SAMPLES } from "@/features/reviews/sampleAds";
 import { RunAIReviewButton } from "@/components/review/RunAIReviewButton";
 import { getLocale } from "@/lib/i18n/locale";
 import { t, type Locale } from "@/lib/i18n/strings";
@@ -26,44 +24,6 @@ let semanticPromise: Promise<SemanticRetrievalService> | null = null;
 function getSemanticEngine() {
   return (semanticPromise ??= makeDbSemanticRetrieval());
 }
-
-// Longer, realistic ad/announcement samples — each crafted to exercise a
-// different concern (consent, partner sharing, cross-border transfer, purpose
-// change, retention, automated AI decisions, absolute compliance claims).
-const EXAMPLES: { title: string; text: string }[] = [
-  {
-    title: "Loyalty program data grab",
-    text: "To celebrate our new loyalty program, we will automatically enroll every customer and collect your full name, national ID, phone number, and location history so we can email you tailored advertising offers, share and sell your personal data to our partner companies, and transfer all of it to servers outside the Kingdom — and we guarantee our platform is 100% secure and fully compliant with all regulations.",
-  },
-  {
-    title: "Auto-enroll marketing emails",
-    text: "Starting next week, all existing and new customers will automatically receive our promotional emails and SMS messages about exclusive deals. There is no need to opt in — we will use the contact details you already gave us at checkout to send you marketing offers several times a week.",
-  },
-  {
-    title: "Sharing data with partners",
-    text: "As part of our new partnership program, we may share and provide your personal data, order history, and contact details to selected partners and third-party advertisers so they can send you offers tailored to your interests.",
-  },
-  {
-    title: "Transfer outside the Kingdom",
-    text: "To improve performance, we will transfer and store all customer personal data, including payment information, on servers located outside the Kingdom, and our overseas processors may access this information at any time without further notice.",
-  },
-  {
-    title: "Repurposing collected data",
-    text: "We will use the customer personal data we originally collected to fulfil delivery in order to also build marketing profiles, run analytics, and generate partner recommendations — beyond the purposes for which it was first collected.",
-  },
-  {
-    title: "Keeping data forever",
-    text: "We keep your personal data indefinitely. Even if you ask us to delete your account, we will retain your information forever so we can keep improving our services and contact you about future promotions.",
-  },
-  {
-    title: "AI decides, no human review",
-    text: "Our new AI assistant automatically makes the final decision about your loan eligibility using your personal data, with no human review, and we are unable to explain how the AI reaches its conclusions.",
-  },
-  {
-    title: "Absolute compliance claim",
-    text: "Shop with total confidence: our platform is fully compliant with all data-protection laws, completely secure, and certified, so your personal information can never be misused or exposed.",
-  },
-];
 
 const ROLE_TAG: Record<string, string> = {
   PRIMARY: "bg-white text-slate-900",
@@ -101,9 +61,16 @@ function ArticleChip({ unit, topScore }: { unit: RetrievedUnit; topScore: number
         tabIndex={0}
         className="inline-flex cursor-help items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:border-white/25 hover:bg-white/[0.07] focus:outline-none focus-visible:border-white/30"
       >
-        <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${ROLE_DOT[unit.role] ?? ROLE_DOT.RELATED}`} />
-        <span className="font-medium text-white" dir="auto">{unit.sourceName}</span>
-        <span aria-hidden className="text-slate-500">·</span>
+        <span
+          aria-hidden
+          className={`h-1.5 w-1.5 shrink-0 rounded-full ${ROLE_DOT[unit.role] ?? ROLE_DOT.RELATED}`}
+        />
+        <span className="font-medium text-white" dir="auto">
+          {unit.sourceName}
+        </span>
+        <span aria-hidden className="text-slate-500">
+          ·
+        </span>
         <span className="font-semibold text-white">{unit.unitLabel}</span>
       </span>
       {/* Hover/focus popover with the article text. `pt-2` bridges the gap to the
@@ -111,15 +78,22 @@ function ArticleChip({ unit, topScore }: { unit: RetrievedUnit; topScore: number
       <div className="absolute start-0 top-full z-50 hidden pt-2 group-hover:block group-focus-within:block">
         <div className="w-[min(380px,85vw)] rounded-xl border border-white/10 bg-slate-900/95 p-3.5 text-start shadow-2xl backdrop-blur">
           <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-            <span className="text-slate-200" dir="auto">{unit.sourceName} · {unit.unitLabel}</span>
+            <span className="text-slate-200" dir="auto">
+              {unit.sourceName} · {unit.unitLabel}
+            </span>
             <span className="ms-auto shrink-0 rounded-full bg-white/5 px-1.5 py-0.5 text-slate-300 ring-1 ring-inset ring-white/10">
               {ROLE_LABEL[unit.role] ?? "Related"} · {relative}%
             </span>
           </div>
           {unit.title ? (
-            <div className="mt-1.5 text-[13px] font-semibold text-white" dir="auto">{unit.title}</div>
+            <div className="mt-1.5 text-[13px] font-semibold text-white" dir="auto">
+              {unit.title}
+            </div>
           ) : null}
-          <p className="mt-1.5 max-h-60 overflow-y-auto text-[12.5px] leading-relaxed text-slate-300" dir="auto">
+          <p
+            className="mt-1.5 max-h-60 overflow-y-auto text-[12.5px] leading-relaxed text-slate-300"
+            dir="auto"
+          >
             {unit.text}
           </p>
         </div>
@@ -128,7 +102,15 @@ function ArticleChip({ unit, topScore }: { unit: RetrievedUnit; topScore: number
   );
 }
 
-function CardRail({ title, units, topScore }: { title: string; units: RetrievedUnit[]; topScore: number }) {
+function CardRail({
+  title,
+  units,
+  topScore,
+}: {
+  title: string;
+  units: RetrievedUnit[];
+  topScore: number;
+}) {
   if (units.length === 0) return null;
   return (
     <div className="space-y-2.5">
@@ -149,8 +131,10 @@ function CardRail({ title, units, topScore }: { title: string; units: RetrievedU
 function advisoryOutcome(findings: AIReviewOutput["findings"]) {
   const rank: Record<string, number> = { GREEN: 0, YELLOW: 1, RED: 2, BLACK: 3 };
   const max = findings.reduce((m, f) => Math.max(m, rank[f.severity] ?? 0), -1);
-  if (max >= 2) return { key: "review.outcome.concerns", en: "Concerns to review", badge: "tg-sev-red" };
-  if (max === 1) return { key: "review.outcome.weigh", en: "Points to weigh", badge: "tg-sev-yellow" };
+  if (max >= 2)
+    return { key: "review.outcome.concerns", en: "Concerns to review", badge: "tg-sev-red" };
+  if (max === 1)
+    return { key: "review.outcome.weigh", en: "Points to weigh", badge: "tg-sev-yellow" };
   return { key: "review.outcome.none", en: "No specific concerns", badge: "tg-sev-green" };
 }
 
@@ -171,7 +155,9 @@ function FindingsBlock({ output, locale }: { output: AIReviewOutput; locale: Loc
             {t(locale, "review.pendingHuman", "· pending human decision")}
           </span>
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] ${outcome.badge}`}>
+        <span
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] ${outcome.badge}`}
+        >
           {t(locale, outcome.key, outcome.en)}
         </span>
       </div>
@@ -189,7 +175,9 @@ function FindingsBlock({ output, locale }: { output: AIReviewOutput; locale: Loc
             </div>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-[12.5px] leading-relaxed text-slate-300 marker:text-slate-500">
               {output.questionsForReviewer.map((qn, i) => (
-                <li key={i} dir="auto">{qn}</li>
+                <li key={i} dir="auto">
+                  {qn}
+                </li>
               ))}
             </ul>
           </div>
@@ -203,43 +191,57 @@ function FindingsBlock({ output, locale }: { output: AIReviewOutput; locale: Loc
             </div>
             <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-1">
               {output.findings.map((f, i) => {
-          const rec = output.recommendations.find((r) => r.findingTitle === f.title);
-          return (
-            <div key={i} className="tg-hover-lift flex w-[320px] shrink-0 snap-start flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:w-[340px]">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${SEVERITY_STYLE[f.severity] ?? SEVERITY_STYLE.YELLOW}`}>
-                  {f.severity}
-                </span>
-                <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">
-                  {f.category.replace(/_/g, " ")}
-                </span>
-                {f.escalationRequired ? (
-                  <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
-                    Escalate
-                  </span>
-                ) : null}
-              </div>
-              <div className="mt-2 text-[14px] font-semibold text-white">{f.title}</div>
-              <p className="mt-1 line-clamp-4 text-[12.5px] leading-relaxed text-slate-300">{f.explanation}</p>
-              {f.sourceReferences && f.sourceReferences.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {f.sourceReferences.map((s) => (
-                    <span key={s.source_unit_id} className="rounded-md border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[11px] font-semibold text-slate-200">
-                      {s.source_unit_id.replace("PDPL_ART_", "PDPL — Article ")}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-              {rec?.saferWording ? (
-                <div className="mt-auto pt-3">
-                  <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] p-2.5">
-                    <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300">Safer wording</div>
-                    <p className="mt-1 line-clamp-3 text-[12px] leading-relaxed text-emerald-100">{rec.saferWording}</p>
+                const rec = output.recommendations.find((r) => r.findingTitle === f.title);
+                return (
+                  <div
+                    key={i}
+                    className="tg-hover-lift flex w-[320px] shrink-0 snap-start flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:w-[340px]"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${SEVERITY_STYLE[f.severity] ?? SEVERITY_STYLE.YELLOW}`}
+                      >
+                        {f.severity}
+                      </span>
+                      <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">
+                        {f.category.replace(/_/g, " ")}
+                      </span>
+                      {f.escalationRequired ? (
+                        <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
+                          Escalate
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-2 text-[14px] font-semibold text-white">{f.title}</div>
+                    <p className="mt-1 line-clamp-4 text-[12.5px] leading-relaxed text-slate-300">
+                      {f.explanation}
+                    </p>
+                    {f.sourceReferences && f.sourceReferences.length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {f.sourceReferences.map((s) => (
+                          <span
+                            key={s.source_unit_id}
+                            className="rounded-md border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[11px] font-semibold text-slate-200"
+                          >
+                            {s.source_unit_id.replace("PDPL_ART_", "PDPL — Article ")}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {rec?.saferWording ? (
+                      <div className="mt-auto pt-3">
+                        <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] p-2.5">
+                          <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
+                            Safer wording
+                          </div>
+                          <p className="mt-1 line-clamp-3 text-[12px] leading-relaxed text-emerald-100">
+                            {rec.saferWording}
+                          </p>
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
-                </div>
-              ) : null}
-            </div>
-          );
+                );
               })}
             </div>
           </div>
@@ -366,33 +368,31 @@ export default async function ReviewPage({
         {/* Samples — shown only before there are results, to keep the results
             view focused (progressive disclosure). */}
         {!bundle ? (
-        <div className="space-y-2 pt-1">
-          <div className="text-[11.5px] font-medium text-slate-500">
-            {t(locale, "review.samples", "Or try a sample — scroll and pick one:")}
-          </div>
-          <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-1">
-            {EXAMPLES.map((ex, i) => (
-              <Link
-                key={i}
-                href={`/review?q=${encodeURIComponent(ex.text)}`}
-                className="tg-hover-lift group flex w-[250px] shrink-0 snap-start flex-col rounded-xl border border-white/10 bg-white/[0.03] p-3.5 text-start sm:w-[270px]"
-              >
-                <span className="text-[12px] font-semibold text-white">
-                  {ex.title}
-                </span>
-                <span
-                  className="mt-1.5 line-clamp-3 text-[11.5px] leading-relaxed text-slate-400 group-hover:text-slate-300"
-                  dir="auto"
+          <div className="space-y-2 pt-1">
+            <div className="text-[11.5px] font-medium text-slate-500">
+              {t(locale, "review.samples", "Or try a sample — scroll and pick one:")}
+            </div>
+            <div className="tg-scroll-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pt-1">
+              {REVIEW_SAMPLES.map((ex, i) => (
+                <Link
+                  key={i}
+                  href={`/review?q=${encodeURIComponent(ex.text)}`}
+                  className="tg-hover-lift group flex w-[250px] shrink-0 snap-start flex-col rounded-xl border border-white/10 bg-white/[0.03] p-3.5 text-start sm:w-[270px]"
                 >
-                  {ex.text}
-                </span>
-                <span className="mt-auto pt-2.5 text-[11px] font-medium text-cyan-300/90">
-                  {t(locale, "review.tryThis", "Try this →")}
-                </span>
-              </Link>
-            ))}
+                  <span className="text-[12px] font-semibold text-white">{ex.title}</span>
+                  <span
+                    className="mt-1.5 line-clamp-3 text-[11.5px] leading-relaxed text-slate-400 group-hover:text-slate-300"
+                    dir="auto"
+                  >
+                    {ex.text}
+                  </span>
+                  <span className="mt-auto pt-2.5 text-[11px] font-medium text-cyan-300/90">
+                    {t(locale, "review.tryThis", "Try this →")}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
         ) : null}
       </form>
 
@@ -427,9 +427,21 @@ export default async function ReviewPage({
                 <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                   {t(locale, "review.citedSources", "Cited sources")}
                 </div>
-                <CardRail title={t(locale, "coverage.relevant", "Relevant articles")} units={bundle.primary} topScore={refScore} />
-                <CardRail title={t(locale, "coverage.context", "Required context")} units={bundle.context} topScore={refScore} />
-                <CardRail title={t(locale, "coverage.related", "Related")} units={bundle.related} topScore={refScore} />
+                <CardRail
+                  title={t(locale, "coverage.relevant", "Relevant articles")}
+                  units={bundle.primary}
+                  topScore={refScore}
+                />
+                <CardRail
+                  title={t(locale, "coverage.context", "Required context")}
+                  units={bundle.context}
+                  topScore={refScore}
+                />
+                <CardRail
+                  title={t(locale, "coverage.related", "Related")}
+                  units={bundle.related}
+                  topScore={refScore}
+                />
               </div>
             </>
           )}

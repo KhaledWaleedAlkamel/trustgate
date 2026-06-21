@@ -12,6 +12,8 @@ import {
   type SemanticRetrievalRepository,
   type SemanticRetrievalService,
 } from "@/features/sources/semanticRetrieval";
+import { makeTranslatingEmbedder } from "@/lib/sources/translatingEmbedder";
+import { makeDefaultQueryTranslator } from "@/lib/sources/queryTranslation";
 import type {
   CreateDependencyArgs,
   CreatePolicySourceArgs,
@@ -187,10 +189,17 @@ export const prismaSemanticRetrievalRepository: SemanticRetrievalRepository = {
 // their static import graph — keeping it out of the test suite, per the
 // embedder-isolation invariant in lib/sources/fastembedEmbedder.ts.
 export async function makeDbSemanticRetrieval(): Promise<SemanticRetrievalService> {
-  const { createFastembedEmbedder } = await import(
-    "@/lib/sources/fastembedEmbedder"
-  );
-  const embedder = await createFastembedEmbedder();
+  const { createFastembedEmbedder } = await import("@/lib/sources/fastembedEmbedder");
+  // The English-only bge model is wrapped with the Arabic-input bridge: an Arabic
+  // query is translated to English before embedding so it can match the English
+  // corpus. English queries pass straight through; translation failure falls back
+  // to the raw text. Only the query path is wrapped — document embedding (seed)
+  // stays English-only. See lib/sources/translatingEmbedder.
+  const base = await createFastembedEmbedder();
+  const embedder = makeTranslatingEmbedder({
+    base,
+    translate: makeDefaultQueryTranslator(),
+  });
   return makeSemanticRetrieval({ embedder, repo: prismaSemanticRetrievalRepository });
 }
 
