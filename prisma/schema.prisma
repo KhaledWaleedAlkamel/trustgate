@@ -258,6 +258,12 @@ model SourceUnit {
   unitLabel       String
   title           String
   text            String               @db.Text
+  // Parallel Arabic title/text for the SAME article (Phase 2 bilingual
+  // citations). Null until backfilled from the official Arabic edition. The
+  // English text/title stay the embedded + matched fields; these are display
+  // only, shown when the reviewed ad is Arabic. See lib/sources/localizedUnit.
+  titleAr         String?
+  textAr          String?              @db.Text
   unitType        String   // ARTICLE / SECTION / CHAPTER / CLAUSE / DEFINITIONS / EXAMPLE / EXCEPTION / CONTROL / PARAGRAPH_GROUP / COMBINED_UNIT / CROSS_LAW_CONTEXT
   legalWeight     String   // BINDING / INTERPRETIVE / ILLUSTRATIVE / INTERNAL_POLICY / CONTEXT_ONLY
   pageStart       Int?

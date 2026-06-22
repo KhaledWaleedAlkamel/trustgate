@@ -13,6 +13,8 @@ import { createReviewFromDemoAction } from "@/features/reviews/actions";
 import { REVIEW_SAMPLES } from "@/features/reviews/sampleAds";
 import { RunAIReviewButton } from "@/components/review/RunAIReviewButton";
 import { getLocale } from "@/lib/i18n/locale";
+import { detectContentLanguage, type ContentLanguage } from "@/lib/sources/detectContentLanguage";
+import { unitText, unitTitle } from "@/lib/sources/localizedUnit";
 import { t, type Locale } from "@/lib/i18n/strings";
 
 export const dynamic = "force-dynamic";
@@ -53,8 +55,20 @@ const SEVERITY_STYLE: Record<string, string> = {
 // citations stays scannable instead of becoming a wall of text. The popover is
 // rendered inside a non-clipping wrap container (see CardRail) so it isn't cut
 // off the way an absolute popover would be inside an overflow scroll rail.
-function ArticleChip({ unit, topScore }: { unit: RetrievedUnit; topScore: number }) {
+function ArticleChip({
+  unit,
+  topScore,
+  lang,
+}: {
+  unit: RetrievedUnit;
+  topScore: number;
+  lang: ContentLanguage;
+}) {
   const relative = topScore > 0 ? Math.round((unit.score / topScore) * 100) : 0;
+  // The cited TEXT follows the language of the ad under review (Arabic ad → the
+  // binding Arabic article), falling back to English when no Arabic is stored.
+  const citedTitle = unitTitle(unit, lang);
+  const citedText = unitText(unit, lang);
   return (
     <div className="group relative inline-block">
       <span
@@ -85,16 +99,16 @@ function ArticleChip({ unit, topScore }: { unit: RetrievedUnit; topScore: number
               {ROLE_LABEL[unit.role] ?? "Related"} · {relative}%
             </span>
           </div>
-          {unit.title ? (
+          {citedTitle ? (
             <div className="mt-1.5 text-[13px] font-semibold text-white" dir="auto">
-              {unit.title}
+              {citedTitle}
             </div>
           ) : null}
           <p
             className="mt-1.5 max-h-60 overflow-y-auto text-[12.5px] leading-relaxed text-slate-300"
             dir="auto"
           >
-            {unit.text}
+            {citedText}
           </p>
         </div>
       </div>
@@ -106,10 +120,12 @@ function CardRail({
   title,
   units,
   topScore,
+  lang,
 }: {
   title: string;
   units: RetrievedUnit[];
   topScore: number;
+  lang: ContentLanguage;
 }) {
   if (units.length === 0) return null;
   return (
@@ -119,7 +135,7 @@ function CardRail({
       </div>
       <div className="flex flex-wrap gap-2">
         {units.map((u) => (
-          <ArticleChip key={`${u.role}-${u.unitKey}`} unit={u} topScore={topScore} />
+          <ArticleChip key={`${u.role}-${u.unitKey}`} unit={u} topScore={topScore} lang={lang} />
         ))}
       </div>
     </div>
@@ -268,6 +284,9 @@ export default async function ReviewPage({
   searchParams: { q?: string; review?: string };
 }) {
   const q = typeof searchParams.q === "string" ? searchParams.q : "";
+  // Citation display language follows the AD, not the UI toggle: an Arabic ad
+  // gets Arabic article text (when available), an English ad gets English.
+  const contentLang: ContentLanguage = detectContentLanguage(q);
   const wantReview = searchParams.review === "1";
 
   const locale = getLocale();
@@ -355,14 +374,11 @@ export default async function ReviewPage({
           <button type="submit" className={PRIMARY_BTN}>
             {t(locale, "review.button", "Review")}
           </button>
-          {/* Retrieval currently matches English source text only. */}
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] text-amber-300/80">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-400/80" />
-            {t(
-              locale,
-              "review.englishOnly",
-              "Note: retrieval matches English text only at this time.",
-            )}
+          {/* Arabic input is translated for matching; Arabic ads get Arabic
+              citations where the source has Arabic text, else English. */}
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] text-emerald-300/80">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+            {t(locale, "review.langNote", "Arabic and English input are both supported.")}
           </span>
         </div>
         {/* Samples — shown only before there are results, to keep the results
@@ -431,16 +447,19 @@ export default async function ReviewPage({
                   title={t(locale, "coverage.relevant", "Relevant articles")}
                   units={bundle.primary}
                   topScore={refScore}
+                  lang={contentLang}
                 />
                 <CardRail
                   title={t(locale, "coverage.context", "Required context")}
                   units={bundle.context}
                   topScore={refScore}
+                  lang={contentLang}
                 />
                 <CardRail
                   title={t(locale, "coverage.related", "Related")}
                   units={bundle.related}
                   topScore={refScore}
+                  lang={contentLang}
                 />
               </div>
             </>

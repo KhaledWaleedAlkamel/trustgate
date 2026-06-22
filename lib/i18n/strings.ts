@@ -2,9 +2,9 @@
  * UI string dictionary (English).
  *
  * Foundation for bilingual support: chrome strings live here instead of being
- * scattered inline, so adding an Arabic locale later is a new file + a locale
- * switch — no page edits. Arabic is currently INPUT-ONLY (users paste Arabic
- * content; the UI chrome stays English), so there is no `ar` map yet.
+ * scattered inline, so the Arabic UI is a parallel map (AR below) selected by a
+ * locale switch — no page edits. Arabic input retrieval (translation bridge) and
+ * Arabic citations (textAr) are wired separately from this chrome dictionary.
  *
  * Pages adopt this incrementally; the home/demo page is the reference.
  */
@@ -55,8 +55,9 @@ export type Strings = typeof strings;
 // Arabic UI translations keyed by a stable id. English is passed inline at each
 // call site as the fallback via `t(locale, key, "English")`, so (a) untranslated
 // keys gracefully render English, and (b) the English literals stay in the
-// component source (the string-content tests keep passing). Only the UI chrome
-// is translated; retrieval/AI content is unaffected (retrieval is English-only).
+// component source (the string-content tests keep passing). This map is UI chrome
+// only; Arabic input retrieval and Arabic citations are handled elsewhere
+// (lib/sources/translatingEmbedder, lib/sources/localizedUnit).
 export type Locale = "en" | "ar";
 export const LOCALE_COOKIE = "tg_locale";
 
@@ -81,15 +82,13 @@ export const AR: Record<string, string> = {
   "lang.switchToEnglish": "English",
   // Review page
   "review.title": "المراجعة",
-  "review.subtitle":
-    "الصق إعلانًا أو بيانًا للتحقق منه مقابل المصادر المعتمدة.",
+  "review.subtitle": "الصق إعلانًا أو بيانًا للتحقق منه مقابل المصادر المعتمدة.",
   "review.badge": "على الجهاز · استشارة الذكاء الاصطناعي",
   "review.button": "مراجعة",
   "review.placeholder": "الصق النص المراد فحصه…",
   "review.samples": "أو جرّب نموذجًا — مرّر واختر واحدًا:",
   "review.tryThis": "جرّب هذا ←",
-  "review.englishOnly":
-    "ملاحظة: يطابق الاسترجاع النص الإنجليزي فقط في الوقت الحالي.",
+  "review.langNote": "يُدعم الإدخال بالعربية والإنجليزية.",
   "review.reviewedEmpty": "لم يُعثر على مخاوف محتملة",
   "review.save.title": "حفظ كسجل مراجعة",
   "review.save.desc":
@@ -179,17 +178,14 @@ export const AR: Record<string, string> = {
   "landing.boundary.p":
     "لا يقدّم Trust Gate استشارة قانونية. لا ينشر أو يرسل أو يودع أو يصرّح بالاستخدام الخارجي. ولا يدع الذكاء الاصطناعي أو القواعد تتخذ القرار النهائي.",
   "landing.boundary.b1t": "دعم المراجعة فقط",
-  "landing.boundary.b1b":
-    "نتائج استشارية. لا نشر أو إرسال أو إيداع أو تصريح بالاستخدام الخارجي.",
+  "landing.boundary.b1b": "نتائج استشارية. لا نشر أو إرسال أو إيداع أو تصريح بالاستخدام الخارجي.",
   "landing.boundary.b2t": "قرار بشري مطلوب",
-  "landing.boundary.b2b":
-    "تبقى كل مراجعة بانتظار القرار الداخلي النهائي لمراجع بشري.",
+  "landing.boundary.b2b": "تبقى كل مراجعة بانتظار القرار الداخلي النهائي لمراجع بشري.",
   "landing.boundary.b3t": "ليست استشارة قانونية",
   "landing.boundary.b3b":
     "لا يقدّم Trust Gate استشارة قانونية ولا يدع الذكاء الاصطناعي أو القواعد تتخذ القرار النهائي.",
   "landing.boundary.b4t": "ليست موافقة امتثال",
-  "landing.boundary.b4b":
-    "تتحكم موافقة المصدر في أهلية الاسترجاع والاستشهاد فقط.",
+  "landing.boundary.b4b": "تتحكم موافقة المصدر في أهلية الاسترجاع والاستشهاد فقط.",
   "landing.pilots.kicker": "السيناريوهات التجريبية",
   "landing.pilots.h2": "مُختبر مقابل سيناريوهات مراجعة منسقة.",
   "landing.pilots.p":

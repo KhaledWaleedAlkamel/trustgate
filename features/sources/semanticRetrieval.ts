@@ -23,6 +23,8 @@ export interface RetrievalUnit {
   unitLabel: string;
   title: string;
   text: string;
+  titleAr?: string | null;
+  textAr?: string | null;
   legalWeight: string;
   topicTags: string[];
   isGlobalContext: boolean;
@@ -41,10 +43,7 @@ export interface SemanticRetrievalRepository {
   listOutgoingDependencies(fromUnitId: string): Promise<RetrievalEdge[]>;
   // APPROVED + ACTIVE + in-org, or null — so expansion cannot pull a DRAFT /
   // cross-org / out-of-force unit into the bundle.
-  findCandidateUnitByIdInOrg(
-    unitId: string,
-    organizationId: string,
-  ): Promise<RetrievalUnit | null>;
+  findCandidateUnitByIdInOrg(unitId: string, organizationId: string): Promise<RetrievalUnit | null>;
 }
 
 export interface SemanticRetrievalInput {
@@ -75,6 +74,8 @@ export interface RetrievedUnit {
   unitLabel: string;
   title: string;
   text: string;
+  titleAr?: string | null;
+  textAr?: string | null;
   sourceName: string;
   legalWeight: string;
   isGlobalContext: boolean;
@@ -104,21 +105,13 @@ const WEIGHT_PRIOR: Record<string, number> = {
   CONTEXT_ONLY: 0,
 };
 
-const REQUIRED_CONTEXT_RELATIONS = new Set([
-  "DEFINES",
-  "DEPENDS_ON",
-  "CONTEXT_FOR",
-]);
+const REQUIRED_CONTEXT_RELATIONS = new Set(["DEFINES", "DEPENDS_ON", "CONTEXT_FOR"]);
 
 function weightPrior(weight: string): number {
   return WEIGHT_PRIOR[weight] ?? 0;
 }
 
-function toRetrieved(
-  unit: RetrievalUnit,
-  role: CitationRole,
-  score: number,
-): RetrievedUnit {
+function toRetrieved(unit: RetrievalUnit, role: CitationRole, score: number): RetrievedUnit {
   return {
     role,
     score,
@@ -127,6 +120,8 @@ function toRetrieved(
     unitLabel: unit.unitLabel,
     title: unit.title,
     text: unit.text,
+    titleAr: unit.titleAr,
+    textAr: unit.textAr,
     sourceName: unit.sourceName,
     legalWeight: unit.legalWeight,
     isGlobalContext: unit.isGlobalContext,
@@ -140,31 +135,23 @@ export function makeSemanticRetrieval(deps: {
   const { embedder, repo } = deps;
 
   return {
-    async retrieveBundle(
-      input: SemanticRetrievalInput,
-    ): Promise<RetrievalBundle> {
+    async retrieveBundle(input: SemanticRetrievalInput): Promise<RetrievalBundle> {
       const k = input.k ?? DEFAULT_K;
       const queryVec = await embedder.embed(input.text);
 
-      const candidates = await repo.listCandidateUnitsInOrg(
-        input.organizationId,
-      );
+      const candidates = await repo.listCandidateUnitsInOrg(input.organizationId);
 
       // Score = cosine + soft weight prior. Keep only units with real semantic
       // overlap (cosine > 0) and above the relevance floor — below the floor the
       // text has no relevant source (no likely violation), so it is gated out.
       const minScore = input.minScore ?? 0;
       const boostTopics =
-        input.boostTopics && input.boostTopics.length > 0
-          ? new Set(input.boostTopics)
-          : null;
+        input.boostTopics && input.boostTopics.length > 0 ? new Set(input.boostTopics) : null;
       const scored = candidates
         .map((unit) => {
           const cosine = cosineSimilarity(queryVec, unit.embedding);
           const boost =
-            boostTopics && unit.topicTags.some((t) => boostTopics.has(t))
-              ? CATEGORY_BOOST
-              : 0;
+            boostTopics && unit.topicTags.some((t) => boostTopics.has(t)) ? CATEGORY_BOOST : 0;
           return {
             unit,
             cosine,
@@ -203,10 +190,7 @@ export function makeSemanticRetrieval(deps: {
           if (primaryIds.has(edge.toUnitId)) continue;
           const isContext = REQUIRED_CONTEXT_RELATIONS.has(edge.relation);
           if (!isContext && contextById.has(edge.toUnitId)) continue;
-          const target = await repo.findCandidateUnitByIdInOrg(
-            edge.toUnitId,
-            input.organizationId,
-          );
+          const target = await repo.findCandidateUnitByIdInOrg(edge.toUnitId, input.organizationId);
           if (!target) continue; // not APPROVED / ACTIVE / in-org
           if (isContext) {
             relatedById.delete(target.id); // promote related -> context
@@ -217,8 +201,7 @@ export function makeSemanticRetrieval(deps: {
         }
       }
 
-      const scoreFor = (unit: RetrievalUnit) =>
-        cosineSimilarity(queryVec, unit.embedding);
+      const scoreFor = (unit: RetrievalUnit) => cosineSimilarity(queryVec, unit.embedding);
 
       return {
         primary: primaries.map((s) => toRetrieved(s.unit, "PRIMARY", s.total)),

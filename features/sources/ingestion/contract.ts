@@ -51,17 +51,9 @@ export const DependencyRelationSchema = z.enum([
 //   SEMANTIC           — no textual reference, but the meaning overlaps; surfaced
 //                        by embeddings.
 //   MANUAL             — added by a human reviewer.
-export const EdgeOriginSchema = z.enum([
-  "EXPLICIT_REFERENCE",
-  "SEMANTIC",
-  "MANUAL",
-]);
+export const EdgeOriginSchema = z.enum(["EXPLICIT_REFERENCE", "SEMANTIC", "MANUAL"]);
 
-export const LifecycleStatusSchema = z.enum([
-  "ACTIVE",
-  "REPEALED",
-  "SUPERSEDED",
-]);
+export const LifecycleStatusSchema = z.enum(["ACTIVE", "REPEALED", "SUPERSEDED"]);
 
 export const TopicTagSchema = z
   .string()
@@ -81,6 +73,11 @@ export const SourceUnitDraftSchema = z.object({
   unitLabel: z.string().min(1),
   title: z.string().min(1),
   text: z.string().min(1),
+  // Parallel Arabic title/text (Phase 2 bilingual citations). Optional — a unit
+  // is fully valid English-only; Arabic is backfilled per doc from the official
+  // Arabic edition. Display-only; never embedded.
+  titleAr: z.string().optional(),
+  textAr: z.string().optional(),
   unitType: UnitTypeSchema,
   legalWeight: LegalWeightSchema,
   topicTags: z.array(TopicTagSchema),
@@ -136,9 +133,7 @@ export function validateIngestionDraft(draft: IngestionDocumentDraft): string[] 
     for (const dep of unit.dependencies) {
       if (dep.crossDoc) continue; // resolved against other documents, not here
       if (!seen.has(dep.toUnitKey)) {
-        errors.push(
-          `unresolved dependency: ${unit.unitKey} -> ${dep.toUnitKey} (${dep.relation})`,
-        );
+        errors.push(`unresolved dependency: ${unit.unitKey} -> ${dep.toUnitKey} (${dep.relation})`);
       }
     }
   }

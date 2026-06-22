@@ -19,10 +19,7 @@
 import type { SessionUser } from "@/lib/auth/session";
 import { assertRole, hasAtLeastRole } from "@/lib/security/roles";
 import type { AuditLogger } from "@/lib/audit/log";
-import {
-  validateIngestionDraft,
-  type IngestionDocumentDraft,
-} from "./contract";
+import { validateIngestionDraft, type IngestionDocumentDraft } from "./contract";
 
 export interface PersistedUnit {
   id: string;
@@ -55,6 +52,8 @@ export interface CreateUnitArgs {
   unitLabel: string;
   title: string;
   text: string;
+  titleAr?: string;
+  textAr?: string;
   unitType: string;
   legalWeight: string;
   topicTags: string[];
@@ -80,14 +79,8 @@ export interface IngestionRepository {
   createPolicySource(args: CreatePolicySourceArgs): Promise<{ id: string }>;
   createUnit(args: CreateUnitArgs): Promise<PersistedUnit>;
   createDependency(args: CreateDependencyArgs): Promise<void>;
-  listUnitsBySourceInOrg(
-    organizationId: string,
-    sourceKey: string,
-  ): Promise<PersistedUnit[]>;
-  setUnitApproval(
-    unitId: string,
-    status: PersistedUnit["approvalStatus"],
-  ): Promise<void>;
+  listUnitsBySourceInOrg(organizationId: string, sourceKey: string): Promise<PersistedUnit[]>;
+  setUnitApproval(unitId: string, status: PersistedUnit["approvalStatus"]): Promise<void>;
 }
 
 export interface IngestionDeps {
@@ -104,10 +97,7 @@ export function makeIngestionService(deps: IngestionDeps) {
   const { repo, audit } = deps;
 
   return {
-    async persistDraft(
-      user: SessionUser,
-      draft: IngestionDocumentDraft,
-    ): Promise<PersistResult> {
+    async persistDraft(user: SessionUser, draft: IngestionDocumentDraft): Promise<PersistResult> {
       if (!hasAtLeastRole(user, "CONTRIBUTOR")) {
         throw new Error("FORBIDDEN_ROLE");
       }
@@ -118,10 +108,7 @@ export function makeIngestionService(deps: IngestionDeps) {
       }
 
       // Idempotent: a document already ingested in this org is left untouched.
-      const existing = await repo.findPolicySourceByKeyInOrg(
-        user.organizationId,
-        draft.sourceKey,
-      );
+      const existing = await repo.findPolicySourceByKeyInOrg(user.organizationId, draft.sourceKey);
       if (existing) return { created: 0, skipped: true };
 
       const policySource = await repo.createPolicySource({
@@ -148,6 +135,8 @@ export function makeIngestionService(deps: IngestionDeps) {
           unitLabel: unit.unitLabel,
           title: unit.title,
           text: unit.text,
+          titleAr: unit.titleAr,
+          textAr: unit.textAr,
           unitType: unit.unitType,
           legalWeight: unit.legalWeight,
           topicTags: unit.topicTags,
@@ -189,18 +178,11 @@ export function makeIngestionService(deps: IngestionDeps) {
       return { created: draft.units.length, skipped: false };
     },
 
-    async approveUnits(
-      user: SessionUser,
-      sourceKey: string,
-      unitKeys: string[],
-    ): Promise<number> {
+    async approveUnits(user: SessionUser, sourceKey: string, unitKeys: string[]): Promise<number> {
       assertRole(user, ["ADMIN", "REVIEWER"]);
 
       const wanted = new Set(unitKeys);
-      const units = await repo.listUnitsBySourceInOrg(
-        user.organizationId,
-        sourceKey,
-      );
+      const units = await repo.listUnitsBySourceInOrg(user.organizationId, sourceKey);
 
       let approved = 0;
       for (const unit of units) {
