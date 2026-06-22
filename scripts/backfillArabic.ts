@@ -13,8 +13,9 @@ import { PDPL_DRAFT } from "@/features/sources/ingestion/fixtures/pdpl";
 import { PDPL_IR_DRAFT } from "@/features/sources/ingestion/fixtures/pdplImplementingRegulation";
 import { NCA_ECC_DRAFT } from "@/features/sources/ingestion/fixtures/ncaEcc";
 import { ECL_DRAFT } from "@/features/sources/ingestion/fixtures/ecommerceLawFull";
+import { GENAI_DRAFT } from "@/features/sources/ingestion/fixtures/genaiGuidelines";
 
-const DRAFTS = [PDPL_DRAFT, PDPL_IR_DRAFT, NCA_ECC_DRAFT, ECL_DRAFT];
+const DRAFTS = [PDPL_DRAFT, PDPL_IR_DRAFT, NCA_ECC_DRAFT, ECL_DRAFT, GENAI_DRAFT];
 
 async function main() {
   for (const draft of DRAFTS) {
