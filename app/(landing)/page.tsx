@@ -20,28 +20,6 @@ const NAV_LINKS: { href: string; label: string; tKey: string }[] = [
   { href: "#pilots", label: "Pilots", tKey: "landing.nav.pilots" },
 ];
 
-const HERO_METRICS: { k: string; v: string; kKey: string; vKey?: string }[] = [
-  { k: "Review modes", v: "4", kKey: "landing.metric.modes" },
-  {
-    k: "Source documents",
-    v: "5 live",
-    kKey: "landing.metric.docs",
-    vKey: "landing.metric.docsVal",
-  },
-  {
-    k: "Pilot scenarios",
-    v: "4 tested",
-    kKey: "landing.metric.pilots",
-    vKey: "landing.metric.pilotsVal",
-  },
-  {
-    k: "Final decision",
-    v: "Human",
-    kKey: "landing.metric.decision",
-    vKey: "landing.metric.decisionVal",
-  },
-];
-
 const WORKFLOW: { n: string; label: string; sub: string; lKey: string; sKey: string }[] = [
   {
     n: "01",
@@ -204,6 +182,51 @@ async function loadCoverageCards(): Promise<{
   } catch {
     return { cards: COVERAGE_FALLBACK, live: false, total: 0 };
   }
+}
+
+// Hero stat strip — LIVE counts from the same ingested corpus the Coverage rail
+// reads (falls back to the static snapshot when there's no DB session, e.g. a
+// logged-out landing visitor), so the numbers are grounded, never hardcoded.
+// Three stats; values are bottom-aligned (mt-auto in equal-height grid cells) so
+// a two-line label like "Source documents" can't push its number out of line.
+async function HeroMetrics({ locale }: { locale: Locale }) {
+  const { cards } = await loadCoverageCards();
+  const docCount = cards.length;
+  const articleCount = cards.reduce((n, c) => n + (Number(c.units) || 0), 0);
+  const metrics: { kKey: string; k: string; v: string }[] = [
+    {
+      kKey: "landing.metric.docs",
+      k: "Source documents",
+      v: `${docCount} ${t(locale, "landing.metric.live", "live")}`,
+    },
+    {
+      kKey: "landing.metric.articles",
+      k: "Total articles",
+      v: String(articleCount),
+    },
+    {
+      kKey: "landing.metric.decision",
+      k: "Final decision",
+      v: t(locale, "landing.metric.decisionVal", "Human"),
+    },
+  ];
+  return (
+    <div className="tg-fade-up tg-delay-4 mt-12 grid max-w-xl grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/5">
+      {metrics.map((m) => (
+        <div key={m.k} className="flex flex-col bg-slate-950/40 px-4 py-3.5 backdrop-blur-sm">
+          <div className="text-[10px] font-semibold uppercase leading-[1.3] tracking-[0.16em] text-slate-500">
+            {t(locale, m.kKey, m.k)}
+          </div>
+          <div
+            className="tg-tabular mt-auto pt-2 text-lg font-semibold tracking-tight text-white"
+            dir="auto"
+          >
+            {m.v}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // Async server child so IntroPage itself stays a thin, synchronous component.
@@ -565,18 +588,7 @@ export default function IntroPage() {
               </Link>
             </div>
 
-            <div className="tg-fade-up tg-delay-4 mt-12 grid max-w-2xl grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/5 sm:grid-cols-4">
-              {HERO_METRICS.map((m) => (
-                <div key={m.k} className="bg-slate-950/40 px-4 py-3.5 backdrop-blur-sm">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                    {t(locale, m.kKey, m.k)}
-                  </div>
-                  <div className="mt-1 text-lg font-semibold tracking-tight text-white tg-tabular">
-                    {m.vKey ? t(locale, m.vKey, m.v) : m.v}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <HeroMetrics locale={locale} />
           </div>
 
           {/* Cockpit preview */}
