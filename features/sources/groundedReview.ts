@@ -37,6 +37,9 @@ export interface GroundedReviewInput {
   organizationId?: string;
   k?: number;
   minScore?: number;
+  // Advisory output language — follows the reviewed content (Arabic ad → Arabic
+  // advisory). Passed straight to the provider. Omitted = English.
+  language?: "en" | "ar";
 }
 
 export interface GroundedReviewResult {
@@ -83,6 +86,7 @@ export async function runGroundedReview(
     audience: input.audience ?? null,
     ruleFindings: [],
     approvedSourceUnits,
+    language: input.language,
   };
 
   const result = await deps.provider.run(providerInput);

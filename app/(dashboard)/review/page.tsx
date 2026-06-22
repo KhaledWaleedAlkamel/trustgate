@@ -314,6 +314,7 @@ export default async function ReviewPage({
             organizationId: DEMO_ORG_ID,
             k: SEMANTIC_BUNDLE_K,
             minScore: SEMANTIC_RELEVANCE_FLOOR,
+            language: contentLang,
           },
         );
         review = result.output;

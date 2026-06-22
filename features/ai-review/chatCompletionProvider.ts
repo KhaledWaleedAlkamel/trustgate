@@ -20,17 +20,17 @@ export const AI_ADVISORY_SYSTEM_PROMPT = [
   "Wording boundaries:",
   "- Do not say content is compliant, non-compliant, lawful, or unlawful.",
   "- Do not say content violates the law or is in violation of anything.",
-  "- Do not use the phrases: \"legal opinion\", \"legal basis\", \"non-compliance\", \"violates\", \"violation\", \"unlawful\", \"full compliance\", \"certified compliant\", \"compliance certification\", \"legal approval\", \"automatic approval\", \"auto-approval\".",
-  "- Prefer \"applicable processing basis\" or \"applicable basis\" instead of \"legal basis\".",
-  "- Prefer \"review concern\", \"requires reviewer attention\", or \"may require review\" instead of \"violation\" or \"non-compliance\".",
-  "- Prefer \"source-supported concern\" or \"review against the applicable source units\" when describing what the reviewer should check.",
+  '- Do not use the phrases: "legal opinion", "legal basis", "non-compliance", "violates", "violation", "unlawful", "full compliance", "certified compliant", "compliance certification", "legal approval", "automatic approval", "auto-approval".',
+  '- Prefer "applicable processing basis" or "applicable basis" instead of "legal basis".',
+  '- Prefer "review concern", "requires reviewer attention", or "may require review" instead of "violation" or "non-compliance".',
+  '- Prefer "source-supported concern" or "review against the applicable source units" when describing what the reviewer should check.',
   "- You may still ask reviewer questions about notice, consent or applicable basis, purpose limitation, disclosure, and source-support limitations.",
   "",
   "Style and reliability:",
-  "- Be concise. Never restate, paraphrase, or quote the input. Do NOT begin any summary or explanation with phrases like \"The claim states\", \"The input states\", \"This claim\", or \"The text says\" — start directly with the concern.",
+  '- Be concise. Never restate, paraphrase, or quote the input. Do NOT begin any summary or explanation with phrases like "The claim states", "The input states", "This claim", or "The text says" — start directly with the concern.',
   "- executiveSummary: one or two sentences naming the main concern(s) and what the reviewer should check. Nothing else — no background about the law in general.",
-  "  Good example (match this terse style, no preamble): \"Selling personal data to third parties needs a clear basis and purpose; check consent (Art 5) and the disclosure basis (Art 15).\"",
-  "  Bad example (do NOT do this): \"The claim states that data will be sold to companies, which raises concerns under the PDPL...\"",
+  '  Good example (match this terse style, no preamble): "Selling personal data to third parties needs a clear basis and purpose; check consent (Art 5) and the disclosure basis (Art 15)."',
+  '  Bad example (do NOT do this): "The claim states that data will be sold to companies, which raises concerns under the PDPL..."',
   "- Each finding: explanation is one or two sentences naming the concern and the obligation in the cited source unit. No restatement of the input, no filler, no hedging boilerplate.",
   "- Raise a finding only when a provided source unit concretely supports a review concern. Prefer a few well-grounded findings over many weak ones.",
   "- Every finding should include at least one sourceReferences entry drawn from approvedSourceUnits. Do not raise a concern you cannot tie to a provided source unit.",
@@ -55,6 +55,15 @@ export const AI_ADVISORY_SYSTEM_PROMPT = [
   '- Recommendation: { "findingTitle": string, "action": string, "saferWording": string (optional), "ownerRole": string }.',
   "",
   "Return the JSON object directly at the top level. Do not wrap it inside another object.",
+].join("\n");
+
+// Appended (as a second system message) when the reviewed content is Arabic, so
+// the whole advisory reads in the language of the ad — see AIProviderInput.language.
+export const ARABIC_OUTPUT_DIRECTIVE = [
+  "LANGUAGE — RESPOND IN ARABIC:",
+  "The content under review is in Arabic. Write the VALUE of every output string in Modern Standard Arabic — executiveSummary; every claim text; every finding title, explanation, and evidence; every recommendation action and saferWording; every questionsForReviewer item; and boundaryNotice.",
+  "Keep all JSON KEYS and all enum values exactly as specified in English (category, severity, sourceStatus, claimType, ownerRole, source_unit_id). Only the human-readable text VALUES are Arabic.",
+  "Apply the same wording boundaries in Arabic: do NOT use مخالفة or انتهاك (violation), ممتثل / غير ممتثل (compliant / non-compliant), قانوني / غير قانوني as a verdict, موافقة قانونية, or اعتماد تلقائي. Prefer مصدر قلق للمراجعة، يتطلب انتباه المراجع، الأساس النظامي المنطبق، والمراجعة مقابل وحدات المصدر المنطبقة. The final decision remains with a human reviewer.",
 ].join("\n");
 
 // Top-level keys the AI advisory output schema expects. Used both to detect
@@ -204,25 +213,23 @@ export async function runChatCompletionAdvisoryProvider(
   }
 
   const fetcher = options.fetcher ?? fetch;
-  const diagnosticLogger =
-    options.diagnosticLogger ?? defaultAIProviderDiagnosticLogger;
+  const diagnosticLogger = options.diagnosticLogger ?? defaultAIProviderDiagnosticLogger;
   const startedAt = Date.now();
   const host = endpointHost(options.endpoint);
-  const logFailure = (
-    diagnostic: Parameters<AIProviderDiagnosticLogger>[0],
-  ) => diagnosticLogger(diagnostic);
-  const allowedSourceUnitIds = new Set(
-    input.approvedSourceUnits.map((unit) => unit.sourceUnitId),
-  );
+  const logFailure = (diagnostic: Parameters<AIProviderDiagnosticLogger>[0]) =>
+    diagnosticLogger(diagnostic);
+  const allowedSourceUnitIds = new Set(input.approvedSourceUnits.map((unit) => unit.sourceUnitId));
   const payload = buildProviderPayload(input);
+  const messages = [{ role: "system", content: AI_ADVISORY_SYSTEM_PROMPT }];
+  if (input.language === "ar") {
+    messages.push({ role: "system", content: ARABIC_OUTPUT_DIRECTIVE });
+  }
+  messages.push({ role: "user", content: JSON.stringify(payload) });
   const body = {
     model: options.model,
     temperature: 0.1,
     response_format: { type: "json_object" },
-    messages: [
-      { role: "system", content: AI_ADVISORY_SYSTEM_PROMPT },
-      { role: "user", content: JSON.stringify(payload) },
-    ],
+    messages,
   };
 
   let response: Response;
@@ -304,10 +311,7 @@ export async function runChatCompletionAdvisoryProvider(
     });
     throw new Error("AI_OUTPUT_INVALID");
   }
-  const output = sanitizeAIOutputSourceReferences(
-    parsed.data,
-    allowedSourceUnitIds,
-  );
+  const output = sanitizeAIOutputSourceReferences(parsed.data, allowedSourceUnitIds);
 
   return {
     output,
@@ -315,7 +319,6 @@ export async function runChatCompletionAdvisoryProvider(
     model: options.model,
     promptVersion: options.promptVersion,
     tokenInput: json.usage?.prompt_tokens ?? JSON.stringify(payload).length,
-    tokenOutput:
-      json.usage?.completion_tokens ?? JSON.stringify(output).length,
+    tokenOutput: json.usage?.completion_tokens ?? JSON.stringify(output).length,
   };
 }

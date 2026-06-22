@@ -6,11 +6,7 @@ import {
   DeepSeekAdvisoryProvider,
 } from "../deepseekProvider";
 import { mockAIProvider } from "../mockProvider";
-import {
-  aiProviderDisplayName,
-  getAIProviderConfig,
-  makeDefaultAIProvider,
-} from "../provider";
+import { aiProviderDisplayName, getAIProviderConfig, makeDefaultAIProvider } from "../provider";
 import {
   OPENAI_PROVIDER_PROMPT_VERSION,
   OPENAI_SYSTEM_PROMPT,
@@ -43,10 +39,7 @@ function validOutput() {
         title: "Personal data safeguards claim needs review",
         explanation: "Review support only.",
         escalationRequired: false,
-        sourceReferences: [
-          { source_unit_id: "su_allowed" },
-          { source_unit_id: "su_invented" },
-        ],
+        sourceReferences: [{ source_unit_id: "su_allowed" }, { source_unit_id: "su_invented" }],
       },
     ],
     recommendations: [],
@@ -73,8 +66,7 @@ const input: AIProviderInput = {
           unitKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
           title: "Security safeguards",
           sourceName: "Personal Data Protection Law",
-          citationLabel:
-            "Personal Data Protection Law · Article 19 — Security safeguards",
+          citationLabel: "Personal Data Protection Law · Article 19 — Security safeguards",
           text: "Approved source unit text.",
         },
       ],
@@ -86,8 +78,7 @@ const input: AIProviderInput = {
       unitKey: "PDPL_ARTICLE_19_SECURITY_SAFEGUARDS",
       title: "Security safeguards",
       sourceName: "Personal Data Protection Law",
-      citationLabel:
-        "Personal Data Protection Law · Article 19 — Security safeguards",
+      citationLabel: "Personal Data Protection Law · Article 19 — Security safeguards",
       text: "Approved source unit text.",
     },
   ],
@@ -121,9 +112,7 @@ describe("AI provider configuration", () => {
     resetEnvCacheForTests();
     expect(makeDefaultAIProvider(env())).toBe(mockAIProvider);
     resetEnvCacheForTests();
-    expect(aiProviderDisplayName(getAIProviderConfig(env()))).toBe(
-      "Mock advisory provider",
-    );
+    expect(aiProviderDisplayName(getAIProviderConfig(env()))).toBe("Mock advisory provider");
   });
 
   it("creates OpenAI provider only when openai mode is configured", () => {
@@ -180,7 +169,9 @@ describe("OpenAIAdvisoryProvider", () => {
     expect(OPENAI_SYSTEM_PROMPT).toMatch(/full compliance/);
     expect(OPENAI_SYSTEM_PROMPT).toMatch(/auto-approval/);
     expect(OPENAI_SYSTEM_PROMPT).toMatch(/applicable processing basis|applicable basis/);
-    expect(OPENAI_SYSTEM_PROMPT).toMatch(/review concern|requires reviewer attention|may require review/);
+    expect(OPENAI_SYSTEM_PROMPT).toMatch(
+      /review concern|requires reviewer attention|may require review/,
+    );
     // Reviewer questions about notice/consent/purpose limitation/disclosure
     // remain explicitly allowed.
     expect(OPENAI_SYSTEM_PROMPT).toMatch(
@@ -198,9 +189,9 @@ describe("OpenAIAdvisoryProvider", () => {
       }) as typeof fetch,
     });
 
-    await expect(
-      provider.run({ ...input, inputText: "   " }),
-    ).rejects.toThrow("AI_REVIEW_INPUT_EMPTY");
+    await expect(provider.run({ ...input, inputText: "   " })).rejects.toThrow(
+      "AI_REVIEW_INPUT_EMPTY",
+    );
     expect(called).toBe(false);
   });
 
@@ -238,6 +229,41 @@ describe("OpenAIAdvisoryProvider", () => {
     expect(JSON.stringify(requestBody)).not.toContain("sk-secret");
   });
 
+  it("adds an Arabic-output directive only when language is 'ar'", async () => {
+    const capture = () => {
+      let body: any = null;
+      const provider = new OpenAIAdvisoryProvider({
+        apiKey: "sk-test",
+        model: "gpt-test",
+        fetcher: (async (_url, init) => {
+          body = JSON.parse(String(init?.body));
+          return responseFor(validOutput());
+        }) as typeof fetch,
+      });
+      return { provider, body: () => body };
+    };
+
+    const en = capture();
+    await en.provider.run(input);
+    const enSystems = en
+      .body()
+      .messages.filter((m: { role: string }) => m.role === "system")
+      .map((m: { content: string }) => m.content)
+      .join("\n");
+    expect(enSystems).not.toContain("RESPOND IN ARABIC");
+
+    const ar = capture();
+    await ar.provider.run({ ...input, language: "ar" });
+    const arSystems = ar
+      .body()
+      .messages.filter((m: { role: string }) => m.role === "system")
+      .map((m: { content: string }) => m.content)
+      .join("\n");
+    expect(arSystems).toContain("RESPOND IN ARABIC");
+    // Keys stay English even in Arabic mode.
+    expect(arSystems).toContain("Keep all JSON KEYS");
+  });
+
   it("strips forbidden decision fields and invented source_unit_id references", async () => {
     const provider = new OpenAIAdvisoryProvider({
       apiKey: "sk-test",
@@ -254,9 +280,7 @@ describe("OpenAIAdvisoryProvider", () => {
 
     expect(JSON.stringify(output)).not.toContain("finalDecision");
     expect(JSON.stringify(output)).not.toContain("APPROVED_FOR_USE");
-    expect(output.findings[0].sourceReferences).toEqual([
-      { source_unit_id: "su_allowed" },
-    ]);
+    expect(output.findings[0].sourceReferences).toEqual([{ source_unit_id: "su_allowed" }]);
   });
 
   it("logs sanitized HTTP failure diagnostics", async () => {
@@ -275,9 +299,7 @@ describe("OpenAIAdvisoryProvider", () => {
         }) as Response) as typeof fetch,
     });
 
-    await expect(provider.run(sensitiveInput)).rejects.toThrow(
-      "OPENAI_PROVIDER_REQUEST_FAILED",
-    );
+    await expect(provider.run(sensitiveInput)).rejects.toThrow("OPENAI_PROVIDER_REQUEST_FAILED");
 
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
@@ -321,9 +343,9 @@ describe("DeepSeekAdvisoryProvider", () => {
       }) as typeof fetch,
     });
 
-    await expect(
-      provider.run({ ...input, inputText: "   " }),
-    ).rejects.toThrow("AI_REVIEW_INPUT_EMPTY");
+    await expect(provider.run({ ...input, inputText: "   " })).rejects.toThrow(
+      "AI_REVIEW_INPUT_EMPTY",
+    );
     expect(called).toBe(false);
   });
 
@@ -382,9 +404,7 @@ describe("DeepSeekAdvisoryProvider", () => {
     expect(JSON.stringify(output)).not.toContain("finalDecision");
     expect(JSON.stringify(output)).not.toContain("approvalState");
     expect(JSON.stringify(output)).not.toContain("APPROVED_FOR_USE");
-    expect(output.findings[0].sourceReferences).toEqual([
-      { source_unit_id: "su_allowed" },
-    ]);
+    expect(output.findings[0].sourceReferences).toEqual([{ source_unit_id: "su_allowed" }]);
   });
 
   it("tolerates null-valued optional fields (LLMs emit null instead of omitting)", async () => {
@@ -434,9 +454,7 @@ describe("DeepSeekAdvisoryProvider", () => {
         }) as Response) as typeof fetch,
     });
 
-    await expect(provider.run(input)).rejects.toThrow(
-      "DEEPSEEK_PROVIDER_INVALID_JSON",
-    );
+    await expect(provider.run(input)).rejects.toThrow("DEEPSEEK_PROVIDER_INVALID_JSON");
   });
 
   it("logs malformed JSON diagnostics without raw content", async () => {
@@ -453,8 +471,7 @@ describe("DeepSeekAdvisoryProvider", () => {
             choices: [
               {
                 message: {
-                  content:
-                    "{malformed json with RAW SUBMITTED REVIEW TEXT SHOULD NOT BE LOGGED",
+                  content: "{malformed json with RAW SUBMITTED REVIEW TEXT SHOULD NOT BE LOGGED",
                 },
               },
             ],
@@ -462,9 +479,7 @@ describe("DeepSeekAdvisoryProvider", () => {
         }) as Response) as typeof fetch,
     });
 
-    await expect(provider.run(sensitiveInput)).rejects.toThrow(
-      "DEEPSEEK_PROVIDER_INVALID_JSON",
-    );
+    await expect(provider.run(sensitiveInput)).rejects.toThrow("DEEPSEEK_PROVIDER_INVALID_JSON");
 
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
@@ -497,9 +512,7 @@ describe("DeepSeekAdvisoryProvider", () => {
         })) as typeof fetch,
     });
 
-    await expect(provider.run(sensitiveInput)).rejects.toThrow(
-      "AI_OUTPUT_INVALID",
-    );
+    await expect(provider.run(sensitiveInput)).rejects.toThrow("AI_OUTPUT_INVALID");
 
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
@@ -522,9 +535,7 @@ describe("DeepSeekAdvisoryProvider", () => {
       }) as typeof fetch,
     });
 
-    await expect(provider.run(input)).rejects.toThrow(
-      "DEEPSEEK_PROVIDER_REQUEST_FAILED",
-    );
+    await expect(provider.run(input)).rejects.toThrow("DEEPSEEK_PROVIDER_REQUEST_FAILED");
   });
 });
 
@@ -569,8 +580,7 @@ describe("AI advisory chat-completion contract", () => {
   it("unwraps a harmless { result: { ... } } envelope", async () => {
     const provider = new DeepSeekAdvisoryProvider({
       apiKey: "ds-test",
-      fetcher: (async () =>
-        responseFor({ result: validOutput() })) as typeof fetch,
+      fetcher: (async () => responseFor({ result: validOutput() })) as typeof fetch,
     });
 
     const result = await provider.run(input);
@@ -583,8 +593,7 @@ describe("AI advisory chat-completion contract", () => {
     for (const wrapperKey of ["output", "advisory"] as const) {
       const provider = new DeepSeekAdvisoryProvider({
         apiKey: "ds-test",
-        fetcher: (async () =>
-          responseFor({ [wrapperKey]: validOutput() })) as typeof fetch,
+        fetcher: (async () => responseFor({ [wrapperKey]: validOutput() })) as typeof fetch,
       });
       const result = await provider.run(input);
       const output = result.output as ReturnType<typeof validOutput>;
@@ -605,8 +614,7 @@ describe("AI advisory chat-completion contract", () => {
   it("does not unwrap unknown wrapper keys", async () => {
     const provider = new DeepSeekAdvisoryProvider({
       apiKey: "ds-test",
-      fetcher: (async () =>
-        responseFor({ data: validOutput() })) as typeof fetch,
+      fetcher: (async () => responseFor({ data: validOutput() })) as typeof fetch,
     });
 
     // `data` is not a recognized harmless envelope, so the response stays
@@ -635,15 +643,12 @@ describe("AI advisory chat-completion contract", () => {
   it("still filters invented source_unit_id values after unwrapping", async () => {
     const provider = new DeepSeekAdvisoryProvider({
       apiKey: "ds-test",
-      fetcher: (async () =>
-        responseFor({ advisory: validOutput() })) as typeof fetch,
+      fetcher: (async () => responseFor({ advisory: validOutput() })) as typeof fetch,
     });
 
     const result = await provider.run(input);
     const output = result.output as ReturnType<typeof validOutput>;
-    expect(output.findings[0].sourceReferences).toEqual([
-      { source_unit_id: "su_allowed" },
-    ]);
+    expect(output.findings[0].sourceReferences).toEqual([{ source_unit_id: "su_allowed" }]);
   });
 
   it("rejects malformed JSON wrapped in an envelope without surfacing raw content", async () => {
@@ -658,8 +663,6 @@ describe("AI advisory chat-completion contract", () => {
         }) as Response) as typeof fetch,
     });
 
-    await expect(provider.run(input)).rejects.toThrow(
-      "DEEPSEEK_PROVIDER_INVALID_JSON",
-    );
+    await expect(provider.run(input)).rejects.toThrow("DEEPSEEK_PROVIDER_INVALID_JSON");
   });
 });

@@ -27,6 +27,10 @@ export interface AIProviderInput {
   audience?: string | null;
   ruleFindings: AIProviderRuleFinding[];
   approvedSourceUnits: AIProviderSourceUnit[];
+  // Language for the ADVISORY TEXT, following the reviewed content. "ar" makes
+  // the model write every output string value in Arabic (JSON keys/enums stay
+  // English). Omitted/"en" = English. See ARABIC_OUTPUT_DIRECTIVE.
+  language?: "en" | "ar";
 }
 
 export interface AIProviderResult {
