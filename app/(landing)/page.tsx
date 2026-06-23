@@ -484,7 +484,7 @@ export default function IntroPage() {
                 <div className="text-[14px] font-semibold tracking-tight text-white">
                   Trust Gate
                 </div>
-                <div className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-slate-300">
+                <div className="hidden text-[10.5px] font-medium uppercase tracking-[0.16em] text-slate-300 md:block">
                   {t(locale, "landing.nav.commandCenter", "Compliance command center")}
                 </div>
               </div>
@@ -511,7 +511,7 @@ export default function IntroPage() {
             </Link>
             <Link
               href="/review"
-              className="tg-btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="tg-btn-primary hidden items-center gap-2 rounded-lg px-4 py-2 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-flex"
             >
               {t(locale, "landing.nav.startReview", "Start review")}
               <IconArrow />
