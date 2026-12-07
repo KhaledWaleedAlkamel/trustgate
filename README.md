@@ -2,6 +2,25 @@
 
 LeenAI Trust Gate is a pre-publication and pre-commitment review gate. It reviews risky content before it is published, sent, submitted, or relied upon. It flags unsupported claims, misleading wording, privacy/confidentiality risks, commercial commitments, AI hallucination risk, and escalation needs. It may suggest safer wording, but it does not approve, send, publish, file, certify compliance, or provide final legal advice.
 
+## Source corpus — unverified sample data
+
+The regulation text under `features/sources/ingestion/fixtures/` was transcribed from
+published sources for retrieval testing and is **pending human verification**; the
+fixtures record that status in the code. It is sample data for this prototype, not an
+authoritative copy of any regulation, and it may contain transcription errors.
+
+For the binding text, consult the official publication of each document. For the Saudi
+instruments used here the Arabic version governs and the English is a non-binding
+guidance translation. Nothing in this repository is legal advice or a compliance
+certification.
+
+## License
+
+The project's own source code is MIT licensed — see [LICENSE](LICENSE). That license
+covers this codebase only. The quoted regulation and framework text in the fixtures
+remains the property of its respective publishers and is not licensed by this project;
+anyone reusing it should go back to the official source and its own terms.
+
 ## Safe local demo
 
 Prerequisites:
