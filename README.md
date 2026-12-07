@@ -40,20 +40,35 @@ AI provider modes:
 - `AI_MODE=openai`: server-side OpenAI advisory provider; requires `OPENAI_API_KEY`.
 - `AI_MODE=deepseek`: server-side DeepSeek advisory provider; requires `DEEPSEEK_API_KEY`.
 
+The provider is a configuration choice, not an architectural one. All three modes
+implement the same `AIProvider` interface; `openai` and `deepseek` are thin wrappers
+over one OpenAI-compatible chat-completions client
+(`features/ai-review/chatCompletionProvider.ts`) and share the same system prompt and
+zod-validated JSON contract, so they differ only in endpoint, model, and key.
+`DEEPSEEK_BASE_URL` additionally lets that mode point at any OpenAI-compatible endpoint.
+Retrieval embeddings are computed on-device (bge-small-en-v1.5), so the source corpus
+never leaves the host — only the pasted content and the retrieved article text are sent
+to the model provider.
+
 ## Hard rules — do not violate
 
 - No real client confidential data in any mode.
-- No real auth in dev; do not deploy this build externally.
+- Real email+password auth is live (scrypt + signed httpOnly session cookies). The
+  deployed build runs a true `NODE_ENV=production` build with login required; local
+  dev keeps an admin-by-default session unless `DEMO_AUTH_ENABLED=false`.
 - AI advisory output is supplemental; a human reviewer records the final internal decision.
 - Source approval means retrieval/citation eligibility only, not legal approval.
 
 ## Known limitations (current build)
 
-- English-only review.
+- Retrieval matches in English. Arabic input is supported through a query-translation
+  bridge; when the pasted content is Arabic, the advisory and the cited article text are
+  returned in Arabic for the PDPL, the PDPL Implementing Regulation, and the SDAIA GenAI
+  Guidelines. Arabic citation text for the E-Commerce Law and the NCA ECC is not
+  backfilled yet, so those still cite in English.
 - Selective PDPL and NCA ECC coverage; see `/sources` for status.
 - Paste-only input; file upload is not yet implemented.
 - Export is via browser Print-to-PDF only.
-- Dev session is admin-by-default locally; real auth is pending.
 
 ## Where to look
 
